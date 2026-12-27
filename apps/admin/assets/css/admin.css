@@ -1002,9 +1002,140 @@ h3 {
 
 .shift-metrics {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 14px;
   margin: 18px 0;
+}
+
+.weekly-payroll-panel {
+  display: grid;
+  gap: 14px;
+  margin-bottom: 18px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 18px;
+  background: var(--surface);
+}
+
+.weekly-payroll-list {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.weekly-payroll-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 14px;
+  background: var(--surface-muted);
+}
+
+.weekly-payroll-main {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+
+.weekly-payroll-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.weekly-payroll-main p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.84rem;
+  line-height: 1.45;
+}
+
+.payment-status {
+  display: inline-flex;
+  width: fit-content;
+  align-items: center;
+  border-radius: 999px;
+  padding: 4px 8px;
+  font-size: 0.74rem;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.payment-status-unpaid {
+  background: rgba(217, 119, 6, 0.12);
+  color: #9a5705;
+}
+
+.payment-status-paid {
+  background: rgba(15, 118, 110, 0.12);
+  color: var(--accent-strong);
+}
+
+.payment-status-underpaid,
+.payment-status-overpaid {
+  background: rgba(220, 38, 38, 0.1);
+  color: var(--danger);
+}
+
+.payment-dialog {
+  width: min(620px, calc(100vw - 32px));
+  max-height: calc(100vh - 32px);
+  overflow: auto;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 0;
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: 0 24px 70px rgba(23, 32, 51, 0.24);
+}
+
+.payment-dialog::backdrop {
+  background: rgba(23, 32, 51, 0.56);
+}
+
+.payment-dialog-form {
+  display: grid;
+  gap: 16px;
+  padding: 20px;
+}
+
+.payment-expected {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  border: 1px solid rgba(37, 99, 235, 0.16);
+  border-radius: 8px;
+  padding: 14px;
+  background: rgba(37, 99, 235, 0.06);
+}
+
+.payment-expected span,
+.payment-difference {
+  color: var(--muted);
+  font-size: 0.88rem;
+}
+
+.payment-expected strong {
+  font-size: 1.25rem;
+}
+
+.payment-difference {
+  margin: 0;
+  font-weight: 800;
+}
+
+.payment-difference[data-state="paid"] {
+  color: var(--accent-strong);
+}
+
+.payment-difference[data-state="underpaid"],
+.payment-difference[data-state="overpaid"] {
+  color: var(--danger);
 }
 
 .shift-workspace {
@@ -1032,7 +1163,7 @@ h3 {
 
 .shift-toolbar {
   display: grid;
-  grid-template-columns: minmax(220px, 1fr) minmax(180px, 0.55fr) auto;
+  grid-template-columns: minmax(220px, 1fr) minmax(170px, 0.5fr) minmax(160px, 0.45fr) auto;
   gap: 12px;
   align-items: end;
   margin-bottom: 10px;
@@ -1587,6 +1718,10 @@ h3 {
     grid-template-columns: 1fr;
   }
 
+  .weekly-payroll-list {
+    grid-template-columns: 1fr;
+  }
+
   .shift-form {
     position: static;
   }
@@ -1647,6 +1782,24 @@ h3 {
 
   .shift-toolbar {
     grid-template-columns: 1fr;
+  }
+
+  .weekly-payroll-card {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .weekly-payroll-card > button {
+    width: 100%;
+  }
+
+  .payment-dialog-actions {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .payment-dialog-actions button {
+    width: 100%;
   }
 
   .shift-toolbar .module-action {

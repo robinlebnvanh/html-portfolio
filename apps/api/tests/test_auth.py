@@ -82,10 +82,13 @@ class AdminTokenTests(unittest.TestCase):
         shift_routes = [
             route
             for route in app.routes
-            if getattr(route, "path", "").startswith("/api/v1/admin/shifts")
+            if getattr(route, "path", "").startswith((
+                "/api/v1/admin/shifts",
+                "/api/v1/admin/weekly-payments",
+            ))
         ]
 
-        self.assertEqual(len(shift_routes), 4)
+        self.assertEqual(len(shift_routes), 7)
         for route in shift_routes:
             dependency_calls = [
                 dependency.dependency for dependency in route.dependencies

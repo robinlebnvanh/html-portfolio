@@ -363,3 +363,18 @@ cleaning_shifts = sa.Table(
     sa.CheckConstraint("worked_hours >= 0", name="ck_cleaning_shifts_hours_nonnegative"),
     sa.CheckConstraint("gross_amount >= 0", name="ck_cleaning_shifts_amount_nonnegative"),
 )
+
+weekly_payments = sa.Table(
+    "weekly_payments",
+    metadata,
+    sa.Column("id", sa.Integer, primary_key=True),
+    sa.Column("week_start", sa.String(length=10), nullable=False),
+    sa.Column("received_amount", sa.Numeric(12, 2), nullable=False),
+    sa.Column("paid_at", sa.String(length=10), nullable=False),
+    sa.Column("payment_method", sa.String(length=40)),
+    sa.Column("note", sa.Text),
+    sa.Column("created_at", sa.DateTime(timezone=True), nullable=False, server_default=sa.text("CURRENT_TIMESTAMP")),
+    sa.Column("updated_at", sa.DateTime(timezone=True), nullable=False, server_default=sa.text("CURRENT_TIMESTAMP")),
+    sa.CheckConstraint("received_amount >= 0", name="ck_weekly_payments_amount_nonnegative"),
+    sa.UniqueConstraint("week_start", name="uq_weekly_payments_week_start"),
+)

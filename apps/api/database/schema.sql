@@ -258,3 +258,14 @@ CREATE TABLE IF NOT EXISTS cleaning_shifts (
 
 CREATE INDEX IF NOT EXISTS ix_cleaning_shifts_work_date
 ON cleaning_shifts(work_date DESC);
+
+CREATE TABLE IF NOT EXISTS weekly_payments (
+    id INTEGER PRIMARY KEY,
+    week_start TEXT NOT NULL UNIQUE,
+    received_amount NUMERIC NOT NULL CHECK (received_amount >= 0),
+    paid_at TEXT NOT NULL,
+    payment_method TEXT,
+    note TEXT,
+    created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+);

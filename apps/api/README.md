@@ -88,7 +88,7 @@ fixture used by the seed step:
 For Render, its startup command runs `alembic upgrade head` before Uvicorn.
 A migration failure stops the release, preventing an API version from starting
 against an outdated database schema. Current required revision is
-`0011_cleaning_shifts`.
+`0012_weekly_payments`.
 
 ```bash
 docker build -f apps/api/Dockerfile -t prj008-api .
@@ -171,10 +171,17 @@ GET    /api/v1/admin/shifts
 POST   /api/v1/admin/shifts
 PATCH  /api/v1/admin/shifts/{shift_id}
 DELETE /api/v1/admin/shifts/{shift_id}
+GET    /api/v1/admin/weekly-payments
+PUT    /api/v1/admin/weekly-payments/{week_start}
+DELETE /api/v1/admin/weekly-payments/{week_start}
 ```
 
 The API calculates worked hours and gross AUD income server-side. A shift whose
 end time is earlier than its start time is treated as an overnight shift.
+Weekly payments use a Monday `week_start` and store the actual received amount,
+payment date, method, and optional note. The frontend compares this receipt with
+the current sum of shifts in that week, so later shift changes surface as an
+underpayment or overpayment automatically.
 
 Stock analysis clients should use a separate `STOCK_ANALYSIS_API_TOKEN` with
 `GET /api/v1/stocks/analysis-context`. The read token is accepted only by

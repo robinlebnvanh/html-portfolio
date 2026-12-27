@@ -53,7 +53,10 @@ from app.portfolio_content_repository import (
 from app.shift_repository import (
     create_shift,
     delete_shift,
+    delete_weekly_payment,
+    list_weekly_payments,
     list_shifts,
+    upsert_weekly_payment,
     update_shift,
 )
 from app.sqlalchemy_database import get_session
@@ -376,6 +379,15 @@ class CleaningShiftUpdate(BaseModel):
     break_min: int | None = Field(default=None, ge=0, le=1440)
     address: str | None = Field(default=None, min_length=1, max_length=240)
     rate: float | None = Field(default=None, ge=0, le=10000)
+    note: str | None = Field(default=None, max_length=2000)
+
+
+class WeeklyPaymentUpsert(BaseModel):
+    """Payment received for one Monday-to-Sunday work week."""
+
+    received_amount: float = Field(ge=0, le=1000000)
+    paid_at: str = Field(min_length=10, max_length=10)
+    payment_method: str | None = Field(default=None, max_length=40)
     note: str | None = Field(default=None, max_length=2000)
 
 
@@ -718,6 +730,56 @@ def delete_admin_shift(shift_id: int) -> Response:
     with get_session() as session:
         if not delete_shift(session, shift_id):
             raise HTTPException(status_code=404, detail="shift not found")
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+@app.get(
+    "/api/v1/admin/weekly-payments",
+    tags=["shifts-admin"],
+    dependencies=[Depends(require_admin_token)],
+)
+def admin_weekly_payments() -> dict[str, Any]:
+    """Return recorded Monday-to-Sunday cleaning payroll receipts."""
+
+    with get_session() as session:
+        return list_weekly_payments(session)
+
+
+@app.put(
+    "/api/v1/admin/weekly-payments/{week_start}",
+    tags=["shifts-admin"],
+    dependencies=[Depends(require_admin_token)],
+)
+def upsert_admin_weekly_payment(
+    week_start: str,
+    payload: WeeklyPaymentUpsert,
+) -> dict[str, Any]:
+    """Create or replace the received payment for a Monday-to-Sunday week."""
+
+    try:
+        with get_session() as session:
+            payment = upsert_weekly_payment(session, week_start, payload.model_dump())
+    except ValueError as error:
+        raise HTTPException(status_code=422, detail=str(error)) from error
+    return {"payment": payment}
+
+
+@app.delete(
+    "/api/v1/admin/weekly-payments/{week_start}",
+    status_code=status.HTTP_204_NO_CONTENT,
+    tags=["shifts-admin"],
+    dependencies=[Depends(require_admin_token)],
+)
+def delete_admin_weekly_payment(week_start: str) -> Response:
+    """Remove a payroll receipt so the week returns to unpaid."""
+
+    try:
+        with get_session() as session:
+            deleted = delete_weekly_payment(session, week_start)
+    except ValueError as error:
+        raise HTTPException(status_code=422, detail=str(error)) from error
+    if not deleted:
+        raise HTTPException(status_code=404, detail="weekly payment not found")
     return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 

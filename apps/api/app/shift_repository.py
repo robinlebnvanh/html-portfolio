@@ -9,7 +9,7 @@ from typing import Any
 from sqlalchemy import delete, desc, insert, select, update
 from sqlalchemy.orm import Session
 
-from app.sqlalchemy_tables import cleaning_shifts
+from app.sqlalchemy_tables import cleaning_shifts, weekly_payments
 
 
 SHIFT_UPDATE_FIELDS = {
@@ -35,6 +35,13 @@ def _parse_date(value: str) -> str:
         return datetime.strptime(value, "%Y-%m-%d").date().isoformat()
     except (TypeError, ValueError) as error:
         raise ValueError("date must use YYYY-MM-DD") from error
+
+
+def _parse_week_start(value: str) -> str:
+    parsed = datetime.strptime(_parse_date(value), "%Y-%m-%d").date()
+    if parsed.weekday() != 0:
+        raise ValueError("week_start must be a Monday")
+    return parsed.isoformat()
 
 
 def _parse_clock(value: str, field_name: str) -> datetime:
@@ -160,6 +167,88 @@ def update_shift(session: Session, shift_id: int, values: dict[str, Any]) -> dic
 
 def delete_shift(session: Session, shift_id: int) -> bool:
     result = session.execute(delete(cleaning_shifts).where(cleaning_shifts.c.id == shift_id))
+    if result.rowcount == 0:
+        session.rollback()
+        return False
+    session.commit()
+    return True
+
+
+def _row_to_weekly_payment(row: dict[str, Any]) -> dict[str, Any]:
+    week_start = str(row["week_start"])
+    week_end = (
+        datetime.strptime(week_start, "%Y-%m-%d").date() + timedelta(days=6)
+    ).isoformat()
+    return {
+        "id": row["id"],
+        "week_start": week_start,
+        "week_end": week_end,
+        "received_amount": float(row["received_amount"]),
+        "paid_at": str(row["paid_at"]),
+        "payment_method": row["payment_method"],
+        "note": row["note"],
+        "created_at": _serialize_time(row["created_at"]),
+        "updated_at": _serialize_time(row["updated_at"]),
+    }
+
+
+def get_weekly_payment(session: Session, week_start: str) -> dict[str, Any] | None:
+    normalized_week = _parse_week_start(week_start)
+    row = session.execute(
+        select(weekly_payments).where(weekly_payments.c.week_start == normalized_week)
+    ).mappings().first()
+    return _row_to_weekly_payment(dict(row)) if row else None
+
+
+def list_weekly_payments(session: Session) -> dict[str, Any]:
+    rows = session.execute(
+        select(weekly_payments).order_by(desc(weekly_payments.c.week_start))
+    ).mappings().all()
+    payments = [_row_to_weekly_payment(dict(row)) for row in rows]
+    return {"total": len(payments), "payments": payments}
+
+
+def upsert_weekly_payment(
+    session: Session,
+    week_start: str,
+    values: dict[str, Any],
+) -> dict[str, Any]:
+    normalized_week = _parse_week_start(week_start)
+    paid_at = _parse_date(str(values["paid_at"]).strip())
+    received_amount = Decimal(str(values["received_amount"])).quantize(
+        MONEY_QUANTUM,
+        rounding=ROUND_HALF_UP,
+    )
+    if received_amount < 0:
+        raise ValueError("received_amount must not be negative")
+    payment_method = str(values.get("payment_method") or "").strip() or None
+    note = str(values.get("note") or "").strip() or None
+    normalized = {
+        "week_start": normalized_week,
+        "received_amount": received_amount,
+        "paid_at": paid_at,
+        "payment_method": payment_method,
+        "note": note,
+        "updated_at": datetime.now(UTC),
+    }
+    existing = get_weekly_payment(session, normalized_week)
+    if existing:
+        session.execute(
+            update(weekly_payments)
+            .where(weekly_payments.c.week_start == normalized_week)
+            .values(**normalized)
+        )
+    else:
+        session.execute(insert(weekly_payments).values(**normalized))
+    session.commit()
+    return get_weekly_payment(session, normalized_week)
+
+
+def delete_weekly_payment(session: Session, week_start: str) -> bool:
+    normalized_week = _parse_week_start(week_start)
+    result = session.execute(
+        delete(weekly_payments).where(weekly_payments.c.week_start == normalized_week)
+    )
     if result.rowcount == 0:
         session.rollback()
         return False

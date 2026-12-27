@@ -592,7 +592,23 @@
             <article class="metric-card"><span>Giờ làm</span><strong id="shift-total-hours">0.00</strong><p>Tổng giờ sau khi trừ nghỉ.</p></article>
             <article class="metric-card"><span>Thuế dự phòng</span><strong id="shift-tax-reserve">$0.00</strong><p>Dựa trên tỷ lệ đang chọn.</p></article>
             <article class="metric-card"><span>Sau dự phòng</span><strong id="shift-net-income">$0.00</strong><p>Gross trừ khoản thuế dự phòng.</p></article>
+            <article class="metric-card"><span>Chưa nhận</span><strong id="shift-unpaid-income">$0.00</strong><p>Các ca thuộc tuần chưa xác nhận.</p></article>
+            <article class="metric-card"><span>Đã nhận</span><strong id="shift-paid-income">$0.00</strong><p>Các ca thuộc tuần đã ghi nhận lương.</p></article>
           </div>
+
+          <section class="weekly-payroll-panel" aria-labelledby="weekly-payroll-title">
+            <div class="block-heading">
+              <div>
+                <p class="eyebrow">Kỳ lương Thứ Hai–Chủ Nhật</p>
+                <h4 id="weekly-payroll-title">Theo dõi nhận lương theo tuần</h4>
+                <p class="panel-note">Xác nhận một lần cho cả tuần; từng ca bên dưới sẽ tự cập nhật trạng thái.</p>
+              </div>
+              <span id="weekly-payroll-count" class="data-badge">0 tuần</span>
+            </div>
+            <div id="weekly-payroll-list" class="weekly-payroll-list">
+              <p class="empty-cell">Tải dữ liệu để xem các kỳ lương.</p>
+            </div>
+          </section>
 
           <div class="shift-workspace">
             <form id="shift-form" class="editor-panel shift-form">
@@ -642,6 +658,15 @@
                     <option value="address_asc">Địa chỉ A–Z</option>
                   </select>
                 </label>
+                <label class="field compact-field shift-payment-filter-field">
+                  <span>Lương</span>
+                  <select id="shift-payment-filter">
+                    <option value="all">Tất cả trạng thái</option>
+                    <option value="unpaid">Chưa nhận</option>
+                    <option value="paid">Đã nhận đủ</option>
+                    <option value="difference">Có chênh lệch</option>
+                  </select>
+                </label>
                 <button id="shift-clear-view" class="module-action" type="button">Xóa bộ lọc</button>
               </div>
               <div id="shift-active-filters" class="shift-active-filters" aria-live="polite"></div>
@@ -655,6 +680,35 @@
               </nav>
             </div>
           </div>
+
+          <dialog id="weekly-payment-dialog" class="payment-dialog" aria-labelledby="weekly-payment-dialog-title">
+            <form id="weekly-payment-form" class="payment-dialog-form">
+              <div class="block-heading">
+                <div>
+                  <p class="eyebrow">Xác nhận kỳ lương</p>
+                  <h4 id="weekly-payment-dialog-title">Tuần <span id="weekly-payment-period"></span></h4>
+                </div>
+                <button id="weekly-payment-close" class="module-action compact-action" type="button" aria-label="Đóng">×</button>
+              </div>
+              <input id="weekly-payment-week-start" type="hidden">
+              <div class="payment-expected">
+                <span>Dự kiến từ các ca</span>
+                <strong id="weekly-payment-expected">A$0.00</strong>
+              </div>
+              <div class="form-grid two">
+                <label class="field"><span>Số tiền thực nhận (AUD) *</span><input id="weekly-payment-amount" type="number" min="0" max="1000000" step="0.01" required></label>
+                <label class="field"><span>Ngày nhận *</span><input id="weekly-payment-date" type="date" required></label>
+                <label class="field"><span>Phương thức</span><select id="weekly-payment-method"><option value="bank_transfer">Chuyển khoản</option><option value="cash">Tiền mặt</option><option value="other">Khác</option></select></label>
+              </div>
+              <label class="field"><span>Ghi chú</span><textarea id="weekly-payment-note" rows="3" maxlength="2000" placeholder="Payslip, mã giao dịch hoặc lý do chênh lệch"></textarea></label>
+              <p id="weekly-payment-difference" class="payment-difference" aria-live="polite"></p>
+              <div class="form-actions payment-dialog-actions">
+                <button class="primary-button" type="submit">Lưu xác nhận</button>
+                <button id="weekly-payment-delete" class="danger-button" type="button" hidden>Đánh dấu chưa nhận</button>
+                <button id="weekly-payment-cancel" class="module-action" type="button">Hủy</button>
+              </div>
+            </form>
+          </dialog>
         </section>
 
         <section id="system" class="admin-section" data-section="system" hidden aria-labelledby="system-title">

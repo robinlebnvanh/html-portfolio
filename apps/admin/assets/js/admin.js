@@ -39,6 +39,7 @@ const shiftFilter = $('shift-filter');
 const shiftTaxRate = $('shift-tax-rate');
 const shiftSearch = $('shift-search');
 const shiftSort = $('shift-sort');
+const shiftPaymentFilter = $('shift-payment-filter');
 const portfolioDraftKey = 'prj008PortfolioDraft';
 const portfolioVersionsKey = 'prj008PortfolioVersions';
 
@@ -53,6 +54,7 @@ let selectedLeadId = null;
 let siteChecks = {};
 let blogImageUploadTarget = 'cover';
 let cleaningShifts = [];
+let weeklyPayments = [];
 let shiftsLoaded = false;
 let shiftCurrentPage = 1;
 let shiftSearchTimer = null;
@@ -2041,6 +2043,50 @@ function startOfCurrentWeek() {
   return date.toISOString().slice(0, 10);
 }
 
+function weekStartForDate(dateIso) {
+  const date = new Date(`${dateIso}T00:00:00Z`);
+  const daysSinceMonday = (date.getUTCDay() + 6) % 7;
+  date.setUTCDate(date.getUTCDate() - daysSinceMonday);
+  return date.toISOString().slice(0, 10);
+}
+
+function weekEndForStart(weekStart) {
+  const date = new Date(`${weekStart}T00:00:00Z`);
+  date.setUTCDate(date.getUTCDate() + 6);
+  return date.toISOString().slice(0, 10);
+}
+
+function shortDateLabel(dateIso) {
+  return new Intl.DateTimeFormat('vi-VN', {
+    day: '2-digit',
+    month: '2-digit',
+    year: 'numeric',
+    timeZone: 'UTC',
+  }).format(new Date(`${dateIso}T00:00:00Z`));
+}
+
+function weeklyPaymentFor(weekStart) {
+  return weeklyPayments.find(payment => payment.week_start === weekStart) || null;
+}
+
+function expectedAmountForWeek(weekStart) {
+  const weekEnd = weekEndForStart(weekStart);
+  return cleaningShifts
+    .filter(shift => shift.date >= weekStart && shift.date <= weekEnd)
+    .reduce((total, shift) => total + Number(shift.amount || 0), 0);
+}
+
+function paymentStateForWeek(weekStart) {
+  const payment = weeklyPaymentFor(weekStart);
+  const expected = expectedAmountForWeek(weekStart);
+  if (!payment) return { key: 'unpaid', label: 'Chưa nhận', expected, received: 0, difference: -expected };
+  const received = Number(payment.received_amount || 0);
+  const difference = received - expected;
+  if (Math.abs(difference) < 0.01) return { key: 'paid', label: 'Đã nhận đủ', expected, received, difference: 0 };
+  if (difference < 0) return { key: 'underpaid', label: 'Nhận thiếu', expected, received, difference };
+  return { key: 'overpaid', label: 'Nhận thừa', expected, received, difference };
+}
+
 const shiftSortLabels = {
   newest: 'Mới nhất',
   oldest: 'Cũ nhất',
@@ -2068,6 +2114,8 @@ function restoreShiftViewState() {
   const sort = params.get('shift_sort');
   if (['week', 'month', 'all'].includes(range)) shiftFilter.value = range;
   if (Object.hasOwn(shiftSortLabels, sort)) shiftSort.value = sort;
+  const paymentFilter = params.get('shift_payment');
+  if (['all', 'unpaid', 'paid', 'difference'].includes(paymentFilter)) shiftPaymentFilter.value = paymentFilter;
   shiftSearch.value = params.get('shift_q') || '';
   shiftCurrentPage = Math.max(1, Number(params.get('shift_page')) || 1);
 }
@@ -2081,6 +2129,8 @@ function syncShiftViewState() {
   else url.searchParams.delete('shift_range');
   if (shiftSort.value !== 'newest') url.searchParams.set('shift_sort', shiftSort.value);
   else url.searchParams.delete('shift_sort');
+  if (shiftPaymentFilter.value !== 'all') url.searchParams.set('shift_payment', shiftPaymentFilter.value);
+  else url.searchParams.delete('shift_payment');
   if (shiftCurrentPage > 1) url.searchParams.set('shift_page', String(shiftCurrentPage));
   else url.searchParams.delete('shift_page');
   window.history.replaceState(null, '', `${url.pathname}${url.search}${url.hash}`);
@@ -2113,6 +2163,15 @@ function filteredCleaningShifts() {
     });
   }
 
+  const paymentFilter = shiftPaymentFilter.value;
+  if (paymentFilter !== 'all') {
+    shifts = shifts.filter(shift => {
+      const state = paymentStateForWeek(weekStartForDate(shift.date));
+      if (paymentFilter === 'difference') return ['underpaid', 'overpaid'].includes(state.key);
+      return state.key === paymentFilter;
+    });
+  }
+
   const sort = shiftSort.value;
   return shifts.sort((first, second) => {
     if (sort === 'oldest') return shiftDateTimeValue(first).localeCompare(shiftDateTimeValue(second));
@@ -2133,7 +2192,50 @@ function renderShiftActiveFilters() {
     chips.push(shiftFilter.value === 'week' ? 'Tuần này' : 'Tháng này');
   }
   if (shiftSort.value !== 'newest') chips.push(`Sắp xếp: ${shiftSortLabels[shiftSort.value]}`);
+  const paymentFilterLabels = {
+    unpaid: 'Chưa nhận',
+    paid: 'Đã nhận đủ',
+    difference: 'Có chênh lệch',
+  };
+  if (shiftPaymentFilter.value !== 'all') chips.push(`Lương: ${paymentFilterLabels[shiftPaymentFilter.value]}`);
   $('shift-active-filters').innerHTML = chips.map(label => `<span>${label}</span>`).join('');
+}
+
+function renderWeeklyPayroll(shifts) {
+  const visibleWeekStarts = [...new Set(shifts.map(shift => weekStartForDate(shift.date)))].sort().reverse();
+  $('weekly-payroll-count').textContent = `${visibleWeekStarts.length} tuần`;
+  const container = $('weekly-payroll-list');
+  if (!visibleWeekStarts.length) {
+    container.innerHTML = '<p class="empty-cell">Không có kỳ lương phù hợp với bộ lọc hiện tại.</p>';
+    return;
+  }
+  container.innerHTML = visibleWeekStarts.map(weekStart => {
+    const weekEnd = weekEndForStart(weekStart);
+    const weekShifts = cleaningShifts.filter(shift => shift.date >= weekStart && shift.date <= weekEnd);
+    const hours = weekShifts.reduce((total, shift) => total + Number(shift.hours || 0), 0);
+    const state = paymentStateForWeek(weekStart);
+    const payment = weeklyPaymentFor(weekStart);
+    const differenceText = state.key === 'underpaid'
+      ? `Thiếu ${formatAud(Math.abs(state.difference))}`
+      : state.key === 'overpaid'
+        ? `Thừa ${formatAud(state.difference)}`
+        : '';
+    return `
+      <article class="weekly-payroll-card">
+        <div class="weekly-payroll-main">
+          <div class="weekly-payroll-heading">
+            <strong>${shortDateLabel(weekStart)}–${shortDateLabel(weekEnd)}</strong>
+            <span class="payment-status payment-status-${state.key}">${state.label}</span>
+          </div>
+          <p>${weekShifts.length} ca · ${hours.toFixed(2)} giờ · Dự kiến <strong>${formatAud(state.expected)}</strong></p>
+          ${payment ? `<p>Thực nhận ${formatAud(state.received)} ngày ${shortDateLabel(payment.paid_at)}${differenceText ? ` · ${differenceText}` : ''}</p>` : ''}
+        </div>
+        <button class="${payment ? 'module-action' : 'primary-button'} compact-action" type="button" data-weekly-payment="${weekStart}">
+          ${payment ? 'Xem / chỉnh sửa' : 'Xác nhận đã nhận'}
+        </button>
+      </article>
+    `;
+  }).join('');
 }
 
 function renderShiftDashboard() {
@@ -2142,6 +2244,12 @@ function renderShiftDashboard() {
   const hours = shifts.reduce((total, shift) => total + Number(shift.hours || 0), 0);
   const taxRate = Math.min(100, Math.max(0, Number(shiftTaxRate.value) || 0));
   const taxReserve = income * taxRate / 100;
+  const unpaidIncome = shifts
+    .filter(shift => paymentStateForWeek(weekStartForDate(shift.date)).key === 'unpaid')
+    .reduce((total, shift) => total + Number(shift.amount || 0), 0);
+  const paidIncome = shifts
+    .filter(shift => paymentStateForWeek(weekStartForDate(shift.date)).key !== 'unpaid')
+    .reduce((total, shift) => total + Number(shift.amount || 0), 0);
   const pageCount = Math.max(1, Math.ceil(shifts.length / shiftPageSize));
   shiftCurrentPage = Math.min(Math.max(1, shiftCurrentPage), pageCount);
   const pageStart = (shiftCurrentPage - 1) * shiftPageSize;
@@ -2151,6 +2259,8 @@ function renderShiftDashboard() {
   $('shift-total-hours').textContent = hours.toFixed(2);
   $('shift-tax-reserve').textContent = formatAud(taxReserve);
   $('shift-net-income').textContent = formatAud(income - taxReserve);
+  $('shift-unpaid-income').textContent = formatAud(unpaidIncome);
+  $('shift-paid-income').textContent = formatAud(paidIncome);
   $('shift-count').textContent = `${shifts.length} ca`;
   const pageEnd = Math.min(pageStart + shiftPageSize, shifts.length);
   $('shift-page-label').textContent = shifts.length
@@ -2159,6 +2269,7 @@ function renderShiftDashboard() {
   $('shift-page-prev').disabled = shiftCurrentPage <= 1;
   $('shift-page-next').disabled = shiftCurrentPage >= pageCount;
   renderShiftActiveFilters();
+  renderWeeklyPayroll(shifts);
   renderShiftList(pageShifts);
   syncShiftViewState();
 }
@@ -2172,13 +2283,16 @@ function renderShiftList(shifts) {
     container.innerHTML = `<p class="empty-cell">${message}</p>`;
     return;
   }
-  container.innerHTML = shifts.map(shift => `
+  container.innerHTML = shifts.map(shift => {
+    const state = paymentStateForWeek(weekStartForDate(shift.date));
+    return `
     <article class="shift-card">
       <div class="shift-card-main">
         <div class="shift-card-heading">
           <strong>${escapeHtml(shift.date)}</strong>
           <span>${escapeHtml(shift.start)}–${escapeHtml(shift.end)}</span>
           <span>${Number(shift.hours).toFixed(2)} giờ</span>
+          <span class="payment-status payment-status-${state.key}">${state.label}</span>
         </div>
         <div class="shift-card-meta">
           <span>${escapeHtml(shift.address)}</span>
@@ -2195,7 +2309,8 @@ function renderShiftList(shifts) {
         </div>
       </div>
     </article>
-  `).join('');
+    `;
+  }).join('');
 }
 
 function shiftFormPayload() {
@@ -2265,11 +2380,96 @@ function editCleaningShift(shiftId) {
 async function loadCleaningShifts() {
   setStatus($('shifts-status'), 'Đang tải dữ liệu từ database...');
   try {
-    const payload = await adminRequest('/api/v1/admin/shifts');
-    cleaningShifts = payload.shifts || [];
+    const [shiftPayload, paymentPayload] = await Promise.all([
+      adminRequest('/api/v1/admin/shifts'),
+      adminRequest('/api/v1/admin/weekly-payments'),
+    ]);
+    cleaningShifts = shiftPayload.shifts || [];
+    weeklyPayments = paymentPayload.payments || [];
     shiftsLoaded = true;
     renderShiftDashboard();
-    setStatus($('shifts-status'), `Đã tải ${cleaningShifts.length} ca làm từ database.`, 'success');
+    setStatus($('shifts-status'), `Đã tải ${cleaningShifts.length} ca và ${weeklyPayments.length} kỳ lương từ database.`, 'success');
+  } catch (error) {
+    setStatus($('shifts-status'), error.message, 'error');
+  }
+}
+
+function updateWeeklyPaymentDifference() {
+  const weekStart = $('weekly-payment-week-start').value;
+  if (!weekStart) return;
+  const expected = expectedAmountForWeek(weekStart);
+  const received = Number($('weekly-payment-amount').value || 0);
+  const difference = received - expected;
+  const output = $('weekly-payment-difference');
+  if (Math.abs(difference) < 0.01) {
+    output.textContent = 'Số tiền thực nhận khớp với dự kiến.';
+    output.dataset.state = 'paid';
+  } else if (difference < 0) {
+    output.textContent = `Đang thiếu ${formatAud(Math.abs(difference))} so với dự kiến.`;
+    output.dataset.state = 'underpaid';
+  } else {
+    output.textContent = `Đang thừa ${formatAud(difference)} so với dự kiến.`;
+    output.dataset.state = 'overpaid';
+  }
+}
+
+function openWeeklyPaymentDialog(weekStart) {
+  const payment = weeklyPaymentFor(weekStart);
+  const expected = expectedAmountForWeek(weekStart);
+  $('weekly-payment-week-start').value = weekStart;
+  $('weekly-payment-period').textContent = `${shortDateLabel(weekStart)}–${shortDateLabel(weekEndForStart(weekStart))}`;
+  $('weekly-payment-expected').textContent = formatAud(expected);
+  $('weekly-payment-amount').value = Number(payment?.received_amount ?? expected).toFixed(2);
+  $('weekly-payment-date').value = payment?.paid_at || brisbaneDateIso();
+  $('weekly-payment-method').value = ['bank_transfer', 'cash', 'other'].includes(payment?.payment_method)
+    ? payment.payment_method
+    : 'bank_transfer';
+  $('weekly-payment-note').value = payment?.note || '';
+  $('weekly-payment-delete').hidden = !payment;
+  updateWeeklyPaymentDifference();
+  const dialog = $('weekly-payment-dialog');
+  if (typeof dialog.showModal === 'function') dialog.showModal();
+  else dialog.setAttribute('open', '');
+  $('weekly-payment-amount').focus();
+}
+
+function closeWeeklyPaymentDialog() {
+  const dialog = $('weekly-payment-dialog');
+  if (typeof dialog.close === 'function') dialog.close();
+  else dialog.removeAttribute('open');
+}
+
+async function saveWeeklyPayment(event) {
+  event.preventDefault();
+  const weekStart = $('weekly-payment-week-start').value;
+  setStatus($('shifts-status'), 'Đang lưu xác nhận lương...');
+  try {
+    await adminRequest(`/api/v1/admin/weekly-payments/${weekStart}`, {
+      method: 'PUT',
+      body: JSON.stringify({
+        received_amount: Number($('weekly-payment-amount').value),
+        paid_at: $('weekly-payment-date').value,
+        payment_method: $('weekly-payment-method').value,
+        note: $('weekly-payment-note').value.trim() || null,
+      }),
+    });
+    closeWeeklyPaymentDialog();
+    await loadCleaningShifts();
+    setStatus($('shifts-status'), `Đã ghi nhận lương tuần ${shortDateLabel(weekStart)}.`, 'success');
+  } catch (error) {
+    setStatus($('shifts-status'), error.message, 'error');
+  }
+}
+
+async function deleteWeeklyPayment() {
+  const weekStart = $('weekly-payment-week-start').value;
+  if (!weekStart || !window.confirm('Đánh dấu kỳ này là chưa nhận lương?')) return;
+  setStatus($('shifts-status'), 'Đang cập nhật trạng thái kỳ lương...');
+  try {
+    await adminRequest(`/api/v1/admin/weekly-payments/${weekStart}`, { method: 'DELETE' });
+    closeWeeklyPaymentDialog();
+    await loadCleaningShifts();
+    setStatus($('shifts-status'), 'Đã chuyển kỳ lương về trạng thái chưa nhận.', 'success');
   } catch (error) {
     setStatus($('shifts-status'), error.message, 'error');
   }
@@ -2320,8 +2520,13 @@ function exportCleaningShifts() {
     return;
   }
   const rows = [
-    ['Ngày', 'Bắt đầu', 'Kết thúc', 'Nghỉ (phút)', 'Địa chỉ', 'Đơn giá AUD', 'Giờ làm', 'Thu nhập AUD', 'Ghi chú'],
-    ...shifts.map(shift => [shift.date, shift.start, shift.end, shift.break_min, shift.address, shift.rate, shift.hours, shift.amount, shift.note || '']),
+    ['Ngày', 'Bắt đầu', 'Kết thúc', 'Nghỉ (phút)', 'Địa chỉ', 'Đơn giá AUD', 'Giờ làm', 'Thu nhập AUD', 'Tuần bắt đầu', 'Trạng thái lương', 'Ngày nhận', 'Thực nhận tuần AUD', 'Ghi chú'],
+    ...shifts.map(shift => {
+      const weekStart = weekStartForDate(shift.date);
+      const state = paymentStateForWeek(weekStart);
+      const payment = weeklyPaymentFor(weekStart);
+      return [shift.date, shift.start, shift.end, shift.break_min, shift.address, shift.rate, shift.hours, shift.amount, weekStart, state.label, payment?.paid_at || '', payment?.received_amount ?? '', shift.note || ''];
+    }),
   ];
   const csv = `\uFEFF${rows.map(row => row.map(csvValue).join(',')).join('\n')}`;
   const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
@@ -2536,11 +2741,16 @@ shiftSort.addEventListener('change', () => {
   shiftCurrentPage = 1;
   renderShiftDashboard();
 });
+shiftPaymentFilter.addEventListener('change', () => {
+  shiftCurrentPage = 1;
+  renderShiftDashboard();
+});
 $('shift-clear-view').addEventListener('click', () => {
   window.clearTimeout(shiftSearchTimer);
   shiftSearch.value = '';
   shiftFilter.value = 'month';
   shiftSort.value = 'newest';
+  shiftPaymentFilter.value = 'all';
   shiftCurrentPage = 1;
   renderShiftDashboard();
   shiftSearch.focus();
@@ -2564,6 +2774,19 @@ $('shift-list').addEventListener('click', event => {
   const deleteButton = event.target.closest('[data-shift-delete]');
   if (editButton) editCleaningShift(editButton.dataset.shiftEdit);
   if (deleteButton) deleteCleaningShift(deleteButton.dataset.shiftDelete);
+});
+$('weekly-payroll-list').addEventListener('click', event => {
+  const button = event.target.closest('[data-weekly-payment]');
+  if (button) openWeeklyPaymentDialog(button.dataset.weeklyPayment);
+});
+$('weekly-payment-form').addEventListener('submit', saveWeeklyPayment);
+$('weekly-payment-amount').addEventListener('input', updateWeeklyPaymentDifference);
+$('weekly-payment-delete').addEventListener('click', deleteWeeklyPayment);
+['weekly-payment-close', 'weekly-payment-cancel'].forEach(id => {
+  $(id).addEventListener('click', closeWeeklyPaymentDialog);
+});
+$('weekly-payment-dialog').addEventListener('click', event => {
+  if (event.target === $('weekly-payment-dialog')) closeWeeklyPaymentDialog();
 });
 document.addEventListener('keydown', event => {
   const target = event.target;

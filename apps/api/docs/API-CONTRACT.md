@@ -560,6 +560,29 @@ Adds one timeline activity to a lead. It requires the admin Bearer token.
 }
 ```
 
+## Cleaning shifts and weekly payments
+
+All endpoints below require an admin Bearer token. `GET /api/v1/admin/shifts`
+returns the stored work records. `POST /api/v1/admin/shifts`,
+`PATCH /api/v1/admin/shifts/{shift_id}`, and
+`DELETE /api/v1/admin/shifts/{shift_id}` manage individual shifts.
+
+`GET /api/v1/admin/weekly-payments` returns payroll receipts. A receipt is
+created or replaced with `PUT /api/v1/admin/weekly-payments/{week_start}`:
+
+```json
+{
+  "received_amount": 520.25,
+  "paid_at": "2026-12-28",
+  "payment_method": "bank_transfer",
+  "note": "Payslip 52"
+}
+```
+
+`week_start` must be a Monday in `YYYY-MM-DD` format. Deleting the receipt with
+`DELETE /api/v1/admin/weekly-payments/{week_start}` returns that week to the
+unpaid state. Expected pay remains derived from the shifts in that week.
+
 ## Source mapping
 
 The initial seed source is `apps/stocks-app/data/data.json`. L3-04 loads this fixture into SQLite and the FastAPI read endpoints map the relational rows back to this contract.

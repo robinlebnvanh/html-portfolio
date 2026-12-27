@@ -8,7 +8,15 @@ import unittest
 from pathlib import Path
 
 from app.database import initialize_database
-from app.shift_repository import create_shift, delete_shift, list_shifts, update_shift
+from app.shift_repository import (
+    create_shift,
+    delete_shift,
+    delete_weekly_payment,
+    list_shifts,
+    list_weekly_payments,
+    update_shift,
+    upsert_weekly_payment,
+)
 from app.sqlalchemy_database import get_engine, get_session, get_session_factory
 
 
@@ -86,6 +94,52 @@ class ShiftRepositoryTests(unittest.TestCase):
             create_shift(
                 self.session,
                 {"date": "2026-12-27", "start": "09:00", "end": "10:00", "break_min": 60, "address": "CBD", "rate": 40},
+            )
+
+    def test_weekly_payment_can_be_created_updated_and_removed(self) -> None:
+        payment = upsert_weekly_payment(
+            self.session,
+            "2026-12-21",
+            {
+                "received_amount": 500,
+                "paid_at": "2026-12-28",
+                "payment_method": "bank_transfer",
+                "note": "Payslip 52",
+            },
+        )
+
+        self.assertEqual(payment["week_end"], "2026-12-27")
+        self.assertEqual(payment["received_amount"], 500.0)
+        self.assertEqual(list_weekly_payments(self.session)["total"], 1)
+
+        updated = upsert_weekly_payment(
+            self.session,
+            "2026-12-21",
+            {
+                "received_amount": 520.25,
+                "paid_at": "2026-12-29",
+                "payment_method": "cash",
+                "note": None,
+            },
+        )
+        self.assertEqual(updated["received_amount"], 520.25)
+        self.assertEqual(updated["payment_method"], "cash")
+        self.assertIsNone(updated["note"])
+        self.assertTrue(delete_weekly_payment(self.session, "2026-12-21"))
+        self.assertFalse(delete_weekly_payment(self.session, "2026-12-21"))
+
+    def test_weekly_payment_requires_monday_and_valid_dates(self) -> None:
+        with self.assertRaisesRegex(ValueError, "Monday"):
+            upsert_weekly_payment(
+                self.session,
+                "2026-12-22",
+                {"received_amount": 100, "paid_at": "2026-12-28"},
+            )
+        with self.assertRaisesRegex(ValueError, "YYYY-MM-DD"):
+            upsert_weekly_payment(
+                self.session,
+                "2026-12-21",
+                {"received_amount": 100, "paid_at": "28/12/2026"},
             )
 
 
