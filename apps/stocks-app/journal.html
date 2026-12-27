@@ -1,16 +1,190 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="vi">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="robots" content="noindex,nofollow">
-  <meta http-equiv="refresh" content="0; url=../admin/#stocks">
-  <title>Stocks moved to Admin</title>
-  <script>
-    window.location.replace("../admin/#stocks");
-  </script>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex,nofollow">
+<title>Journal - VN Stocks</title>
+<link rel="stylesheet" href="assets/css/base.css">
+<link rel="stylesheet" href="assets/css/components.css">
+<link rel="stylesheet" href="assets/css/pages/journal.css">
+<script src="assets/js/config.js"></script>
 </head>
 <body>
-  <p>Stocks journals have moved to the private Admin Console. <a href="../admin/#stocks">Open Admin Stocks</a>.</p>
+<nav>
+  <span class="logo">VN Stocks</span>
+  <a href="index.html">Dashboard</a>
+  <a href="portfolio.html">Portfolio</a>
+  <a href="journal.html" class="active">Journal</a>
+  <a href="../admin/#stocks">Admin</a>
+  <div class="spacer"></div>
+</nav>
+
+<div class="layout">
+  <div class="sidebar" id="ticker-sidebar"></div>
+  <div class="main" id="main-content">
+    <div class="empty"><div class="em-text">Dang tai stock journal...</div></div>
+  </div>
+</div>
+
+<script>
+let appData = null;
+const API_BASE_URL = window.PRJ008_CONFIG.apiBaseUrl;
+const TOKEN_KEY = "prj008AdminToken";
+
+function esc(value){
+  return String(value ?? "").replace(/[&<>"']/g, char => ({
+    "&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#039;"
+  }[char]));
+}
+function adminToken(){return sessionStorage.getItem(TOKEN_KEY) || "";}
+function requireAdmin(){
+  if(adminToken()) return true;
+  document.getElementById("main-content").innerHTML =
+    `<div class="empty"><div class="em-text">Ban can dang nhap admin truoc de xem journal.<br><br><a href="../admin/#stocks" style="color:var(--accent);font-weight:700">Dang nhap admin</a></div></div>`;
+  return false;
+}
+async function fetchJson(path) {
+  const response = await fetch(API_BASE_URL + path, {
+    headers: { Authorization: "Bearer " + adminToken() }
+  });
+  if (response.status === 401 || response.status === 403) {
+    sessionStorage.removeItem(TOKEN_KEY);
+    throw new Error("Admin session expired. Dang nhap lai trong Admin Console.");
+  }
+  if (!response.ok) throw new Error("HTTP " + response.status);
+  return response.json();
+}
+function normalizeApiData(portfolio, journals) {
+  const normalizedJournals = {};
+  for (const [ticker, journal] of Object.entries(journals || {})) {
+    normalizedJournals[ticker] = {
+      ...journal,
+      snapshots: (journal.snapshots || []).map(snapshot => ({
+        ...snapshot,
+        rec: snapshot.recommendation,
+        chg: snapshot.change_percent == null ? "" : `${snapshot.change_percent > 0 ? "+" : ""}${snapshot.change_percent}%`
+      })),
+      entryPlan: (journal.entry_plan || []).map(plan => ({
+        cond: plan.condition,
+        entry: plan.entry_text,
+        sl: plan.stop_loss_action,
+        target: plan.target_text
+      }))
+    };
+  }
+  return { updated: portfolio.updated, portfolio, journals: normalizedJournals };
+}
+function normalize(ticker, data) {
+  const journal = data.journals[ticker] || {};
+  const holding = (data.portfolio.holdings || []).find(item => item.ticker === ticker);
+  const isHolding = Boolean(holding);
+  return {
+    ticker,
+    status: isHolding ? "DANG GIU" : "THEO DOI",
+    statusClass: isHolding ? "badge-hold" : "badge-watch",
+    qty: holding ? holding.quantity : null,
+    cost: holding ? holding.avg_cost : null,
+    capital: holding ? holding.avg_cost * holding.quantity : null,
+    entryDate: holding ? holding.entry_date : null,
+    sl: holding ? holding.stop_loss : null,
+    tp: holding ? holding.targets || [] : [],
+    buffett: journal.buffett || "",
+    bull: journal.bull || [],
+    bear: journal.bear || [],
+    snapshots: journal.snapshots || [],
+    trades: journal.trades || [],
+    entryPlan: journal.entryPlan || [],
+  };
+}
+function buildSidebar(data) {
+  const holdings = (data.portfolio.holdings || []).map(holding => holding.ticker);
+  const watchlist = data.portfolio.watchlist || [];
+  let html = '<div class="sidebar-section">Dang giu</div>';
+  for (const ticker of holdings) {
+    html += `<button class="ticker-btn" type="button" onclick="showTicker('${esc(ticker)}',this)">
+      <span class="tb-code">${esc(ticker)}</span><div><div style="font-size:12px;font-weight:600;">${esc(ticker)}</div></div>
+      <span class="tb-badge badge-hold">GIU</span></button>`;
+  }
+  html += '<div class="sidebar-section" style="margin-top:12px;">Theo doi</div>';
+  for (const ticker of watchlist) {
+    html += `<button class="ticker-btn" type="button" onclick="showTicker('${esc(ticker)}',this)">
+      <span class="tb-code">${esc(ticker)}</span><div><div style="font-size:12px;font-weight:600;">${esc(ticker)}</div></div>
+      <span class="tb-badge badge-watch">WATCH</span></button>`;
+  }
+  document.getElementById("ticker-sidebar").innerHTML = html;
+}
+function showTicker(ticker, btn) {
+  document.querySelectorAll(".ticker-btn").forEach(button => button.classList.remove("active"));
+  if (btn) btn.classList.add("active");
+  renderMain(normalize(ticker, appData));
+}
+function rsiColor(value) {
+  const n = parseFloat(value) || 50;
+  return n < 30 ? "var(--green)" : n > 70 ? "var(--red)" : "var(--yellow)";
+}
+function isMacdNeg(value) {
+  return (value || "").toLowerCase().includes("bear") || (value || "").includes("-");
+}
+function renderMain(data) {
+  const slPct = data.sl && data.cost ? (((data.sl - data.cost) / data.cost) * 100).toFixed(1) : "-";
+  const tp1Pct = data.tp[0] && data.cost ? (((data.tp[0] - data.cost) / data.cost) * 100).toFixed(1) : "-";
+  document.getElementById("main-content").innerHTML = `
+    <div style="display:flex;align-items:center;gap:12px;margin-bottom:4px;">
+      <h2>${esc(data.ticker)}</h2>
+      <span style="margin-left:auto;font-size:12px;padding:3px 10px;border-radius:20px;font-weight:600;" class="${data.statusClass}">${esc(data.status)}</span>
+    </div>
+    <div class="meta"><span style="color:var(--muted)">${esc(data.buffett)}</span></div>
+    ${data.qty !== null ? `<div class="info-grid">
+      <div class="info-card"><div class="ic-label">So luong</div><div class="ic-val">${data.qty} cp</div></div>
+      <div class="info-card"><div class="ic-label">Gia von</div><div class="ic-val" style="color:var(--accent)">${Number(data.cost).toLocaleString()}</div></div>
+      <div class="info-card"><div class="ic-label">Von dau tu</div><div class="ic-val">${Number(data.capital).toLocaleString()}d</div></div>
+      <div class="info-card"><div class="ic-label">Ngay vao</div><div class="ic-val" style="font-size:13px">${esc(data.entryDate || "-")}</div></div>
+      <div class="info-card"><div class="ic-label">Stop-loss</div><div class="ic-val" style="color:var(--red)">${data.sl ? Number(data.sl).toLocaleString() + " (" + slPct + "%)" : "-"}</div></div>
+      <div class="info-card"><div class="ic-label">TP1</div><div class="ic-val" style="color:var(--green)">${data.tp[0] ? Number(data.tp[0]).toLocaleString() + " (+" + tp1Pct + "%)" : "-"}</div></div>
+    </div>` : ""}
+    <div class="section-title">Luan diem</div>
+    <div class="thesis-cols">
+      <div class="thesis-block"><div class="th-title" style="color:var(--green)">Bull Case</div><ul>${data.bull.map(item => `<li>${esc(item)}</li>`).join("") || "<li>-</li>"}</ul></div>
+      <div class="thesis-block"><div class="th-title" style="color:var(--red)">Bear Case</div><ul>${data.bear.map(item => `<li>${esc(item)}</li>`).join("") || "<li>-</li>"}</ul></div>
+    </div>
+    <div class="section-title">Entry Plan</div>
+    <div class="entry-plan"><table><thead><tr><th>Dieu kien</th><th>Entry</th><th>Stop</th><th>Target</th></tr></thead>
+      <tbody>${data.entryPlan.length ? data.entryPlan.map(plan => `<tr><td>${esc(plan.cond)}</td><td>${esc(plan.entry)}</td><td>${esc(plan.sl)}</td><td>${esc(plan.target)}</td></tr>`).join("") : `<tr><td colspan="4" style="color:var(--muted)">Chua co entry plan.</td></tr>`}</tbody></table></div>
+    <div class="section-title">Lich su phan tich</div>
+    <table><thead><tr><th>Ngay</th><th>Gia</th><th>CHG%</th><th>RSI</th><th>MACD</th><th>Diem</th><th>Khuyen nghi</th><th>Ghi chu</th></tr></thead>
+      <tbody>${data.snapshots.length ? data.snapshots.map(snapshot => `<tr>
+        <td>${esc(snapshot.date)}</td><td>${esc(snapshot.price)}</td><td>${esc(snapshot.chg)}</td>
+        <td>${esc(snapshot.rsi)} <span class="rsi-bar"><span class="rsi-fill" style="width:${Math.min(parseFloat(snapshot.rsi) || 0,100)}%;background:${rsiColor(snapshot.rsi)};"></span></span></td>
+        <td style="color:${isMacdNeg(snapshot.macd) ? "var(--red)" : "var(--green)"}">${esc(snapshot.macd)}</td>
+        <td><strong>${esc(snapshot.score)}</strong></td><td><span class="rec rec-hold">${esc(snapshot.rec)}</span></td><td style="color:var(--muted);font-size:11px">${esc(snapshot.note)}</td>
+      </tr>`).join("") : `<tr><td colspan="8" style="color:var(--muted)">Chua co snapshot.</td></tr>`}</tbody></table>
+    <div class="section-title">Lich su giao dich</div>
+    <table><thead><tr><th>Ngay</th><th>Loai</th><th>SL</th><th>Gia</th><th>Stop</th><th>P&L</th><th>Ghi chu</th></tr></thead>
+      <tbody>${data.trades.length ? data.trades.map(trade => `<tr><td>${esc(trade.date)}</td><td>${esc(trade.type)}</td><td>${esc(trade.quantity || 0)}</td><td>${esc(trade.price)}</td><td>${esc(trade.sl || trade.stop_loss || "-")}</td><td>${esc(trade.pl || trade.pnl || "-")}</td><td style="color:var(--muted)">${esc(trade.note)}</td></tr>`).join("") : `<tr><td colspan="7" style="color:var(--muted)">Chua co giao dich.</td></tr>`}</tbody></table>
+    <div style="font-size:10px;color:var(--muted);margin-top:20px;text-align:right">Cap nhat luc: ${esc(appData.updated || "-")} - <a href="#" onclick="loadData()" style="color:var(--accent)">Refresh</a></div>`;
+}
+async function loadData() {
+  if (!requireAdmin()) return;
+  try {
+    const [portfolio, journals] = await Promise.all([
+      fetchJson("/api/v1/stocks/portfolio"),
+      fetchJson("/api/v1/stocks/journals")
+    ]);
+    appData = normalizeApiData(portfolio, journals);
+    buildSidebar(appData);
+    const params = new URLSearchParams(location.search);
+    const ticker = params.get("ticker") || (appData.portfolio.holdings[0] || {}).ticker || (appData.portfolio.watchlist || [])[0];
+    const buttons = [...document.querySelectorAll(".ticker-btn")];
+    const btn = buttons.find(button => button.textContent.includes(ticker)) || buttons[0];
+    showTicker(ticker, btn);
+  } catch (error) {
+    document.getElementById("main-content").innerHTML =
+      `<div class="empty"><div class="em-text">Khong load duoc du lieu<br><small>${esc(error.message)}</small><br><br><a href="../admin/#stocks" style="color:var(--accent);font-weight:700">Quay ve admin</a></div></div>`;
+  }
+}
+setInterval(loadData, 60000);
+loadData();
+</script>
 </body>
 </html>

@@ -50,6 +50,12 @@ from app.portfolio_content_repository import (
     sync_default_portfolio_projects,
     update_portfolio_content,
 )
+from app.shift_repository import (
+    create_shift,
+    delete_shift,
+    list_shifts,
+    update_shift,
+)
 from app.sqlalchemy_database import get_session
 from app.stocks_repository import (
     create_analysis_lesson,
@@ -349,6 +355,30 @@ class LeadActivityCreate(BaseModel):
     note: str = Field(min_length=1, max_length=2000)
 
 
+class CleaningShiftCreate(BaseModel):
+    """Validated payload for one cleaning work shift."""
+
+    date: str = Field(min_length=10, max_length=10)
+    start: str = Field(min_length=5, max_length=5)
+    end: str = Field(min_length=5, max_length=5)
+    break_min: int = Field(default=0, ge=0, le=1440)
+    address: str = Field(min_length=1, max_length=240)
+    rate: float = Field(ge=0, le=10000)
+    note: str | None = Field(default=None, max_length=2000)
+
+
+class CleaningShiftUpdate(BaseModel):
+    """Partial update payload for one cleaning work shift."""
+
+    date: str | None = Field(default=None, min_length=10, max_length=10)
+    start: str | None = Field(default=None, min_length=5, max_length=5)
+    end: str | None = Field(default=None, min_length=5, max_length=5)
+    break_min: int | None = Field(default=None, ge=0, le=1440)
+    address: str | None = Field(default=None, min_length=1, max_length=240)
+    rate: float | None = Field(default=None, ge=0, le=10000)
+    note: str | None = Field(default=None, max_length=2000)
+
+
 PostLimit = Annotated[int, Query(ge=1, le=20)]
 PostOffset = Annotated[int, Query(ge=0)]
 AdminPostStatus = Annotated[Literal["all", "draft", "published"], Query()]
@@ -622,6 +652,73 @@ def admin_summary() -> dict[str, Any]:
             "blog_posts": count_admin_posts(session),
             "service_leads": count_leads(session),
         }
+
+
+@app.get(
+    "/api/v1/admin/shifts",
+    tags=["shifts-admin"],
+    dependencies=[Depends(require_admin_token)],
+)
+def admin_shifts(
+    from_date: str | None = None,
+    to_date: str | None = None,
+) -> dict[str, Any]:
+    """Return database-backed cleaning shifts for the authenticated admin."""
+
+    try:
+        with get_session() as session:
+            return list_shifts(session, from_date=from_date, to_date=to_date)
+    except ValueError as error:
+        raise HTTPException(status_code=422, detail=str(error)) from error
+
+
+@app.post(
+    "/api/v1/admin/shifts",
+    status_code=status.HTTP_201_CREATED,
+    tags=["shifts-admin"],
+    dependencies=[Depends(require_admin_token)],
+)
+def create_admin_shift(payload: CleaningShiftCreate) -> dict[str, Any]:
+    """Create a cleaning shift and calculate hours and income server-side."""
+
+    try:
+        with get_session() as session:
+            return {"shift": create_shift(session, payload.model_dump())}
+    except ValueError as error:
+        raise HTTPException(status_code=422, detail=str(error)) from error
+
+
+@app.patch(
+    "/api/v1/admin/shifts/{shift_id}",
+    tags=["shifts-admin"],
+    dependencies=[Depends(require_admin_token)],
+)
+def update_admin_shift(shift_id: int, payload: CleaningShiftUpdate) -> dict[str, Any]:
+    """Update a cleaning shift and recalculate derived values."""
+
+    try:
+        with get_session() as session:
+            shift = update_shift(session, shift_id, payload.model_dump(exclude_unset=True))
+    except ValueError as error:
+        raise HTTPException(status_code=422, detail=str(error)) from error
+    if shift is None:
+        raise HTTPException(status_code=404, detail="shift not found")
+    return {"shift": shift}
+
+
+@app.delete(
+    "/api/v1/admin/shifts/{shift_id}",
+    status_code=status.HTTP_204_NO_CONTENT,
+    tags=["shifts-admin"],
+    dependencies=[Depends(require_admin_token)],
+)
+def delete_admin_shift(shift_id: int) -> Response:
+    """Delete one cleaning shift from the shared database."""
+
+    with get_session() as session:
+        if not delete_shift(session, shift_id):
+            raise HTTPException(status_code=404, detail="shift not found")
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 
 @app.patch(

@@ -342,3 +342,24 @@ service_lead_activities = sa.Table(
     sa.Column("note", sa.Text, nullable=False),
     sa.Column("created_at", sa.DateTime(timezone=True), nullable=False, server_default=sa.text("CURRENT_TIMESTAMP")),
 )
+
+cleaning_shifts = sa.Table(
+    "cleaning_shifts",
+    metadata,
+    sa.Column("id", sa.Integer, primary_key=True),
+    sa.Column("work_date", sa.String(length=10), nullable=False),
+    sa.Column("start_time", sa.String(length=5), nullable=False),
+    sa.Column("end_time", sa.String(length=5), nullable=False),
+    sa.Column("break_minutes", sa.Integer, nullable=False, server_default="0"),
+    sa.Column("address", sa.String(length=240), nullable=False),
+    sa.Column("hourly_rate", sa.Numeric(10, 2), nullable=False),
+    sa.Column("worked_hours", sa.Numeric(8, 2), nullable=False),
+    sa.Column("gross_amount", sa.Numeric(12, 2), nullable=False),
+    sa.Column("note", sa.Text),
+    sa.Column("created_at", sa.DateTime(timezone=True), nullable=False, server_default=sa.text("CURRENT_TIMESTAMP")),
+    sa.Column("updated_at", sa.DateTime(timezone=True), nullable=False, server_default=sa.text("CURRENT_TIMESTAMP")),
+    sa.CheckConstraint("break_minutes >= 0", name="ck_cleaning_shifts_break_nonnegative"),
+    sa.CheckConstraint("hourly_rate >= 0", name="ck_cleaning_shifts_rate_nonnegative"),
+    sa.CheckConstraint("worked_hours >= 0", name="ck_cleaning_shifts_hours_nonnegative"),
+    sa.CheckConstraint("gross_amount >= 0", name="ck_cleaning_shifts_amount_nonnegative"),
+)

@@ -48,6 +48,7 @@
           <a class="nav-item" href="#portfolio">Portfolio</a>
           <a class="nav-item" href="#sites">Sites</a>
           <a class="nav-item" href="#leads">Leads</a>
+          <a class="nav-item" href="#shifts">Giờ làm</a>
           <a class="nav-item" href="#system">System</a>
         </nav>
         <button id="logout-button" class="ghost-button" type="button">Sign out</button>
@@ -144,6 +145,15 @@
 
           <article class="module-card">
             <div>
+              <span class="module-kicker">Operations</span>
+              <h3>Cleaning shifts</h3>
+              <p>Nhập ca làm, theo dõi giờ và thu nhập AUD từ database dùng chung.</p>
+            </div>
+            <a class="module-action" href="#shifts">Quản lý giờ làm</a>
+          </article>
+
+          <article class="module-card">
+            <div>
               <span class="module-kicker">Ops</span>
               <h3>Site map</h3>
               <p>Track every public page, demo app, private console, redirect, and API entry point.</p>
@@ -205,6 +215,12 @@
             <button id="stocks-load" class="module-action" type="button">Load stocks data</button>
           </div>
           <p id="stocks-status" class="status-text" role="status" aria-live="polite"></p>
+
+          <div class="stock-launcher" aria-label="Private stock pages">
+            <a class="module-action" href="../stocks-app/">Open dashboard</a>
+            <a class="module-action" href="../stocks-app/journal.html">Open journal</a>
+            <a class="module-action" href="../stocks-app/portfolio.html">Open portfolio</a>
+          </div>
 
           <div id="stock-summary" class="stock-summary" aria-label="Portfolio summary"></div>
           <div class="stock-filters" aria-label="Stock data filters">
@@ -543,6 +559,77 @@
           </div>
           <div id="leads-cards" class="leads-cards" aria-label="Service lead cards"></div>
           <aside id="lead-detail-panel" class="lead-detail-panel" aria-live="polite"></aside>
+        </section>
+
+        <section id="shifts" class="admin-section" data-section="shifts" hidden aria-labelledby="shifts-title">
+          <div class="section-header">
+            <div>
+              <p class="eyebrow">Cleaning Shift &amp; Income Tracker</p>
+              <h3 id="shifts-title">Quản lý giờ làm</h3>
+              <p class="panel-note">Dữ liệu được lưu trong database dùng chung và chỉ tài khoản admin mới có quyền xem hoặc chỉnh sửa.</p>
+            </div>
+            <div class="form-actions">
+              <label class="field compact-field">
+                <span>Thời gian</span>
+                <select id="shift-filter">
+                  <option value="week">Tuần này</option>
+                  <option value="month" selected>Tháng này</option>
+                  <option value="all">Tất cả</option>
+                </select>
+              </label>
+              <label class="field compact-field">
+                <span>Thuế dự phòng (%)</span>
+                <input id="shift-tax-rate" type="number" min="0" max="100" step="1" value="25">
+              </label>
+              <button id="shifts-load" class="module-action" type="button">Tải dữ liệu</button>
+              <button id="shifts-export" class="module-action" type="button">Xuất CSV</button>
+            </div>
+          </div>
+          <p id="shifts-status" class="status-text" role="status" aria-live="polite"></p>
+
+          <div id="shift-metrics" class="shift-metrics" aria-label="Tổng hợp giờ làm">
+            <article class="metric-card"><span>Thu nhập</span><strong id="shift-total-income">$0.00</strong><p>Gross income theo bộ lọc.</p></article>
+            <article class="metric-card"><span>Giờ làm</span><strong id="shift-total-hours">0.00</strong><p>Tổng giờ sau khi trừ nghỉ.</p></article>
+            <article class="metric-card"><span>Thuế dự phòng</span><strong id="shift-tax-reserve">$0.00</strong><p>Dựa trên tỷ lệ đang chọn.</p></article>
+            <article class="metric-card"><span>Sau dự phòng</span><strong id="shift-net-income">$0.00</strong><p>Gross trừ khoản thuế dự phòng.</p></article>
+          </div>
+
+          <div class="shift-workspace">
+            <form id="shift-form" class="editor-panel shift-form">
+              <div>
+                <p class="eyebrow">Nhập liệu admin</p>
+                <h4 id="shift-form-title">Thêm ca làm</h4>
+              </div>
+              <input id="shift-id" type="hidden">
+              <div class="form-grid three">
+                <label class="field"><span>Ngày làm *</span><input id="shift-date" type="date" required></label>
+                <label class="field"><span>Bắt đầu *</span><input id="shift-start" type="time" required></label>
+                <label class="field"><span>Kết thúc *</span><input id="shift-end" type="time" required></label>
+                <label class="field"><span>Nghỉ (phút)</span><input id="shift-break" type="number" min="0" max="1440" step="5" value="0"></label>
+                <label class="field"><span>Đơn giá (AUD/giờ) *</span><input id="shift-rate" type="number" min="0" max="10000" step="0.01" value="40" required></label>
+                <label class="field"><span>Địa chỉ / Suburb *</span><input id="shift-address" maxlength="240" placeholder="Kelvin Grove" required></label>
+              </div>
+              <label class="field"><span>Ghi chú</span><textarea id="shift-note" rows="3" maxlength="2000" placeholder="Tên khách, Regular / Deep / Bond clean"></textarea></label>
+              <div id="shift-form-preview" class="shift-form-preview" aria-live="polite">Nhập giờ bắt đầu và kết thúc để xem dự tính.</div>
+              <div class="form-actions">
+                <button id="shift-save" class="primary-button" type="submit">Lưu ca làm</button>
+                <button id="shift-cancel" class="module-action" type="button" hidden>Hủy chỉnh sửa</button>
+              </div>
+            </form>
+
+            <div class="list-panel shift-history">
+              <div class="block-heading">
+                <div>
+                  <p class="eyebrow">Lịch sử</p>
+                  <h4>Các ca đã lưu</h4>
+                </div>
+                <span id="shift-count" class="data-badge">0 ca</span>
+              </div>
+              <div id="shift-list" class="shift-list">
+                <p class="empty-cell">Đăng nhập và tải dữ liệu để xem lịch sử.</p>
+              </div>
+            </div>
+          </div>
         </section>
 
         <section id="system" class="admin-section" data-section="system" hidden aria-labelledby="system-title">

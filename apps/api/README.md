@@ -88,7 +88,7 @@ fixture used by the seed step:
 For Render, its startup command runs `alembic upgrade head` before Uvicorn.
 A migration failure stops the release, preventing an API version from starting
 against an outdated database schema. Current required revision is
-`0010_stock_analysis_learning`.
+`0011_cleaning_shifts`.
 
 ```bash
 docker build -f apps/api/Dockerfile -t prj008-api .
@@ -159,6 +159,22 @@ curl -X POST http://localhost:8001/api/v1/stocks/holdings \
 Missing or invalid credentials return `401`. If the server was started
 without `ADMIN_API_TOKEN` or `ADMIN_AUTH_SECRET`, an otherwise valid write
 request returns `503`.
+
+## Cleaning shift tracker
+
+The Admin Console includes a private Cleaning Shift & Income Tracker backed by
+the shared SQL database. All read and write routes require an admin Bearer
+token:
+
+```text
+GET    /api/v1/admin/shifts
+POST   /api/v1/admin/shifts
+PATCH  /api/v1/admin/shifts/{shift_id}
+DELETE /api/v1/admin/shifts/{shift_id}
+```
+
+The API calculates worked hours and gross AUD income server-side. A shift whose
+end time is earlier than its start time is treated as an overnight shift.
 
 Stock analysis clients should use a separate `STOCK_ANALYSIS_API_TOKEN` with
 `GET /api/v1/stocks/analysis-context`. The read token is accepted only by

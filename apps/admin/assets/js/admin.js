@@ -33,6 +33,9 @@ const projectsJsonField = $('portfolio-projects-json-field');
 const projectsJsonToggle = $('portfolio-toggle-json');
 const portfolioDirtyStatus = $('portfolio-dirty-status');
 const portfolioPreview = $('portfolio-preview');
+const shiftForm = $('shift-form');
+const shiftFilter = $('shift-filter');
+const shiftTaxRate = $('shift-tax-rate');
 const portfolioDraftKey = 'prj008PortfolioDraft';
 const portfolioVersionsKey = 'prj008PortfolioVersions';
 
@@ -46,6 +49,8 @@ let leadActivities = {};
 let selectedLeadId = null;
 let siteChecks = {};
 let blogImageUploadTarget = 'cover';
+let cleaningShifts = [];
+let shiftsLoaded = false;
 
 const leadStatuses = ['new', 'contacted', 'proposal_sent', 'booked', 'closed'];
 const jobStages = ['awaiting_files', 'editing', 'review', 'revision', 'delivered', 'paid'];
@@ -197,30 +202,30 @@ const fallbackSiteRegistry = [
     url: publicUrl('/apps/nail-landing-page/'),
   },
   {
-    name: 'Stocks admin redirect',
+    name: 'Stocks dashboard',
     category: 'admin',
     visibility: 'private',
     route: '/apps/stocks-app/',
     owner: 'Stocks operations',
-    description: 'Redirects the retired public stocks dashboard to the private Admin Console.',
+    description: 'Private stock dashboard opened from the Admin Console with the admin session token.',
     url: publicUrl('/apps/stocks-app/'),
   },
   {
-    name: 'Stocks journal redirect',
+    name: 'Stocks journal',
     category: 'admin',
     visibility: 'private',
     route: '/apps/stocks-app/journal.html',
     owner: 'Stocks operations',
-    description: 'Redirects the retired public stock journal to the private Admin Console.',
+    description: 'Private stock journal opened from the Admin Console with the admin session token.',
     url: publicUrl('/apps/stocks-app/journal.html'),
   },
   {
-    name: 'Stocks portfolio redirect',
+    name: 'Stocks portfolio',
     category: 'admin',
     visibility: 'private',
     route: '/apps/stocks-app/portfolio.html',
     owner: 'Stocks operations',
-    description: 'Redirects the retired public stocks portfolio to the private Admin Console.',
+    description: 'Private stock portfolio opened from the Admin Console with the admin session token.',
     url: publicUrl('/apps/stocks-app/portfolio.html'),
   },
   {
@@ -590,6 +595,9 @@ function showSection(name) {
 
   if (target === 'stocks' && !stockState.portfolio && adminToken()) {
     loadStockData();
+  }
+  if (target === 'shifts' && !shiftsLoaded && adminToken()) {
+    loadCleaningShifts();
   }
 }
 
@@ -2003,6 +2011,225 @@ async function copyLeadQuote(leadId) {
   }
 }
 
+function brisbaneDateIso() {
+  const parts = new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'Australia/Brisbane',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).formatToParts(new Date());
+  const values = Object.fromEntries(parts.map(part => [part.type, part.value]));
+  return `${values.year}-${values.month}-${values.day}`;
+}
+
+function formatAud(value) {
+  return new Intl.NumberFormat('en-AU', {
+    style: 'currency',
+    currency: 'AUD',
+  }).format(Number(value) || 0);
+}
+
+function startOfCurrentWeek() {
+  const date = new Date(`${brisbaneDateIso()}T00:00:00Z`);
+  const daysSinceMonday = (date.getUTCDay() + 6) % 7;
+  date.setUTCDate(date.getUTCDate() - daysSinceMonday);
+  return date.toISOString().slice(0, 10);
+}
+
+function filteredCleaningShifts() {
+  const selectedFilter = shiftFilter.value;
+  if (selectedFilter === 'all') return [...cleaningShifts];
+  const today = brisbaneDateIso();
+  if (selectedFilter === 'week') {
+    const weekStart = startOfCurrentWeek();
+    return cleaningShifts.filter(shift => shift.date >= weekStart && shift.date <= today);
+  }
+  const currentMonth = today.slice(0, 7);
+  return cleaningShifts.filter(shift => shift.date.startsWith(currentMonth));
+}
+
+function renderShiftDashboard() {
+  const shifts = filteredCleaningShifts();
+  const income = shifts.reduce((total, shift) => total + Number(shift.amount || 0), 0);
+  const hours = shifts.reduce((total, shift) => total + Number(shift.hours || 0), 0);
+  const taxRate = Math.min(100, Math.max(0, Number(shiftTaxRate.value) || 0));
+  const taxReserve = income * taxRate / 100;
+
+  $('shift-total-income').textContent = formatAud(income);
+  $('shift-total-hours').textContent = hours.toFixed(2);
+  $('shift-tax-reserve').textContent = formatAud(taxReserve);
+  $('shift-net-income').textContent = formatAud(income - taxReserve);
+  $('shift-count').textContent = `${shifts.length} ca`;
+  renderShiftList(shifts);
+}
+
+function renderShiftList(shifts) {
+  const container = $('shift-list');
+  if (!shifts.length) {
+    container.innerHTML = '<p class="empty-cell">Không có ca làm trong khoảng thời gian này.</p>';
+    return;
+  }
+  container.innerHTML = shifts.map(shift => `
+    <article class="shift-card">
+      <div class="shift-card-main">
+        <div class="shift-card-heading">
+          <strong>${escapeHtml(shift.date)}</strong>
+          <span>${escapeHtml(shift.start)}–${escapeHtml(shift.end)}</span>
+          <span>${Number(shift.hours).toFixed(2)} giờ</span>
+        </div>
+        <div class="shift-card-meta">
+          <span>${escapeHtml(shift.address)}</span>
+          <span>${formatAud(shift.rate)}/giờ</span>
+          <span>Nghỉ ${Number(shift.break_min || 0)} phút</span>
+        </div>
+        ${shift.note ? `<p class="shift-card-note">${escapeHtml(shift.note)}</p>` : ''}
+      </div>
+      <div>
+        <div class="shift-amount">${formatAud(shift.amount)}</div>
+        <div class="shift-card-actions">
+          <button class="module-action compact-action" type="button" data-shift-edit="${shift.id}">Sửa</button>
+          <button class="danger-button compact-action" type="button" data-shift-delete="${shift.id}">Xóa</button>
+        </div>
+      </div>
+    </article>
+  `).join('');
+}
+
+function shiftFormPayload() {
+  return {
+    date: $('shift-date').value,
+    start: $('shift-start').value,
+    end: $('shift-end').value,
+    break_min: Number($('shift-break').value || 0),
+    address: $('shift-address').value.trim(),
+    rate: Number($('shift-rate').value),
+    note: $('shift-note').value.trim() || null,
+  };
+}
+
+function previewShiftCalculation() {
+  const start = $('shift-start').value;
+  const end = $('shift-end').value;
+  const preview = $('shift-form-preview');
+  if (!start || !end) {
+    preview.textContent = 'Nhập giờ bắt đầu và kết thúc để xem dự tính.';
+    return;
+  }
+  const [startHour, startMinute] = start.split(':').map(Number);
+  const [endHour, endMinute] = end.split(':').map(Number);
+  let totalMinutes = (endHour * 60 + endMinute) - (startHour * 60 + startMinute);
+  if (totalMinutes <= 0) totalMinutes += 24 * 60;
+  totalMinutes -= Number($('shift-break').value || 0);
+  if (totalMinutes <= 0) {
+    preview.textContent = 'Thời gian nghỉ phải ngắn hơn tổng thời gian ca.';
+    return;
+  }
+  const hours = totalMinutes / 60;
+  const amount = hours * Number($('shift-rate').value || 0);
+  preview.textContent = `Dự tính: ${hours.toFixed(2)} giờ · ${formatAud(amount)}`;
+}
+
+function resetShiftForm() {
+  shiftForm.reset();
+  $('shift-id').value = '';
+  $('shift-date').value = brisbaneDateIso();
+  $('shift-break').value = '0';
+  $('shift-rate').value = '40';
+  $('shift-form-title').textContent = 'Thêm ca làm';
+  $('shift-save').textContent = 'Lưu ca làm';
+  $('shift-cancel').hidden = true;
+  previewShiftCalculation();
+}
+
+function editCleaningShift(shiftId) {
+  const shift = cleaningShifts.find(item => item.id === Number(shiftId));
+  if (!shift) return;
+  $('shift-id').value = shift.id;
+  $('shift-date').value = shift.date;
+  $('shift-start').value = shift.start;
+  $('shift-end').value = shift.end;
+  $('shift-break').value = shift.break_min;
+  $('shift-rate').value = shift.rate;
+  $('shift-address').value = shift.address;
+  $('shift-note').value = shift.note || '';
+  $('shift-form-title').textContent = 'Chỉnh sửa ca làm';
+  $('shift-save').textContent = 'Cập nhật ca';
+  $('shift-cancel').hidden = false;
+  previewShiftCalculation();
+  shiftForm.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+async function loadCleaningShifts() {
+  setStatus($('shifts-status'), 'Đang tải dữ liệu từ database...');
+  try {
+    const payload = await adminRequest('/api/v1/admin/shifts');
+    cleaningShifts = payload.shifts || [];
+    shiftsLoaded = true;
+    renderShiftDashboard();
+    setStatus($('shifts-status'), `Đã tải ${cleaningShifts.length} ca làm từ database.`, 'success');
+  } catch (error) {
+    setStatus($('shifts-status'), error.message, 'error');
+  }
+}
+
+async function saveCleaningShift(event) {
+  event.preventDefault();
+  const shiftId = $('shift-id').value;
+  setStatus($('shifts-status'), shiftId ? 'Đang cập nhật ca...' : 'Đang lưu ca vào database...');
+  try {
+    await adminRequest(
+      shiftId ? `/api/v1/admin/shifts/${shiftId}` : '/api/v1/admin/shifts',
+      {
+        method: shiftId ? 'PATCH' : 'POST',
+        body: JSON.stringify(shiftFormPayload()),
+      },
+    );
+    resetShiftForm();
+    await loadCleaningShifts();
+    setStatus($('shifts-status'), shiftId ? 'Đã cập nhật ca làm.' : 'Đã lưu ca làm vào database.', 'success');
+  } catch (error) {
+    setStatus($('shifts-status'), error.message, 'error');
+  }
+}
+
+async function deleteCleaningShift(shiftId) {
+  const shift = cleaningShifts.find(item => item.id === Number(shiftId));
+  if (!shift || !window.confirm(`Xóa ca ${shift.date} tại ${shift.address}?`)) return;
+  setStatus($('shifts-status'), 'Đang xóa ca...');
+  try {
+    await adminRequest(`/api/v1/admin/shifts/${shiftId}`, { method: 'DELETE' });
+    if ($('shift-id').value === String(shiftId)) resetShiftForm();
+    await loadCleaningShifts();
+    setStatus($('shifts-status'), 'Đã xóa ca làm khỏi database.', 'success');
+  } catch (error) {
+    setStatus($('shifts-status'), error.message, 'error');
+  }
+}
+
+function csvValue(value) {
+  return `"${String(value ?? '').replaceAll('"', '""')}"`;
+}
+
+function exportCleaningShifts() {
+  const shifts = filteredCleaningShifts();
+  if (!shifts.length) {
+    setStatus($('shifts-status'), 'Không có dữ liệu trong bộ lọc hiện tại để xuất.', 'warning');
+    return;
+  }
+  const rows = [
+    ['Ngày', 'Bắt đầu', 'Kết thúc', 'Nghỉ (phút)', 'Địa chỉ', 'Đơn giá AUD', 'Giờ làm', 'Thu nhập AUD', 'Ghi chú'],
+    ...shifts.map(shift => [shift.date, shift.start, shift.end, shift.break_min, shift.address, shift.rate, shift.hours, shift.amount, shift.note || '']),
+  ];
+  const csv = `\uFEFF${rows.map(row => row.map(csvValue).join(',')).join('\n')}`;
+  const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = `cleaning-shifts-${brisbaneDateIso()}.csv`;
+  link.click();
+  URL.revokeObjectURL(url);
+  setStatus($('shifts-status'), `Đã xuất ${shifts.length} ca ra CSV.`, 'success');
+}
+
 loginForm.addEventListener('submit', async event => {
   event.preventDefault();
   const email = emailInput.value.trim();
@@ -2183,6 +2410,22 @@ $('sites-check').addEventListener('click', checkSitesStatus);
 $('site-category-filter').addEventListener('change', renderSites);
 $('site-visibility-filter').addEventListener('change', renderSites);
 
+$('shifts-load').addEventListener('click', loadCleaningShifts);
+$('shifts-export').addEventListener('click', exportCleaningShifts);
+shiftFilter.addEventListener('change', renderShiftDashboard);
+shiftTaxRate.addEventListener('input', renderShiftDashboard);
+shiftForm.addEventListener('submit', saveCleaningShift);
+$('shift-cancel').addEventListener('click', resetShiftForm);
+['shift-start', 'shift-end', 'shift-break', 'shift-rate'].forEach(id => {
+  $(id).addEventListener('input', previewShiftCalculation);
+});
+$('shift-list').addEventListener('click', event => {
+  const editButton = event.target.closest('[data-shift-edit]');
+  const deleteButton = event.target.closest('[data-shift-delete]');
+  if (editButton) editCleaningShift(editButton.dataset.shiftEdit);
+  if (deleteButton) deleteCleaningShift(deleteButton.dataset.shiftDelete);
+});
+
 $('leads-load').addEventListener('click', loadLeads);
 $('manual-lead-form').addEventListener('submit', createManualLead);
 $('lead-status-filter').addEventListener('change', loadLeads);
@@ -2217,6 +2460,7 @@ $('lead-detail-panel').addEventListener('click', event => {
 });
 
 fillBlogForm(null);
+resetShiftForm();
 resetHoldingForm();
 resetTradeForm();
 showStockPanel('holdings');

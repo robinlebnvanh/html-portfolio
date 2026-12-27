@@ -1,16 +1,147 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="vi">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="robots" content="noindex,nofollow">
-  <meta http-equiv="refresh" content="0; url=../admin/#stocks">
-  <title>Stocks moved to Admin</title>
-  <script>
-    window.location.replace("../admin/#stocks");
-  </script>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex,nofollow">
+<title>Portfolio - VN Stocks</title>
+<link rel="stylesheet" href="assets/css/base.css">
+<link rel="stylesheet" href="assets/css/components.css">
+<link rel="stylesheet" href="assets/css/pages/portfolio.css">
+<script src="assets/js/config.js"></script>
 </head>
 <body>
-  <p>Stocks portfolio has moved to the private Admin Console. <a href="../admin/#stocks">Open Admin Stocks</a>.</p>
+<nav>
+  <span class="logo">VN Stocks</span>
+  <a href="index.html">Dashboard</a>
+  <a href="portfolio.html" class="active">Portfolio</a>
+  <a href="journal.html">Journal</a>
+  <a href="../admin/#stocks">Admin</a>
+  <div class="spacer"></div>
+</nav>
+
+<div class="page">
+  <h1>Portfolio</h1>
+  <p class="subtitle">Chi tiet cac vi the, chi hien thi sau khi dang nhap admin.</p>
+  <div id="data-status" class="data-status" role="status" aria-live="polite">Dang kiem tra phien admin...</div>
+  <div class="section-title">Dang giu</div>
+  <div id="positions"></div>
+</div>
+
+<script>
+const API_BASE_URL = window.PRJ008_CONFIG.apiBaseUrl;
+const TOKEN_KEY = "prj008AdminToken";
+
+function esc(value){
+  return String(value ?? "").replace(/[&<>"']/g, char => ({
+    "&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#039;"
+  }[char]));
+}
+function adminToken(){return sessionStorage.getItem(TOKEN_KEY) || "";}
+function setStatus(message, state){
+  const status = document.getElementById("data-status");
+  status.textContent = message;
+  status.dataset.state = state || "";
+}
+function requireAdmin(){
+  if(adminToken()) return true;
+  setStatus("Ban can dang nhap admin truoc de xem stock portfolio.", "error");
+  document.getElementById("positions").innerHTML = `
+    <div class="card">
+      <strong>Private stocks portfolio</strong>
+      <p style="margin-top:8px;color:var(--muted);line-height:1.6">Du lieu khong con nam trong JSON public. Hay dang nhap Admin Console, roi mo Portfolio tu muc Stocks.</p>
+      <p style="margin-top:12px"><a href="../admin/#stocks" style="color:var(--accent);font-weight:700">Dang nhap admin</a></p>
+    </div>`;
+  return false;
+}
+async function fetchJson(path){
+  const response = await fetch(API_BASE_URL + path, {
+    headers: { Authorization: "Bearer " + adminToken() }
+  });
+  if(response.status === 401 || response.status === 403){
+    sessionStorage.removeItem(TOKEN_KEY);
+    throw new Error("Admin session expired. Dang nhap lai trong Admin Console.");
+  }
+  if(!response.ok) throw new Error("HTTP " + response.status);
+  return response.json();
+}
+function normalizeJournals(journals){
+  const result = {};
+  for(const [ticker, journal] of Object.entries(journals || {})){
+    result[ticker] = {
+      ...journal,
+      snapshots: (journal.snapshots || []).map(snapshot => ({...snapshot, rec: snapshot.recommendation})),
+    };
+  }
+  return result;
+}
+function renderPosition(holding, journal){
+  const capital = holding.avg_cost * holding.quantity;
+  const targets = holding.targets || [];
+  const slPct = holding.stop_loss ? (((holding.stop_loss - holding.avg_cost) / holding.avg_cost) * 100).toFixed(1) : "-";
+  const firstTargetPct = targets[0] ? (((targets[0] - holding.avg_cost) / holding.avg_cost) * 100).toFixed(1) : "-";
+  const snapshots = journal.snapshots || [];
+  return `<div class="pos-card">
+    <div class="pos-header">
+      <div>
+        <div style="display:flex;align-items:center;gap:8px;">
+          <div class="pos-ticker">${esc(holding.ticker)}</div>
+          <div class="pos-exchange">${esc(holding.status || "HOLDING")}</div>
+        </div>
+        <div class="pos-name">${esc(journal.buffett || holding.note || "")}</div>
+      </div>
+      <div class="pos-spacer"></div>
+      <div class="pos-status status-hold">DANG GIU</div>
+    </div>
+    <div class="pos-body">
+      <div class="pos-stat"><div class="label">So luong</div><div class="val">${Number(holding.quantity).toLocaleString()} <span style="font-size:12px;color:var(--muted)">cp</span></div><div class="sub">Vao ngay ${esc(holding.entry_date || "-")}</div></div>
+      <div class="pos-stat"><div class="label">Gia von</div><div class="val blue">${Number(holding.avg_cost).toLocaleString()}</div><div class="sub">Von: ${Number(capital).toLocaleString()}d</div></div>
+      <div class="pos-stat"><div class="label">Stop-loss</div><div class="val red">${holding.stop_loss ? Number(holding.stop_loss).toLocaleString() : "-"}</div><div class="sub">${slPct}% tu gia von</div></div>
+    </div>
+    <div class="roadmap">
+      <div class="roadmap-title">Lo trinh SL / Take-profit</div>
+      <div style="display:flex;align-items:flex-start;gap:0;width:100%;">
+        <div style="display:flex;flex-direction:column;align-items:center;min-width:70px;"><div class="rm-dot rm-dot-sl">SL</div><div class="rm-price red">${holding.stop_loss ? Number(holding.stop_loss).toLocaleString() : "-"}</div><div class="rm-pct red">${slPct}%</div><div class="rm-label">Stop-loss</div></div>
+        <div style="flex:1;margin-top:10px;height:2px;background:linear-gradient(90deg,var(--red),var(--accent));"></div>
+        <div style="display:flex;flex-direction:column;align-items:center;min-width:70px;"><div class="rm-dot rm-dot-entry">IN</div><div class="rm-price blue">${Number(holding.avg_cost).toLocaleString()}</div><div class="rm-pct" style="color:var(--accent)">Entry</div><div class="rm-label">Gia vao</div></div>
+        <div style="flex:1;margin-top:10px;height:2px;background:linear-gradient(90deg,var(--accent),var(--green));"></div>
+        <div style="display:flex;flex-direction:column;align-items:center;min-width:70px;"><div class="rm-dot rm-dot-tp">T1</div><div class="rm-price green">${targets[0] ? Number(targets[0]).toLocaleString() : "-"}</div><div class="rm-pct green">${firstTargetPct === "-" ? "-" : "+" + firstTargetPct + "%"}</div><div class="rm-label">TP1</div></div>
+      </div>
+    </div>
+    <div class="thesis-grid">
+      <div class="thesis-block"><div class="th-title bull-title">Bull Case</div><ul>${(journal.bull || []).map(item => `<li>${esc(item)}</li>`).join("") || "<li>-</li>"}</ul></div>
+      <div class="thesis-block"><div class="th-title bear-title">Bear Case / Risk</div><ul>${(journal.bear || []).map(item => `<li>${esc(item)}</li>`).join("") || "<li>-</li>"}</ul></div>
+    </div>
+    <div class="hist">
+      <div style="font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;margin-bottom:8px;">Lich su phan tich</div>
+      <table><thead><tr><th>Ngay</th><th>Gia</th><th>RSI</th><th>MACD</th><th>Diem</th><th>Khuyen nghi</th><th>Ghi chu</th></tr></thead>
+        <tbody>${snapshots.length ? snapshots.map(snapshot => `<tr><td>${esc(snapshot.date)}</td><td>${esc(snapshot.price)}</td><td>${esc(snapshot.rsi)}</td><td>${esc(snapshot.macd)}</td><td><strong>${esc(snapshot.score)}</strong></td><td><span class="rec rec-hold">${esc(snapshot.rec)}</span></td><td style="color:var(--muted)">${esc(snapshot.note)}</td></tr>`).join("") : `<tr><td colspan="7" style="color:var(--muted)">Chua co snapshot.</td></tr>`}</tbody>
+      </table>
+    </div>
+  </div>`;
+}
+async function loadPortfolio(){
+  if(!requireAdmin()) return;
+  try{
+    setStatus("Dang tai du lieu tu FastAPI / Neon PostgreSQL...", "loading");
+    const [portfolio, journalsPayload] = await Promise.all([
+      fetchJson("/api/v1/stocks/portfolio"),
+      fetchJson("/api/v1/stocks/journals")
+    ]);
+    const journals = normalizeJournals(journalsPayload);
+    const holdings = portfolio.holdings || [];
+    document.getElementById("positions").innerHTML = holdings.length
+      ? holdings.map(holding => renderPosition(holding, journals[holding.ticker] || {})).join("")
+      : `<div class="card" style="color:var(--muted)">Chua co vi the dang giu.</div>`;
+    setStatus("Connected to FastAPI / Neon PostgreSQL bang admin token.", "api");
+  }catch(error){
+    console.error(error);
+    setStatus(error.message, "error");
+    document.getElementById("positions").innerHTML = `<div class="card"><a href="../admin/#stocks" style="color:var(--accent);font-weight:700">Quay ve admin</a></div>`;
+  }
+}
+setInterval(loadPortfolio, 60000);
+loadPortfolio();
+</script>
 </body>
 </html>

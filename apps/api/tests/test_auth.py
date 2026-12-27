@@ -47,6 +47,7 @@ class AdminTokenTests(unittest.TestCase):
         private_paths = {
             "/api/v1/admin/summary",
             "/api/v1/admin/uploads/cloudinary-signature",
+            "/api/v1/admin/shifts",
             "/api/v1/stocks/portfolio",
             "/api/v1/stocks/journals",
             "/api/v1/stocks/analysis-history",
@@ -76,6 +77,20 @@ class AdminTokenTests(unittest.TestCase):
             self.assertIsNone(
                 require_stock_read_token(self.credentials("read-only"))
             )
+
+    def test_cleaning_shift_routes_require_admin_role(self):
+        shift_routes = [
+            route
+            for route in app.routes
+            if getattr(route, "path", "").startswith("/api/v1/admin/shifts")
+        ]
+
+        self.assertEqual(len(shift_routes), 4)
+        for route in shift_routes:
+            dependency_calls = [
+                dependency.dependency for dependency in route.dependencies
+            ]
+            self.assertIn(require_admin_token, dependency_calls)
 
     def test_stock_read_token_cannot_satisfy_admin_dependency(self):
         with patch.dict(

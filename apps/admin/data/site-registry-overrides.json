@@ -119,25 +119,25 @@
     "description": "Fame Lux Nails landing-page demo."
   },
   "/apps/stocks-app/": {
-    "name": "Stocks admin redirect",
+    "name": "Stocks dashboard",
     "category": "admin",
     "visibility": "private",
     "owner": "Stocks operations",
-    "description": "Redirects the retired public stocks dashboard to the private Admin Console."
+    "description": "Private stock dashboard opened from the Admin Console with the admin session token."
   },
   "/apps/stocks-app/journal.html": {
-    "name": "Stocks journal redirect",
+    "name": "Stocks journal",
     "category": "admin",
     "visibility": "private",
     "owner": "Stocks operations",
-    "description": "Redirects the retired public stock journal to the private Admin Console."
+    "description": "Private stock journal opened from the Admin Console with the admin session token."
   },
   "/apps/stocks-app/portfolio.html": {
-    "name": "Stocks portfolio redirect",
+    "name": "Stocks portfolio",
     "category": "admin",
     "visibility": "private",
     "owner": "Stocks operations",
-    "description": "Redirects the retired public stocks portfolio to the private Admin Console."
+    "description": "Private stock portfolio opened from the Admin Console with the admin session token."
   },
   "/health": {
     "name": "API health",

@@ -1,16 +1,224 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="vi">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="robots" content="noindex,nofollow">
-  <meta http-equiv="refresh" content="0; url=../admin/#stocks">
-  <title>Stocks moved to Admin</title>
-  <script>
-    window.location.replace("../admin/#stocks");
-  </script>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex,nofollow">
+<title>VN Robin Stock Dashboard</title>
+<link rel="stylesheet" href="assets/css/base.css">
+<link rel="stylesheet" href="assets/css/components.css">
+<link rel="stylesheet" href="assets/css/pages/dashboard.css">
+<script src="assets/js/config.js"></script>
 </head>
 <body>
-  <p>Stocks has moved to the private Admin Console. <a href="../admin/#stocks">Open Admin Stocks</a>.</p>
+<nav>
+  <span class="logo">VN Stocks</span>
+  <a href="index.html" class="active">Dashboard</a>
+  <a href="portfolio.html">Portfolio</a>
+  <a href="journal.html">Journal</a>
+  <a href="../admin/#stocks">Admin</a>
+  <div class="spacer"></div>
+  <span class="updated">Private admin view</span>
+</nav>
+
+<div class="page">
+  <h1>Dashboard</h1>
+  <p class="subtitle">Tong quan danh muc, chi hien thi sau khi dang nhap admin.</p>
+  <div id="data-status" class="data-status" role="status" aria-live="polite">Dang kiem tra phien admin...</div>
+
+  <div class="stats">
+    <div class="stat-card">
+      <div class="label">Tong von dau tu</div>
+      <div class="value blue" id="stat-total">-</div>
+      <div class="sub">Open holdings</div>
+    </div>
+    <div class="stat-card">
+      <div class="label">So lenh dang giu</div>
+      <div class="value" id="stat-pos">-</div>
+      <div class="sub">Holdings</div>
+    </div>
+    <div class="stat-card">
+      <div class="label">Dang theo doi</div>
+      <div class="value yellow" id="stat-watch">-</div>
+      <div class="sub">Watchlist</div>
+    </div>
+    <div class="stat-card">
+      <div class="label">Nhat ky</div>
+      <div class="value" id="stat-journals">-</div>
+      <div class="sub">Journal records</div>
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="section-title">Dang giu</div>
+    <div class="card" style="padding:0; overflow:hidden;">
+      <table>
+        <thead>
+          <tr>
+            <th>Ma</th>
+            <th>SL</th>
+            <th>Gia von</th>
+            <th>Von</th>
+            <th>Stop-loss</th>
+            <th>TP1</th>
+            <th>Ngay vao</th>
+            <th>Ghi chu</th>
+          </tr>
+        </thead>
+        <tbody id="holdings-tbody">
+          <tr><td colspan="8" style="color:var(--muted)">Dang tai du lieu...</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div style="display:grid; grid-template-columns:1fr 1fr; gap:14px; margin-bottom:28px;">
+    <div class="section" style="margin:0;">
+      <div class="section-title">Phan bo von</div>
+      <div class="card">
+        <div class="alloc-bars" id="allocation-bars"></div>
+      </div>
+    </div>
+    <div class="section" style="margin:0;">
+      <div class="section-title">Risk Monitor</div>
+      <div class="card" id="risk-monitor"></div>
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="section-title">Watchlist</div>
+    <div class="watch-grid" id="watchlist-grid"></div>
+  </div>
+</div>
+
+<script>
+const API_BASE_URL = window.PRJ008_CONFIG.apiBaseUrl;
+const TOKEN_KEY = "prj008AdminToken";
+
+function fmt(n){return n !== null && n !== undefined ? Number(n).toLocaleString():"-";}
+function fmtM(n){return n !== null && n !== undefined ? (Number(n)/1e6).toFixed(2)+"M":"-";}
+function esc(value){
+  return String(value ?? "").replace(/[&<>"']/g, char => ({
+    "&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#039;"
+  }[char]));
+}
+function adminToken(){return sessionStorage.getItem(TOKEN_KEY) || "";}
+function setDataStatus(message, state){
+  const status = document.getElementById("data-status");
+  status.textContent = message;
+  status.dataset.state = state || "";
+}
+function requireAdmin(){
+  if(adminToken()) return true;
+  setDataStatus("Ban can dang nhap admin truoc de xem stock dashboard.", "error");
+  document.querySelector(".page").insertAdjacentHTML("beforeend", `
+    <div class="card">
+      <strong>Private stocks dashboard</strong>
+      <p style="margin-top:8px;color:var(--muted);line-height:1.6">Du lieu stock khong con doc tu JSON public. Hay dang nhap Admin Console, roi mo Dashboard tu muc Stocks.</p>
+      <p style="margin-top:12px"><a href="../admin/#stocks" style="color:var(--accent);font-weight:700">Dang nhap admin</a></p>
+    </div>
+  `);
+  return false;
+}
+async function fetchJson(path){
+  const response = await fetch(API_BASE_URL + path, {
+    headers: { Authorization: "Bearer " + adminToken() }
+  });
+  if(response.status === 401 || response.status === 403){
+    sessionStorage.removeItem(TOKEN_KEY);
+    throw new Error("Admin session expired. Dang nhap lai trong Admin Console.");
+  }
+  if(!response.ok) throw new Error("HTTP " + response.status);
+  return response.json();
+}
+function normalizeApiData(portfolio, journals){
+  const normalizedJournals = {};
+  for(const [ticker, journal] of Object.entries(journals || {})){
+    normalizedJournals[ticker] = {
+      ...journal,
+      snapshots: (journal.snapshots || []).map(snapshot => ({...snapshot, rec: snapshot.recommendation})),
+      entryPlan: (journal.entry_plan || []).map(plan => ({
+        cond: plan.condition,
+        entry: plan.entry_text,
+        sl: plan.stop_loss_action,
+        target: plan.target_text
+      }))
+    };
+  }
+  return {updated: portfolio.updated, portfolio, journals: normalizedJournals};
+}
+async function loadDash(){
+  if(!requireAdmin()) return;
+  setDataStatus("Dang tai du lieu tu FastAPI / Neon PostgreSQL...", "loading");
+  try{
+    const [portfolio, journals] = await Promise.all([
+      fetchJson("/api/v1/stocks/portfolio"),
+      fetchJson("/api/v1/stocks/journals")
+    ]);
+    const data = normalizeApiData(portfolio, journals);
+    const holdings = data.portfolio.holdings || [];
+    const watchlist = data.portfolio.watchlist || [];
+    const total = holdings.reduce((sum, holding) => sum + (holding.avg_cost * holding.quantity), 0);
+    document.querySelector(".updated").textContent = "Updated: " + (data.updated || "-");
+    document.getElementById("stat-total").textContent = fmtM(total);
+    document.getElementById("stat-pos").textContent = holdings.length;
+    document.getElementById("stat-watch").textContent = watchlist.length;
+    document.getElementById("stat-journals").textContent = Object.keys(data.journals).length;
+
+    document.getElementById("holdings-tbody").innerHTML = holdings.length ? holdings.map(holding => {
+      const journal = data.journals[holding.ticker] || {};
+      const last = (journal.snapshots || []).at(-1) || {};
+      const t1 = holding.targets && holding.targets[0];
+      return `<tr>
+        <td><span class="ticker-badge">${esc(holding.ticker)}</span></td>
+        <td>${fmt(holding.quantity)} cp</td>
+        <td>${fmt(holding.avg_cost)}</td>
+        <td>${fmt(holding.avg_cost * holding.quantity)}</td>
+        <td><span class="red">${holding.stop_loss ? fmt(holding.stop_loss) : "-"}</span></td>
+        <td><span class="green">${t1 ? fmt(t1) : "-"}</span></td>
+        <td>${esc(holding.entry_date || "-")}</td>
+        <td style="color:var(--muted);font-size:11px">${esc(last.rec || holding.note || "")}</td>
+      </tr>`;
+    }).join("") : `<tr><td colspan="8" style="color:var(--muted)">Chua co vi the.</td></tr>`;
+
+    document.getElementById("allocation-bars").innerHTML = holdings.map(holding => {
+      const value = holding.avg_cost * holding.quantity;
+      const pct = total ? Math.round(value / total * 1000) / 10 : 0;
+      return `<div class="alloc-row">
+        <div class="alloc-label">${esc(holding.ticker)}</div>
+        <div class="progress-bar"><div class="progress-fill fill-blue" style="width:${pct}%"></div></div>
+        <div class="alloc-pct">${pct}%</div>
+      </div>`;
+    }).join("") || `<p style="color:var(--muted)">Chua co phan bo.</p>`;
+
+    const maxRisk = holdings.reduce((sum, holding) => {
+      if(!holding.stop_loss) return sum;
+      return sum + ((holding.stop_loss - holding.avg_cost) * holding.quantity);
+    }, 0);
+    document.getElementById("risk-monitor").innerHTML = `
+      <div style="display:flex;flex-direction:column;gap:12px;font-size:12px">
+        <div style="display:flex;justify-content:space-between"><span style="color:var(--muted)">Tong risk toi da</span><span class="red">${fmt(maxRisk)}d</span></div>
+        <div style="display:flex;justify-content:space-between"><span style="color:var(--muted)">Ty le tren von</span><span class="yellow">${total ? (maxRisk / total * 100).toFixed(2) : "0.00"}%</span></div>
+      </div>`;
+
+    document.getElementById("watchlist-grid").innerHTML = watchlist.map(ticker => {
+      const entry = ((data.journals[ticker] || {}).entryPlan || [])[0] || {};
+      return `<div class="watch-card" onclick="location.href='journal.html?ticker=${encodeURIComponent(ticker)}'">
+        <div class="wc-ticker">${esc(ticker)}</div>
+        <div class="wc-entry">Entry: <span>${esc(entry.entry || "-")}</span></div>
+        <div class="wc-entry">SL: <span>${esc(entry.sl || "-")}</span> - Target: <span>${esc(entry.target || "-")}</span></div>
+        <div style="margin-top:8px"><span class="status-badge badge-watch">THEO DOI</span></div>
+      </div>`;
+    }).join("") || `<p style="color:var(--muted)">Watchlist dang trong.</p>`;
+
+    setDataStatus("Connected to FastAPI / Neon PostgreSQL bang admin token.", "api");
+  }catch(error){
+    console.error(error);
+    setDataStatus(error.message, "error");
+  }
+}
+setInterval(loadDash, 60000);
+loadDash();
+</script>
 </body>
 </html>

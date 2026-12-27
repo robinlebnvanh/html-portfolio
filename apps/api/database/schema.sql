@@ -240,3 +240,21 @@ CREATE TABLE IF NOT EXISTS service_lead_activities (
     created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
     FOREIGN KEY (lead_id) REFERENCES service_leads(id) ON DELETE CASCADE
 );
+
+CREATE TABLE IF NOT EXISTS cleaning_shifts (
+    id INTEGER PRIMARY KEY,
+    work_date TEXT NOT NULL,
+    start_time TEXT NOT NULL,
+    end_time TEXT NOT NULL,
+    break_minutes INTEGER NOT NULL DEFAULT 0 CHECK (break_minutes >= 0),
+    address TEXT NOT NULL,
+    hourly_rate NUMERIC NOT NULL CHECK (hourly_rate >= 0),
+    worked_hours NUMERIC NOT NULL CHECK (worked_hours >= 0),
+    gross_amount NUMERIC NOT NULL CHECK (gross_amount >= 0),
+    note TEXT,
+    created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE INDEX IF NOT EXISTS ix_cleaning_shifts_work_date
+ON cleaning_shifts(work_date DESC);
