@@ -1,6 +1,7 @@
 const config = window.PRJ008_ADMIN_CONFIG || {};
 const apiBaseUrl = config.apiBaseUrl || 'http://localhost:8001';
 const tokenKey = 'prj008AdminToken';
+const shiftPageSize = 20;
 
 const $ = id => document.getElementById(id);
 
@@ -51,6 +52,7 @@ let siteChecks = {};
 let blogImageUploadTarget = 'cover';
 let cleaningShifts = [];
 let shiftsLoaded = false;
+let shiftCurrentPage = 1;
 
 const leadStatuses = ['new', 'contacted', 'proposal_sent', 'booked', 'closed'];
 const jobStages = ['awaiting_files', 'editing', 'review', 'revision', 'delivered', 'paid'];
@@ -2054,13 +2056,20 @@ function renderShiftDashboard() {
   const hours = shifts.reduce((total, shift) => total + Number(shift.hours || 0), 0);
   const taxRate = Math.min(100, Math.max(0, Number(shiftTaxRate.value) || 0));
   const taxReserve = income * taxRate / 100;
+  const pageCount = Math.max(1, Math.ceil(shifts.length / shiftPageSize));
+  shiftCurrentPage = Math.min(Math.max(1, shiftCurrentPage), pageCount);
+  const pageStart = (shiftCurrentPage - 1) * shiftPageSize;
+  const pageShifts = shifts.slice(pageStart, pageStart + shiftPageSize);
 
   $('shift-total-income').textContent = formatAud(income);
   $('shift-total-hours').textContent = hours.toFixed(2);
   $('shift-tax-reserve').textContent = formatAud(taxReserve);
   $('shift-net-income').textContent = formatAud(income - taxReserve);
   $('shift-count').textContent = `${shifts.length} ca`;
-  renderShiftList(shifts);
+  $('shift-page-label').textContent = `Trang ${shiftCurrentPage} / ${pageCount} · ${shifts.length} ca`;
+  $('shift-page-prev').disabled = shiftCurrentPage <= 1;
+  $('shift-page-next').disabled = shiftCurrentPage >= pageCount;
+  renderShiftList(pageShifts);
 }
 
 function renderShiftList(shifts) {
@@ -2165,6 +2174,7 @@ async function loadCleaningShifts() {
     const payload = await adminRequest('/api/v1/admin/shifts');
     cleaningShifts = payload.shifts || [];
     shiftsLoaded = true;
+    shiftCurrentPage = 1;
     renderShiftDashboard();
     setStatus($('shifts-status'), `Đã tải ${cleaningShifts.length} ca làm từ database.`, 'success');
   } catch (error) {
@@ -2412,8 +2422,19 @@ $('site-visibility-filter').addEventListener('change', renderSites);
 
 $('shifts-load').addEventListener('click', loadCleaningShifts);
 $('shifts-export').addEventListener('click', exportCleaningShifts);
-shiftFilter.addEventListener('change', renderShiftDashboard);
+shiftFilter.addEventListener('change', () => {
+  shiftCurrentPage = 1;
+  renderShiftDashboard();
+});
 shiftTaxRate.addEventListener('input', renderShiftDashboard);
+$('shift-page-prev').addEventListener('click', () => {
+  shiftCurrentPage = Math.max(1, shiftCurrentPage - 1);
+  renderShiftDashboard();
+});
+$('shift-page-next').addEventListener('click', () => {
+  shiftCurrentPage += 1;
+  renderShiftDashboard();
+});
 shiftForm.addEventListener('submit', saveCleaningShift);
 $('shift-cancel').addEventListener('click', resetShiftForm);
 ['shift-start', 'shift-end', 'shift-break', 'shift-rate'].forEach(id => {
