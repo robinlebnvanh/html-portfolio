@@ -68,6 +68,7 @@ The post record stores image URLs only. Binary image files live in Cloudinary.
 
 The `Giờ làm` workspace is available only after Admin Console login. It loads
 cleaning shifts from the FastAPI database and supports create, edit, delete,
-week/month/all filters, AUD income summaries, a configurable tax reserve, and
-CSV export. The API is authoritative for worked-hours and gross-income
+week/month/all filters, debounced text search, sorting, URL-persisted view
+state, 20-record pagination, AUD income summaries, a configurable tax reserve,
+and CSV export. The API is authoritative for worked-hours and gross-income
 calculations; browser previews are informational only.

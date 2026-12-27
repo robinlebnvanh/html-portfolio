@@ -625,6 +625,26 @@
                 </div>
                 <span id="shift-count" class="data-badge">0 ca</span>
               </div>
+              <div class="shift-toolbar" role="search" aria-label="Tìm kiếm và sắp xếp lịch sử ca làm">
+                <label class="field shift-search-field">
+                  <span>Tìm kiếm</span>
+                  <input id="shift-search" type="search" placeholder="Địa chỉ, ghi chú, ngày hoặc giờ" autocomplete="off" aria-keyshortcuts="/ Control+K Meta+K">
+                </label>
+                <label class="field compact-field shift-sort-field">
+                  <span>Sắp xếp</span>
+                  <select id="shift-sort">
+                    <option value="newest">Mới nhất</option>
+                    <option value="oldest">Cũ nhất</option>
+                    <option value="amount_desc">Thu nhập cao nhất</option>
+                    <option value="amount_asc">Thu nhập thấp nhất</option>
+                    <option value="hours_desc">Giờ làm nhiều nhất</option>
+                    <option value="hours_asc">Giờ làm ít nhất</option>
+                    <option value="address_asc">Địa chỉ A–Z</option>
+                  </select>
+                </label>
+                <button id="shift-clear-view" class="module-action" type="button">Xóa bộ lọc</button>
+              </div>
+              <div id="shift-active-filters" class="shift-active-filters" aria-live="polite"></div>
               <div id="shift-list" class="shift-list">
                 <p class="empty-cell">Đăng nhập và tải dữ liệu để xem lịch sử.</p>
               </div>

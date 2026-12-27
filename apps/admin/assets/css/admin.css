@@ -1030,6 +1030,42 @@ h3 {
   padding: 18px;
 }
 
+.shift-toolbar {
+  display: grid;
+  grid-template-columns: minmax(220px, 1fr) minmax(180px, 0.55fr) auto;
+  gap: 12px;
+  align-items: end;
+  margin-bottom: 10px;
+  border-top: 1px solid var(--line);
+  padding-top: 16px;
+}
+
+.shift-toolbar .field {
+  margin: 0;
+}
+
+.shift-toolbar .module-action {
+  min-height: 42px;
+}
+
+.shift-active-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  min-height: 28px;
+  margin-bottom: 12px;
+}
+
+.shift-active-filters span {
+  border: 1px solid rgba(37, 99, 235, 0.15);
+  border-radius: 999px;
+  padding: 5px 9px;
+  background: rgba(37, 99, 235, 0.06);
+  color: var(--info);
+  font-size: 0.78rem;
+  font-weight: 800;
+}
+
 .shift-form-preview {
   border: 1px solid rgba(15, 118, 110, 0.2);
   border-radius: 6px;
@@ -1607,6 +1643,14 @@ h3 {
 
   .shift-card {
     grid-template-columns: 1fr;
+  }
+
+  .shift-toolbar {
+    grid-template-columns: 1fr;
+  }
+
+  .shift-toolbar .module-action {
+    width: 100%;
   }
 
   .shift-card-actions {

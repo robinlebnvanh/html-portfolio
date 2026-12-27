@@ -37,6 +37,8 @@ const portfolioPreview = $('portfolio-preview');
 const shiftForm = $('shift-form');
 const shiftFilter = $('shift-filter');
 const shiftTaxRate = $('shift-tax-rate');
+const shiftSearch = $('shift-search');
+const shiftSort = $('shift-sort');
 const portfolioDraftKey = 'prj008PortfolioDraft';
 const portfolioVersionsKey = 'prj008PortfolioVersions';
 
@@ -53,6 +55,7 @@ let blogImageUploadTarget = 'cover';
 let cleaningShifts = [];
 let shiftsLoaded = false;
 let shiftCurrentPage = 1;
+let shiftSearchTimer = null;
 
 const leadStatuses = ['new', 'contacted', 'proposal_sent', 'booked', 'closed'];
 const jobStages = ['awaiting_files', 'editing', 'review', 'revision', 'delivered', 'paid'];
@@ -2038,16 +2041,99 @@ function startOfCurrentWeek() {
   return date.toISOString().slice(0, 10);
 }
 
+const shiftSortLabels = {
+  newest: 'Mới nhất',
+  oldest: 'Cũ nhất',
+  amount_desc: 'Thu nhập cao nhất',
+  amount_asc: 'Thu nhập thấp nhất',
+  hours_desc: 'Giờ làm nhiều nhất',
+  hours_asc: 'Giờ làm ít nhất',
+  address_asc: 'Địa chỉ A–Z',
+};
+
+function normalizedSearchValue(value) {
+  return String(value || '')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLocaleLowerCase('vi');
+}
+
+function shiftDateTimeValue(shift) {
+  return `${shift.date || ''}T${shift.start || '00:00'}`;
+}
+
+function restoreShiftViewState() {
+  const params = new URLSearchParams(window.location.search);
+  const range = params.get('shift_range');
+  const sort = params.get('shift_sort');
+  if (['week', 'month', 'all'].includes(range)) shiftFilter.value = range;
+  if (Object.hasOwn(shiftSortLabels, sort)) shiftSort.value = sort;
+  shiftSearch.value = params.get('shift_q') || '';
+  shiftCurrentPage = Math.max(1, Number(params.get('shift_page')) || 1);
+}
+
+function syncShiftViewState() {
+  const url = new URL(window.location.href);
+  const query = shiftSearch.value.trim();
+  if (query) url.searchParams.set('shift_q', query);
+  else url.searchParams.delete('shift_q');
+  if (shiftFilter.value !== 'month') url.searchParams.set('shift_range', shiftFilter.value);
+  else url.searchParams.delete('shift_range');
+  if (shiftSort.value !== 'newest') url.searchParams.set('shift_sort', shiftSort.value);
+  else url.searchParams.delete('shift_sort');
+  if (shiftCurrentPage > 1) url.searchParams.set('shift_page', String(shiftCurrentPage));
+  else url.searchParams.delete('shift_page');
+  window.history.replaceState(null, '', `${url.pathname}${url.search}${url.hash}`);
+}
+
 function filteredCleaningShifts() {
   const selectedFilter = shiftFilter.value;
-  if (selectedFilter === 'all') return [...cleaningShifts];
   const today = brisbaneDateIso();
+  let shifts = [...cleaningShifts];
   if (selectedFilter === 'week') {
     const weekStart = startOfCurrentWeek();
-    return cleaningShifts.filter(shift => shift.date >= weekStart && shift.date <= today);
+    shifts = shifts.filter(shift => shift.date >= weekStart && shift.date <= today);
+  } else if (selectedFilter === 'month') {
+    const currentMonth = today.slice(0, 7);
+    shifts = shifts.filter(shift => shift.date.startsWith(currentMonth));
   }
-  const currentMonth = today.slice(0, 7);
-  return cleaningShifts.filter(shift => shift.date.startsWith(currentMonth));
+
+  const query = normalizedSearchValue(shiftSearch.value.trim());
+  if (query) {
+    shifts = shifts.filter(shift => {
+      const localizedDate = String(shift.date || '').split('-').reverse().join('/');
+      return normalizedSearchValue([
+        shift.date,
+        localizedDate,
+        shift.start,
+        shift.end,
+        shift.address,
+        shift.note,
+      ].join(' ')).includes(query);
+    });
+  }
+
+  const sort = shiftSort.value;
+  return shifts.sort((first, second) => {
+    if (sort === 'oldest') return shiftDateTimeValue(first).localeCompare(shiftDateTimeValue(second));
+    if (sort === 'amount_desc') return Number(second.amount || 0) - Number(first.amount || 0);
+    if (sort === 'amount_asc') return Number(first.amount || 0) - Number(second.amount || 0);
+    if (sort === 'hours_desc') return Number(second.hours || 0) - Number(first.hours || 0);
+    if (sort === 'hours_asc') return Number(first.hours || 0) - Number(second.hours || 0);
+    if (sort === 'address_asc') return String(first.address || '').localeCompare(String(second.address || ''), 'vi', { sensitivity: 'base' });
+    return shiftDateTimeValue(second).localeCompare(shiftDateTimeValue(first));
+  });
+}
+
+function renderShiftActiveFilters() {
+  const chips = [];
+  const query = shiftSearch.value.trim();
+  if (query) chips.push(`Tìm: “${escapeHtml(query)}”`);
+  if (shiftFilter.value !== 'all') {
+    chips.push(shiftFilter.value === 'week' ? 'Tuần này' : 'Tháng này');
+  }
+  if (shiftSort.value !== 'newest') chips.push(`Sắp xếp: ${shiftSortLabels[shiftSort.value]}`);
+  $('shift-active-filters').innerHTML = chips.map(label => `<span>${label}</span>`).join('');
 }
 
 function renderShiftDashboard() {
@@ -2066,16 +2152,24 @@ function renderShiftDashboard() {
   $('shift-tax-reserve').textContent = formatAud(taxReserve);
   $('shift-net-income').textContent = formatAud(income - taxReserve);
   $('shift-count').textContent = `${shifts.length} ca`;
-  $('shift-page-label').textContent = `Trang ${shiftCurrentPage} / ${pageCount} · ${shifts.length} ca`;
+  const pageEnd = Math.min(pageStart + shiftPageSize, shifts.length);
+  $('shift-page-label').textContent = shifts.length
+    ? `Hiển thị ${pageStart + 1}–${pageEnd} / ${shifts.length} ca · Trang ${shiftCurrentPage}/${pageCount}`
+    : '0 ca · Trang 1/1';
   $('shift-page-prev').disabled = shiftCurrentPage <= 1;
   $('shift-page-next').disabled = shiftCurrentPage >= pageCount;
+  renderShiftActiveFilters();
   renderShiftList(pageShifts);
+  syncShiftViewState();
 }
 
 function renderShiftList(shifts) {
   const container = $('shift-list');
   if (!shifts.length) {
-    container.innerHTML = '<p class="empty-cell">Không có ca làm trong khoảng thời gian này.</p>';
+    const message = shiftSearch.value.trim()
+      ? 'Không tìm thấy ca làm phù hợp. Hãy thử từ khóa hoặc khoảng thời gian khác.'
+      : 'Không có ca làm trong khoảng thời gian này.';
+    container.innerHTML = `<p class="empty-cell">${message}</p>`;
     return;
   }
   container.innerHTML = shifts.map(shift => `
@@ -2174,7 +2268,6 @@ async function loadCleaningShifts() {
     const payload = await adminRequest('/api/v1/admin/shifts');
     cleaningShifts = payload.shifts || [];
     shiftsLoaded = true;
-    shiftCurrentPage = 1;
     renderShiftDashboard();
     setStatus($('shifts-status'), `Đã tải ${cleaningShifts.length} ca làm từ database.`, 'success');
   } catch (error) {
@@ -2426,6 +2519,32 @@ shiftFilter.addEventListener('change', () => {
   shiftCurrentPage = 1;
   renderShiftDashboard();
 });
+shiftSearch.addEventListener('input', () => {
+  window.clearTimeout(shiftSearchTimer);
+  shiftSearchTimer = window.setTimeout(() => {
+    shiftCurrentPage = 1;
+    renderShiftDashboard();
+  }, 300);
+});
+shiftSearch.addEventListener('keydown', event => {
+  if (event.key !== 'Escape' || !shiftSearch.value) return;
+  shiftSearch.value = '';
+  shiftCurrentPage = 1;
+  renderShiftDashboard();
+});
+shiftSort.addEventListener('change', () => {
+  shiftCurrentPage = 1;
+  renderShiftDashboard();
+});
+$('shift-clear-view').addEventListener('click', () => {
+  window.clearTimeout(shiftSearchTimer);
+  shiftSearch.value = '';
+  shiftFilter.value = 'month';
+  shiftSort.value = 'newest';
+  shiftCurrentPage = 1;
+  renderShiftDashboard();
+  shiftSearch.focus();
+});
 shiftTaxRate.addEventListener('input', renderShiftDashboard);
 $('shift-page-prev').addEventListener('click', () => {
   shiftCurrentPage = Math.max(1, shiftCurrentPage - 1);
@@ -2445,6 +2564,16 @@ $('shift-list').addEventListener('click', event => {
   const deleteButton = event.target.closest('[data-shift-delete]');
   if (editButton) editCleaningShift(editButton.dataset.shiftEdit);
   if (deleteButton) deleteCleaningShift(deleteButton.dataset.shiftDelete);
+});
+document.addEventListener('keydown', event => {
+  const target = event.target;
+  const isTyping = target instanceof HTMLElement
+    && (target.matches('input, textarea, select') || target.isContentEditable);
+  const opensSearch = event.key === '/' || ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k');
+  if (opensSearch && !isTyping && currentHashSection() === 'shifts') {
+    event.preventDefault();
+    shiftSearch.focus();
+  }
 });
 
 $('leads-load').addEventListener('click', loadLeads);
@@ -2481,6 +2610,7 @@ $('lead-detail-panel').addEventListener('click', event => {
 });
 
 fillBlogForm(null);
+restoreShiftViewState();
 resetShiftForm();
 resetHoldingForm();
 resetTradeForm();
