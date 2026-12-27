@@ -1007,6 +1007,47 @@ h3 {
   margin: 18px 0;
 }
 
+.shift-view-tabs {
+  display: inline-grid;
+  grid-template-columns: repeat(2, minmax(130px, 1fr));
+  gap: 4px;
+  margin-bottom: 14px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 4px;
+  background: var(--surface-muted);
+}
+
+.shift-view-tab {
+  min-height: 40px;
+  border: 0;
+  border-radius: 6px;
+  padding: 8px 18px;
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+  font: inherit;
+  font-size: 0.9rem;
+  font-weight: 800;
+}
+
+.shift-view-tab:hover {
+  color: var(--text);
+}
+
+.shift-view-tab.is-active {
+  background: var(--surface);
+  color: var(--accent-strong);
+  box-shadow: 0 2px 8px rgba(23, 32, 51, 0.08);
+}
+
+.shift-view-tab:focus-visible,
+.weekly-payroll-toggle:focus-visible,
+.payroll-filter:focus-visible {
+  outline: 3px solid rgba(37, 99, 235, 0.22);
+  outline-offset: 2px;
+}
+
 .weekly-payroll-panel {
   display: grid;
   gap: 14px;
@@ -1019,19 +1060,37 @@ h3 {
 
 .weekly-payroll-list {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 12px;
+  gap: 8px;
 }
 
 .weekly-payroll-card {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 14px;
+  overflow: hidden;
   border: 1px solid var(--line);
   border-radius: 8px;
-  padding: 14px;
   background: var(--surface-muted);
+}
+
+.weekly-payroll-card.needs-attention {
+  border-left: 4px solid #d97706;
+}
+
+.weekly-payroll-toggle {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  border: 0;
+  padding: 13px 14px;
+  background: transparent;
+  color: var(--text);
+  cursor: pointer;
+  font: inherit;
+  text-align: left;
+}
+
+.weekly-payroll-toggle:hover {
+  background: rgba(15, 118, 110, 0.04);
 }
 
 .weekly-payroll-main {
@@ -1047,11 +1106,94 @@ h3 {
   gap: 8px;
 }
 
-.weekly-payroll-main p {
-  margin: 0;
+.weekly-payroll-summary {
   color: var(--muted);
   font-size: 0.84rem;
   line-height: 1.45;
+}
+
+.weekly-payroll-chevron {
+  flex: 0 0 auto;
+  color: var(--muted);
+  font-size: 1rem;
+}
+
+.weekly-payroll-details {
+  display: grid;
+  gap: 12px;
+  border-top: 1px solid var(--line);
+  padding: 14px;
+  background: var(--surface);
+}
+
+.payroll-detail-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(115px, 1fr));
+  gap: 10px;
+}
+
+.payroll-detail-grid div {
+  display: grid;
+  gap: 4px;
+}
+
+.payroll-detail-grid span {
+  color: var(--muted);
+  font-size: 0.74rem;
+  font-weight: 800;
+  text-transform: uppercase;
+}
+
+.payroll-detail-grid strong {
+  font-size: 0.9rem;
+}
+
+.weekly-payroll-note {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.86rem;
+  overflow-wrap: anywhere;
+}
+
+.weekly-payroll-actions {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.payroll-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.payroll-filter-group {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.payroll-filter {
+  min-height: 34px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  padding: 6px 11px;
+  background: var(--surface);
+  color: var(--muted);
+  cursor: pointer;
+  font: inherit;
+  font-size: 0.78rem;
+  font-weight: 800;
+}
+
+.payroll-filter.is-active {
+  border-color: rgba(15, 118, 110, 0.32);
+  background: rgba(15, 118, 110, 0.09);
+  color: var(--accent-strong);
+}
+
+.payroll-show-more {
+  justify-self: center;
 }
 
 .payment-status {
@@ -1713,12 +1855,11 @@ h3 {
     grid-template-columns: 1fr;
   }
 
-  .shift-metrics,
-  .shift-workspace {
-    grid-template-columns: 1fr;
+  .shift-metrics {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
-  .weekly-payroll-list {
+  .shift-workspace {
     grid-template-columns: 1fr;
   }
 
@@ -1785,11 +1926,52 @@ h3 {
   }
 
   .weekly-payroll-card {
-    align-items: stretch;
+    width: 100%;
+  }
+
+  .shift-view-tabs {
+    display: grid;
+    width: 100%;
+  }
+
+  .shift-metrics {
+    gap: 10px;
+  }
+
+  .shift-metrics .metric-card {
+    min-height: 0;
+    padding: 12px;
+  }
+
+  .shift-metrics .metric-card strong {
+    font-size: 1.2rem;
+  }
+
+  .shift-metrics .metric-card p {
+    display: none;
+  }
+
+  .payroll-toolbar {
+    align-items: flex-start;
     flex-direction: column;
   }
 
-  .weekly-payroll-card > button {
+  .payroll-filter-group {
+    display: grid;
+    width: 100%;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .payroll-filter {
+    padding-inline: 6px;
+  }
+
+  .weekly-payroll-toggle {
+    align-items: flex-start;
+  }
+
+  .weekly-payroll-actions .primary-button,
+  .weekly-payroll-actions .module-action {
     width: 100%;
   }
 

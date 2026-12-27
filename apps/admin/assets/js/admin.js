@@ -40,6 +40,8 @@ const shiftTaxRate = $('shift-tax-rate');
 const shiftSearch = $('shift-search');
 const shiftSort = $('shift-sort');
 const shiftPaymentFilter = $('shift-payment-filter');
+const shiftViewTabs = [...document.querySelectorAll('[data-shift-view]')];
+const shiftViewPanels = [...document.querySelectorAll('[data-shift-view-panel]')];
 const portfolioDraftKey = 'prj008PortfolioDraft';
 const portfolioVersionsKey = 'prj008PortfolioVersions';
 
@@ -58,6 +60,10 @@ let weeklyPayments = [];
 let shiftsLoaded = false;
 let shiftCurrentPage = 1;
 let shiftSearchTimer = null;
+let shiftActiveView = 'payroll';
+let payrollStatusFilter = 'needs_attention';
+let payrollExpanded = false;
+let expandedPayrollWeek = null;
 
 const leadStatuses = ['new', 'contacted', 'proposal_sent', 'booked', 'closed'];
 const jobStages = ['awaiting_files', 'editing', 'review', 'revision', 'delivered', 'paid'];
@@ -2116,8 +2122,28 @@ function restoreShiftViewState() {
   if (Object.hasOwn(shiftSortLabels, sort)) shiftSort.value = sort;
   const paymentFilter = params.get('shift_payment');
   if (['all', 'unpaid', 'paid', 'difference'].includes(paymentFilter)) shiftPaymentFilter.value = paymentFilter;
+  const payrollFilter = params.get('payroll_status');
+  if (['needs_attention', 'paid', 'all'].includes(payrollFilter)) payrollStatusFilter = payrollFilter;
+  const hasHistoryState = ['shift_q', 'shift_sort', 'shift_page', 'shift_payment'].some(key => params.has(key));
+  shiftActiveView = params.get('shift_view') === 'history' || (params.get('shift_view') !== 'payroll' && hasHistoryState)
+    ? 'history'
+    : 'payroll';
   shiftSearch.value = params.get('shift_q') || '';
   shiftCurrentPage = Math.max(1, Number(params.get('shift_page')) || 1);
+}
+
+function showShiftView(view, shouldSync = true) {
+  shiftActiveView = view === 'history' ? 'history' : 'payroll';
+  shiftViewTabs.forEach(tab => {
+    const active = tab.dataset.shiftView === shiftActiveView;
+    tab.classList.toggle('is-active', active);
+    tab.setAttribute('aria-selected', String(active));
+    tab.tabIndex = active ? 0 : -1;
+  });
+  shiftViewPanels.forEach(panel => {
+    panel.hidden = panel.dataset.shiftViewPanel !== shiftActiveView;
+  });
+  if (shouldSync) syncShiftViewState();
 }
 
 function syncShiftViewState() {
@@ -2131,12 +2157,15 @@ function syncShiftViewState() {
   else url.searchParams.delete('shift_sort');
   if (shiftPaymentFilter.value !== 'all') url.searchParams.set('shift_payment', shiftPaymentFilter.value);
   else url.searchParams.delete('shift_payment');
+  url.searchParams.set('shift_view', shiftActiveView);
+  if (payrollStatusFilter !== 'needs_attention') url.searchParams.set('payroll_status', payrollStatusFilter);
+  else url.searchParams.delete('payroll_status');
   if (shiftCurrentPage > 1) url.searchParams.set('shift_page', String(shiftCurrentPage));
   else url.searchParams.delete('shift_page');
   window.history.replaceState(null, '', `${url.pathname}${url.search}${url.hash}`);
 }
 
-function filteredCleaningShifts() {
+function rangeFilteredCleaningShifts() {
   const selectedFilter = shiftFilter.value;
   const today = brisbaneDateIso();
   let shifts = [...cleaningShifts];
@@ -2147,6 +2176,11 @@ function filteredCleaningShifts() {
     const currentMonth = today.slice(0, 7);
     shifts = shifts.filter(shift => shift.date.startsWith(currentMonth));
   }
+  return shifts;
+}
+
+function filteredCleaningShifts() {
+  let shifts = rangeFilteredCleaningShifts();
 
   const query = normalizedSearchValue(shiftSearch.value.trim());
   if (query) {
@@ -2201,41 +2235,105 @@ function renderShiftActiveFilters() {
   $('shift-active-filters').innerHTML = chips.map(label => `<span>${label}</span>`).join('');
 }
 
-function renderWeeklyPayroll(shifts) {
-  const visibleWeekStarts = [...new Set(shifts.map(shift => weekStartForDate(shift.date)))].sort().reverse();
-  $('weekly-payroll-count').textContent = `${visibleWeekStarts.length} tuần`;
+function weeklyPayrollSummaries() {
+  const weekStarts = [...new Set(rangeFilteredCleaningShifts().map(shift => weekStartForDate(shift.date)))];
+  return weekStarts.map(weekStart => {
+    const weekEnd = weekEndForStart(weekStart);
+    const shifts = cleaningShifts.filter(shift => shift.date >= weekStart && shift.date <= weekEnd);
+    const state = paymentStateForWeek(weekStart);
+    return {
+      weekStart,
+      weekEnd,
+      shifts,
+      state,
+      payment: weeklyPaymentFor(weekStart),
+      hours: shifts.reduce((total, shift) => total + Number(shift.hours || 0), 0),
+      needsAttention: state.key !== 'paid',
+    };
+  }).filter(summary => {
+    if (payrollStatusFilter === 'paid') return summary.state.key === 'paid';
+    if (payrollStatusFilter === 'needs_attention') return summary.needsAttention;
+    return true;
+  }).sort((first, second) => {
+    if (payrollStatusFilter === 'all' && first.needsAttention !== second.needsAttention) {
+      return first.needsAttention ? -1 : 1;
+    }
+    return second.weekStart.localeCompare(first.weekStart);
+  });
+}
+
+function paymentMethodLabel(method) {
+  return {
+    bank_transfer: 'Chuyển khoản',
+    cash: 'Tiền mặt',
+    other: 'Khác',
+  }[method] || '—';
+}
+
+function renderWeeklyPayroll() {
+  const summaries = weeklyPayrollSummaries();
+  const visibleSummaries = payrollExpanded ? summaries : summaries.slice(0, 6);
+  $('weekly-payroll-count').textContent = `${summaries.length} tuần`;
+  $('weekly-payroll-visible-count').textContent = summaries.length
+    ? `Hiển thị ${visibleSummaries.length}/${summaries.length} tuần`
+    : '0 tuần';
+  document.querySelectorAll('[data-payroll-filter]').forEach(button => {
+    const active = button.dataset.payrollFilter === payrollStatusFilter;
+    button.classList.toggle('is-active', active);
+    button.setAttribute('aria-pressed', String(active));
+  });
   const container = $('weekly-payroll-list');
-  if (!visibleWeekStarts.length) {
-    container.innerHTML = '<p class="empty-cell">Không có kỳ lương phù hợp với bộ lọc hiện tại.</p>';
+  if (!visibleSummaries.length) {
+    const message = payrollStatusFilter === 'needs_attention'
+      ? 'Không có kỳ lương nào cần xử lý trong khoảng thời gian này.'
+      : 'Không có kỳ lương phù hợp với bộ lọc hiện tại.';
+    container.innerHTML = `<p class="empty-cell">${message}</p>`;
+    $('weekly-payroll-show-more').hidden = true;
     return;
   }
-  container.innerHTML = visibleWeekStarts.map(weekStart => {
-    const weekEnd = weekEndForStart(weekStart);
-    const weekShifts = cleaningShifts.filter(shift => shift.date >= weekStart && shift.date <= weekEnd);
-    const hours = weekShifts.reduce((total, shift) => total + Number(shift.hours || 0), 0);
-    const state = paymentStateForWeek(weekStart);
-    const payment = weeklyPaymentFor(weekStart);
+  container.innerHTML = visibleSummaries.map(summary => {
+    const { weekStart, weekEnd, shifts, hours, state, payment, needsAttention } = summary;
+    const expanded = expandedPayrollWeek === weekStart;
     const differenceText = state.key === 'underpaid'
       ? `Thiếu ${formatAud(Math.abs(state.difference))}`
       : state.key === 'overpaid'
         ? `Thừa ${formatAud(state.difference)}`
-        : '';
+        : state.key === 'paid' ? 'Khớp dự kiến' : 'Chưa ghi nhận';
     return `
-      <article class="weekly-payroll-card">
-        <div class="weekly-payroll-main">
-          <div class="weekly-payroll-heading">
+      <article class="weekly-payroll-card${needsAttention ? ' needs-attention' : ''}">
+        <button class="weekly-payroll-toggle" type="button" data-payroll-toggle="${weekStart}" aria-expanded="${expanded}" aria-controls="payroll-details-${weekStart}">
+          <span class="weekly-payroll-main">
+          <span class="weekly-payroll-heading">
             <strong>${shortDateLabel(weekStart)}–${shortDateLabel(weekEnd)}</strong>
             <span class="payment-status payment-status-${state.key}">${state.label}</span>
-          </div>
-          <p>${weekShifts.length} ca · ${hours.toFixed(2)} giờ · Dự kiến <strong>${formatAud(state.expected)}</strong></p>
-          ${payment ? `<p>Thực nhận ${formatAud(state.received)} ngày ${shortDateLabel(payment.paid_at)}${differenceText ? ` · ${differenceText}` : ''}</p>` : ''}
-        </div>
-        <button class="${payment ? 'module-action' : 'primary-button'} compact-action" type="button" data-weekly-payment="${weekStart}">
-          ${payment ? 'Xem / chỉnh sửa' : 'Xác nhận đã nhận'}
+          </span>
+          <span class="weekly-payroll-summary">${shifts.length} ca · ${hours.toFixed(2)} giờ · Dự kiến <strong>${formatAud(state.expected)}</strong></span>
+          </span>
+          <span class="weekly-payroll-chevron" aria-hidden="true">${expanded ? '▴' : '▾'}</span>
         </button>
+        <div id="payroll-details-${weekStart}" class="weekly-payroll-details" ${expanded ? '' : 'hidden'}>
+          <div class="payroll-detail-grid">
+            <div><span>Dự kiến</span><strong>${formatAud(state.expected)}</strong></div>
+            <div><span>Thực nhận</span><strong>${payment ? formatAud(state.received) : '—'}</strong></div>
+            <div><span>Chênh lệch</span><strong>${differenceText}</strong></div>
+            <div><span>Ngày nhận</span><strong>${payment ? shortDateLabel(payment.paid_at) : '—'}</strong></div>
+            <div><span>Phương thức</span><strong>${paymentMethodLabel(payment?.payment_method)}</strong></div>
+          </div>
+          ${payment?.note ? `<p class="weekly-payroll-note">${escapeHtml(payment.note)}</p>` : ''}
+          <div class="weekly-payroll-actions">
+            <button class="${payment ? 'module-action' : 'primary-button'} compact-action" type="button" data-weekly-payment="${weekStart}">
+              ${payment ? 'Xem / chỉnh sửa' : 'Xác nhận đã nhận'}
+            </button>
+          </div>
+        </div>
       </article>
     `;
   }).join('');
+  const showMoreButton = $('weekly-payroll-show-more');
+  showMoreButton.hidden = summaries.length <= 6;
+  showMoreButton.textContent = payrollExpanded
+    ? 'Thu gọn'
+    : `Xem thêm ${summaries.length - visibleSummaries.length} tuần`;
 }
 
 function renderShiftDashboard() {
@@ -2269,7 +2367,7 @@ function renderShiftDashboard() {
   $('shift-page-prev').disabled = shiftCurrentPage <= 1;
   $('shift-page-next').disabled = shiftCurrentPage >= pageCount;
   renderShiftActiveFilters();
-  renderWeeklyPayroll(shifts);
+  renderWeeklyPayroll();
   renderShiftList(pageShifts);
   syncShiftViewState();
 }
@@ -2722,6 +2820,8 @@ $('shifts-load').addEventListener('click', loadCleaningShifts);
 $('shifts-export').addEventListener('click', exportCleaningShifts);
 shiftFilter.addEventListener('change', () => {
   shiftCurrentPage = 1;
+  payrollExpanded = false;
+  expandedPayrollWeek = null;
   renderShiftDashboard();
 });
 shiftSearch.addEventListener('input', () => {
@@ -2776,8 +2876,39 @@ $('shift-list').addEventListener('click', event => {
   if (deleteButton) deleteCleaningShift(deleteButton.dataset.shiftDelete);
 });
 $('weekly-payroll-list').addEventListener('click', event => {
+  const toggle = event.target.closest('[data-payroll-toggle]');
   const button = event.target.closest('[data-weekly-payment]');
+  if (toggle) {
+    expandedPayrollWeek = expandedPayrollWeek === toggle.dataset.payrollToggle
+      ? null
+      : toggle.dataset.payrollToggle;
+    renderWeeklyPayroll();
+  }
   if (button) openWeeklyPaymentDialog(button.dataset.weeklyPayment);
+});
+$('shift-payroll-panel').addEventListener('click', event => {
+  const filterButton = event.target.closest('[data-payroll-filter]');
+  if (!filterButton) return;
+  payrollStatusFilter = filterButton.dataset.payrollFilter;
+  payrollExpanded = false;
+  expandedPayrollWeek = null;
+  renderWeeklyPayroll();
+  syncShiftViewState();
+});
+$('weekly-payroll-show-more').addEventListener('click', () => {
+  payrollExpanded = !payrollExpanded;
+  if (!payrollExpanded) expandedPayrollWeek = null;
+  renderWeeklyPayroll();
+});
+shiftViewTabs.forEach(tab => {
+  tab.addEventListener('click', () => showShiftView(tab.dataset.shiftView));
+  tab.addEventListener('keydown', event => {
+    if (!['ArrowLeft', 'ArrowRight'].includes(event.key)) return;
+    event.preventDefault();
+    const nextView = tab.dataset.shiftView === 'payroll' ? 'history' : 'payroll';
+    showShiftView(nextView);
+    document.querySelector(`[data-shift-view="${nextView}"]`).focus();
+  });
 });
 $('weekly-payment-form').addEventListener('submit', saveWeeklyPayment);
 $('weekly-payment-amount').addEventListener('input', updateWeeklyPaymentDifference);
@@ -2793,7 +2924,7 @@ document.addEventListener('keydown', event => {
   const isTyping = target instanceof HTMLElement
     && (target.matches('input, textarea, select') || target.isContentEditable);
   const opensSearch = event.key === '/' || ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k');
-  if (opensSearch && !isTyping && currentHashSection() === 'shifts') {
+  if (opensSearch && !isTyping && currentHashSection() === 'shifts' && shiftActiveView === 'history') {
     event.preventDefault();
     shiftSearch.focus();
   }
@@ -2834,6 +2965,7 @@ $('lead-detail-panel').addEventListener('click', event => {
 
 fillBlogForm(null);
 restoreShiftViewState();
+showShiftView(shiftActiveView, false);
 resetShiftForm();
 resetHoldingForm();
 resetTradeForm();
