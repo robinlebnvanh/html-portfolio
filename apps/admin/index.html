@@ -16,7 +16,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="assets/css/admin.css?v=20261228-people">
+  <link rel="stylesheet" href="assets/css/admin.css?v=20261228-relations">
   <script src="assets/js/config.js"></script>
 </head>
 <body>
@@ -56,6 +56,8 @@
           <a class="nav-item" href="#portfolio">Portfolio</a>
           <a class="nav-item" href="#sites">Sites</a>
           <a class="nav-item" href="#leads">Leads</a>
+          <a class="nav-item" href="#companies">Companies</a>
+          <a class="nav-item" href="#projects">Projects</a>
           <a class="nav-item" href="#people">People</a>
           <a class="nav-item" href="#tasks">Công việc</a>
           <a class="nav-item" href="#shifts">Giờ làm</a>
@@ -589,6 +591,25 @@
           <aside id="lead-detail-panel" class="lead-detail-panel" aria-live="polite"></aside>
         </section>
 
+        <section id="companies" class="admin-section" data-section="companies" hidden aria-labelledby="companies-title">
+          <div class="section-header people-section-header"><div><p class="eyebrow">Organization directory</p><h3 id="companies-title">Companies</h3><p>Quản lý tổ chức, người liên quan và toàn bộ dự án của công ty.</p></div><div class="people-header-actions"><button id="company-add-field" class="module-action" type="button">+ Thêm cột</button><button id="companies-load" class="module-action" type="button">Tải lại</button><button id="company-new" class="primary-button" type="button">+ Company mới</button></div></div>
+          <p id="companies-status" class="status-text" role="status" aria-live="polite"></p>
+          <div class="people-toolbar"><label class="people-search"><span class="sr-only">Tìm công ty</span><input id="companies-search" type="search" placeholder="Tìm theo tên, ngành, email…"></label></div>
+          <div class="people-layout"><div id="companies-list" class="people-list"></div><div id="company-detail" class="person-detail"><div class="person-detail-empty"><strong>Companies</strong><p>Chọn một công ty để xem People và Projects liên quan.</p></div></div></div>
+          <dialog id="company-dialog" class="person-dialog"><form id="company-form" class="task-dialog-form"><div class="task-dialog-heading"><div><p class="eyebrow">Company profile</p><h4 id="company-dialog-title">Company mới</h4></div><button id="company-dialog-close" class="module-action" type="button">Đóng</button></div><input id="company-id" type="hidden">
+            <div class="form-grid three"><label class="field"><span>Tên *</span><input id="company-name" maxlength="200" required></label><label class="field"><span>Tên pháp lý</span><input id="company-legal-name" maxlength="240"></label><label class="field"><span>Trạng thái</span><select id="company-status"><option value="prospect">Tiềm năng</option><option value="active" selected>Đang hoạt động</option><option value="inactive">Tạm ngưng</option><option value="former">Đã kết thúc</option></select></label><label class="field"><span>Loại hình</span><input id="company-type" placeholder="Pty Ltd, Agency…"></label><label class="field"><span>Ngành</span><input id="company-industry"></label><label class="field"><span>Quốc gia</span><input id="company-country"></label><label class="field"><span>Email</span><input id="company-email" type="email"></label><label class="field"><span>Điện thoại</span><input id="company-phone"></label><label class="field"><span>Website</span><input id="company-website-url" type="url"></label><label class="field"><span>Tax ID / ABN</span><input id="company-tax-id"></label><label class="field"><span>Số đăng ký</span><input id="company-registration-number"></label><label class="field"><span>Số nhân viên</span><input id="company-employee-count" type="number" min="0"></label></div>
+            <label class="field"><span>Địa chỉ</span><textarea id="company-address" rows="2"></textarea></label><label class="field"><span>Mô tả</span><textarea id="company-description" rows="3"></textarea></label><label class="field"><span>Tags</span><input id="company-tags" placeholder="client, supplier, partner"></label><label class="field"><span>People liên quan</span><select id="company-people" multiple size="5"></select><small class="panel-note">Giữ Ctrl/Cmd để chọn nhiều người. Vai trò mặc định: member.</small></label><label class="field"><span>Ghi chú</span><textarea id="company-notes" rows="3"></textarea></label><div id="company-custom-editor" class="task-custom-editor"></div><div class="form-actions"><button class="primary-button" type="submit">Lưu Company</button><button id="company-archive" class="danger-button" type="button" hidden>Archive</button></div>
+          </form></dialog>
+          <dialog id="company-field-dialog" class="task-field-dialog"><form id="company-field-form"><div class="task-dialog-heading"><div><p class="eyebrow">Company custom field</p><h4>Thêm cột</h4></div><button id="company-field-close" class="module-action" type="button">Đóng</button></div><label class="field"><span>Tên cột *</span><input id="company-field-name" required></label><label class="field"><span>Kiểu dữ liệu</span><select id="company-field-type"><option value="text">Text</option><option value="number">Number</option><option value="date">Date</option><option value="checkbox">Checkbox</option><option value="select">Select</option><option value="currency">Currency</option><option value="url">URL</option></select></label><label class="field"><span>Lựa chọn (nếu là Select)</span><input id="company-field-options"></label><div class="form-actions"><button class="primary-button" type="submit">Tạo cột</button></div></form></dialog>
+        </section>
+
+        <section id="projects" class="admin-section" data-section="projects" hidden aria-labelledby="projects-title">
+          <div class="section-header people-section-header"><div><p class="eyebrow">Project portfolio</p><h3 id="projects-title">Projects</h3><p>Theo dõi kế hoạch, ngân sách, People, Company và Tasks trong một nơi.</p></div><div class="people-header-actions"><button id="project-add-field" class="module-action" type="button">+ Thêm cột</button><button id="projects-load" class="module-action" type="button">Tải lại</button><button id="project-new" class="primary-button" type="button">+ Project mới</button></div></div>
+          <p id="projects-status" class="status-text" role="status" aria-live="polite"></p><div class="people-toolbar"><label class="people-search"><span class="sr-only">Tìm dự án</span><input id="projects-search" type="search" placeholder="Tìm theo tên, mã…"></label></div><div class="people-layout"><div id="projects-list" class="people-list"></div><div id="project-detail" class="person-detail"><div class="person-detail-empty"><strong>Projects</strong><p>Chọn một dự án để xem People và Tasks liên quan.</p></div></div></div>
+          <dialog id="project-dialog" class="person-dialog"><form id="project-form" class="task-dialog-form"><div class="task-dialog-heading"><div><p class="eyebrow">Project details</p><h4 id="project-dialog-title">Project mới</h4></div><button id="project-dialog-close" class="module-action" type="button">Đóng</button></div><input id="project-id" type="hidden"><div class="form-grid three"><label class="field"><span>Tên *</span><input id="project-name" required></label><label class="field"><span>Mã dự án</span><input id="project-code"></label><label class="field"><span>Company</span><select id="project-company-id"><option value="">Không có</option></select></label><label class="field"><span>Trạng thái</span><select id="project-status"><option value="idea">Ý tưởng</option><option value="planned">Đã lên kế hoạch</option><option value="active">Đang chạy</option><option value="on_hold">Tạm dừng</option><option value="completed">Hoàn thành</option><option value="cancelled">Đã huỷ</option></select></label><label class="field"><span>Ưu tiên</span><select id="project-priority"><option value="urgent">Khẩn cấp</option><option value="high">Cao</option><option value="medium" selected>Trung bình</option><option value="low">Thấp</option><option value="none">Không</option></select></label><label class="field"><span>Owner</span><select id="project-owner-person-id"><option value="">Chưa giao</option></select></label><label class="field"><span>Ngày bắt đầu</span><input id="project-start-date" type="date"></label><label class="field"><span>Deadline</span><input id="project-due-date" type="date"></label><label class="field"><span>Tiến độ %</span><input id="project-progress-percent" type="number" min="0" max="100"></label><label class="field"><span>Ngân sách</span><input id="project-budget-amount" type="number" min="0" step="0.01"></label><label class="field"><span>Tiền tệ</span><input id="project-budget-currency" maxlength="3" value="AUD"></label><label class="field"><span>Repository</span><input id="project-repository-url" type="url"></label><label class="field"><span>Tài liệu</span><input id="project-document-url" type="url"></label></div><label class="field"><span>Mô tả / Scope</span><textarea id="project-description" rows="4"></textarea></label><label class="field"><span>Thành viên</span><select id="project-people" multiple size="5"></select></label><label class="field"><span>Tags</span><input id="project-tags"></label><label class="field"><span>Ghi chú</span><textarea id="project-notes" rows="3"></textarea></label><div id="project-custom-editor" class="task-custom-editor"></div><div class="form-actions"><button class="primary-button" type="submit">Lưu Project</button><button id="project-archive" class="danger-button" type="button" hidden>Archive</button></div></form></dialog>
+          <dialog id="project-field-dialog" class="task-field-dialog"><form id="project-field-form"><div class="task-dialog-heading"><div><p class="eyebrow">Project custom field</p><h4>Thêm cột</h4></div><button id="project-field-close" class="module-action" type="button">Đóng</button></div><label class="field"><span>Tên cột *</span><input id="project-field-name" required></label><label class="field"><span>Kiểu dữ liệu</span><select id="project-field-type"><option value="text">Text</option><option value="number">Number</option><option value="date">Date</option><option value="checkbox">Checkbox</option><option value="select">Select</option><option value="currency">Currency</option><option value="url">URL</option></select></label><label class="field"><span>Lựa chọn (nếu là Select)</span><input id="project-field-options"></label><div class="form-actions"><button class="primary-button" type="submit">Tạo cột</button></div></form></dialog>
+        </section>
+
         <section id="people" class="admin-section" data-section="people" hidden aria-labelledby="people-title">
           <div class="section-header people-section-header">
             <div>
@@ -709,7 +730,7 @@
                 <label class="field"><span>Ngày kế hoạch</span><input id="task-planned-date" type="date"></label>
                 <label class="field"><span>Deadline</span><input id="task-due-at" type="datetime-local"></label>
                 <label class="field"><span>Người phụ trách</span><select id="task-owner-person"><option value="">Chưa giao</option></select></label>
-                <label class="field"><span>Dự án/Nhóm</span><input id="task-project" maxlength="120"></label>
+                <label class="field"><span>Dự án</span><select id="task-project-id"><option value="">Không thuộc dự án</option></select></label>
                 <label class="field"><span>Dự kiến (phút)</span><input id="task-estimated" type="number" min="0"></label>
                 <label class="field"><span>Thực tế (phút)</span><input id="task-actual" type="number" min="0"></label>
               </div>
@@ -936,6 +957,6 @@
     </section>
   </main>
 
-  <script src="assets/js/admin.js?v=20261228-people"></script>
+  <script src="assets/js/admin.js?v=20261228-relations"></script>
 </body>
 </html>

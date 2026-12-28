@@ -34,6 +34,10 @@ def initialize_database(connection: sqlite3.Connection | None = None) -> None:
     connection = connection or get_connection()
     try:
         connection.executescript(SCHEMA_PATH.read_text(encoding="utf-8"))
+        task_columns = {row[1] for row in connection.execute("PRAGMA table_info(tasks)")}
+        if "project_id" not in task_columns:
+            connection.execute("ALTER TABLE tasks ADD COLUMN project_id INTEGER REFERENCES projects(id) ON DELETE SET NULL")
+        connection.execute("CREATE INDEX IF NOT EXISTS ix_tasks_project_id ON tasks(project_id)")
         connection.commit()
     finally:
         if owns_connection:

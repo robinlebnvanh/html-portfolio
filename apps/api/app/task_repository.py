@@ -13,6 +13,7 @@ from sqlalchemy.orm import Session
 
 from app.sqlalchemy_tables import (
     people,
+    projects,
     task_activities,
     task_checklist_items,
     task_custom_field_values,
@@ -30,7 +31,7 @@ TASK_FIELDS = {
     "planned_date", "planned_start_at", "due_at", "completed_at",
     "estimated_minutes", "actual_minutes", "progress_percent",
     "recurrence_rule", "parent_task_id", "blocked_reason", "tags",
-    "sort_order", "custom_values", "owner_person_id",
+    "sort_order", "custom_values", "owner_person_id", "project_id",
 }
 
 
@@ -96,6 +97,7 @@ def _normalize(values: dict[str, Any], existing: dict[str, Any] | None = None) -
         "status": status,
         "priority": priority,
         "project": _clean_optional(merged.get("project")),
+        "project_id": merged.get("project_id"),
         "owner": _clean_optional(merged.get("owner")),
         "owner_person_id": merged.get("owner_person_id"),
         "planned_date": _clean_optional(merged.get("planned_date")),
@@ -155,6 +157,9 @@ def _serialize_tasks(session: Session, rows: list[dict[str, Any]]) -> list[dict[
     person_ids = {int(row["owner_person_id"]) for row in rows if row.get("owner_person_id") is not None}
     person_rows = session.execute(select(people.c.id, people.c.full_name, people.c.preferred_name, people.c.email, people.c.avatar_url).where(people.c.id.in_(person_ids))).mappings().all() if person_ids else []
     people_by_id = {int(person["id"]): {**dict(person), "display_name": person["preferred_name"] or person["full_name"]} for person in person_rows}
+    project_ids = {int(row["project_id"]) for row in rows if row.get("project_id") is not None}
+    project_rows = session.execute(select(projects.c.id, projects.c.name, projects.c.status, projects.c.company_id).where(projects.c.id.in_(project_ids))).mappings().all() if project_ids else []
+    projects_by_id = {int(project["id"]): dict(project) for project in project_rows}
     output = []
     for row in rows:
         item = dict(row)
@@ -162,6 +167,7 @@ def _serialize_tasks(session: Session, rows: list[dict[str, Any]]) -> list[dict[
         item["custom_values"] = customs.get(item["id"], {})
         item["checklist"] = checklists.get(item["id"], [])
         item["owner_person"] = people_by_id.get(item.get("owner_person_id"))
+        item["project_record"] = projects_by_id.get(item.get("project_id"))
         item["created_at"] = _iso(item["created_at"])
         item["updated_at"] = _iso(item["updated_at"])
         output.append(item)
@@ -241,6 +247,12 @@ def _save_custom_values(session: Session, task_id: int, values: dict[str, Any]) 
 
 
 def create_task(session: Session, values: dict[str, Any]) -> dict[str, Any]:
+    project_id = values.get("project_id")
+    if project_id is not None:
+        project = session.execute(select(projects.c.name, projects.c.archived_at).where(projects.c.id == project_id)).mappings().first()
+        if not project or project["archived_at"] is not None:
+            raise ValueError("project not found")
+        values = {**values, "project": project["name"]}
     owner_person_id = values.get("owner_person_id")
     if owner_person_id is not None:
         person = session.execute(select(people.c.full_name, people.c.preferred_name, people.c.archived_at).where(people.c.id == owner_person_id)).mappings().first()
@@ -271,6 +283,15 @@ def update_task(session: Session, task_id: int, values: dict[str, Any]) -> dict[
             values = {**values, "owner": person["preferred_name"] or person["full_name"]}
         else:
             values = {**values, "owner": None}
+    if "project_id" in values:
+        project_id = values.get("project_id")
+        if project_id is not None:
+            project = session.execute(select(projects.c.name, projects.c.archived_at).where(projects.c.id == project_id)).mappings().first()
+            if not project or project["archived_at"] is not None:
+                raise ValueError("project not found")
+            values = {**values, "project": project["name"]}
+        else:
+            values = {**values, "project": None}
     custom_values = dict(values.get("custom_values") or {})
     normalized = _normalize(values, existing)
     normalized["updated_at"] = _now()

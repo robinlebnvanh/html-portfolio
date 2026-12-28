@@ -88,7 +88,7 @@ fixture used by the seed step:
 For Render, its startup command runs `alembic upgrade head` before Uvicorn.
 A migration failure stops the release, preventing an API version from starting
 against an outdated database schema. Current required revision is
-`0014_people_directory`.
+`0015_projects_companies`.
 
 ```bash
 docker build -f apps/api/Dockerfile -t prj008-api .
@@ -219,6 +219,15 @@ POST          /api/v1/admin/people/{person_id}/links
 The person detail response groups related records by `entity_type`. Task
 assignment automatically maintains the `task` / `assignee` relation, so related
 tasks appear in the person's profile without duplicate browser-owned data.
+
+## Company and project relationship hubs
+
+The admin API exposes CRUD endpoints for `/api/v1/admin/companies` and
+`/api/v1/admin/projects`, plus metadata-driven `/company-fields` and
+`/project-fields`. Company↔People and Project↔People memberships are many-to-many
+relations with roles. Projects belong to an optional Company, and Tasks reference
+Projects using `project_id`. The generic People relationship index is synchronized
+by the repository so People profiles resolve Company and Project backlinks.
 
 Stock analysis clients should use a separate `STOCK_ANALYSIS_API_TOKEN` with
 `GET /api/v1/stocks/analysis-context`. The read token is accepted only by

@@ -110,3 +110,16 @@ Task assignees are selected from the existing People directory rather than
 entered as free text. The backend maintains a generic relationship index so
 future Projects, Meetings, Leads, or other tables can appear as additional
 groups in the same People detail view.
+
+## Companies and Projects
+
+`Companies` stores the practical organization profile: legal identity, type,
+industry, status, website, contact details, tax/registration identifiers,
+country/address, employee count, notes, tags, People memberships, Projects,
+and custom fields.
+
+`Projects` stores delivery status, priority, Company, owner, team members,
+schedule, completion time, progress, budget/currency, repository, documents,
+scope, notes, tags, linked Tasks, and custom fields. Tasks now select an actual
+Project record; the legacy project label remains synchronized for compatibility.
+Company, Project, People, and Task detail views link to each other directly.

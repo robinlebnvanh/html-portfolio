@@ -443,6 +443,110 @@ person_entity_links = sa.Table(
     sa.UniqueConstraint("person_id", "entity_type", "entity_id", "relationship", name="uq_person_entity_link"),
 )
 
+companies = sa.Table(
+    "companies", metadata,
+    sa.Column("id", sa.Integer, primary_key=True),
+    sa.Column("name", sa.String(length=200), nullable=False),
+    sa.Column("legal_name", sa.String(length=240)),
+    sa.Column("company_type", sa.String(length=80)),
+    sa.Column("industry", sa.String(length=160)),
+    sa.Column("status", sa.String(length=30), nullable=False, server_default="active"),
+    sa.Column("website_url", sa.String(length=1000)),
+    sa.Column("email", sa.String(length=254)),
+    sa.Column("phone", sa.String(length=50)),
+    sa.Column("tax_id", sa.String(length=100)),
+    sa.Column("registration_number", sa.String(length=100)),
+    sa.Column("country", sa.String(length=100)),
+    sa.Column("address", sa.Text),
+    sa.Column("employee_count", sa.Integer),
+    sa.Column("description", sa.Text),
+    sa.Column("notes", sa.Text),
+    sa.Column("tags_json", sa.Text, nullable=False, server_default="[]"),
+    sa.Column("archived_at", sa.String(length=35)),
+    sa.Column("created_at", sa.DateTime(timezone=True), nullable=False, server_default=sa.text("CURRENT_TIMESTAMP")),
+    sa.Column("updated_at", sa.DateTime(timezone=True), nullable=False, server_default=sa.text("CURRENT_TIMESTAMP")),
+    sa.CheckConstraint("status IN ('prospect', 'active', 'inactive', 'former')", name="ck_companies_status"),
+    sa.CheckConstraint("employee_count IS NULL OR employee_count >= 0", name="ck_companies_employee_count"),
+)
+
+company_people = sa.Table(
+    "company_people", metadata,
+    sa.Column("company_id", sa.Integer, sa.ForeignKey("companies.id", ondelete="CASCADE"), nullable=False),
+    sa.Column("person_id", sa.Integer, sa.ForeignKey("people.id", ondelete="CASCADE"), nullable=False),
+    sa.Column("role", sa.String(length=160), nullable=False, server_default="member"),
+    sa.Column("department", sa.String(length=160)),
+    sa.Column("is_primary", sa.Boolean, nullable=False, server_default=sa.false()),
+    sa.Column("start_date", sa.String(length=10)),
+    sa.Column("end_date", sa.String(length=10)),
+    sa.Column("created_at", sa.DateTime(timezone=True), nullable=False, server_default=sa.text("CURRENT_TIMESTAMP")),
+    sa.PrimaryKeyConstraint("company_id", "person_id"),
+)
+
+projects = sa.Table(
+    "projects", metadata,
+    sa.Column("id", sa.Integer, primary_key=True),
+    sa.Column("name", sa.String(length=240), nullable=False),
+    sa.Column("code", sa.String(length=80)),
+    sa.Column("description", sa.Text),
+    sa.Column("status", sa.String(length=30), nullable=False, server_default="planned"),
+    sa.Column("priority", sa.String(length=20), nullable=False, server_default="medium"),
+    sa.Column("company_id", sa.Integer, sa.ForeignKey("companies.id", ondelete="SET NULL")),
+    sa.Column("owner_person_id", sa.Integer, sa.ForeignKey("people.id", ondelete="SET NULL")),
+    sa.Column("start_date", sa.String(length=10)),
+    sa.Column("due_date", sa.String(length=10)),
+    sa.Column("completed_at", sa.String(length=35)),
+    sa.Column("budget_amount", sa.Numeric(14, 2)),
+    sa.Column("budget_currency", sa.String(length=3), nullable=False, server_default="AUD"),
+    sa.Column("progress_percent", sa.Integer, nullable=False, server_default="0"),
+    sa.Column("repository_url", sa.String(length=1000)),
+    sa.Column("document_url", sa.String(length=1000)),
+    sa.Column("notes", sa.Text),
+    sa.Column("tags_json", sa.Text, nullable=False, server_default="[]"),
+    sa.Column("archived_at", sa.String(length=35)),
+    sa.Column("created_at", sa.DateTime(timezone=True), nullable=False, server_default=sa.text("CURRENT_TIMESTAMP")),
+    sa.Column("updated_at", sa.DateTime(timezone=True), nullable=False, server_default=sa.text("CURRENT_TIMESTAMP")),
+    sa.CheckConstraint("status IN ('idea', 'planned', 'active', 'on_hold', 'completed', 'cancelled')", name="ck_projects_status"),
+    sa.CheckConstraint("priority IN ('urgent', 'high', 'medium', 'low', 'none')", name="ck_projects_priority"),
+    sa.CheckConstraint("progress_percent >= 0 AND progress_percent <= 100", name="ck_projects_progress"),
+    sa.CheckConstraint("budget_amount IS NULL OR budget_amount >= 0", name="ck_projects_budget"),
+)
+
+project_people = sa.Table(
+    "project_people", metadata,
+    sa.Column("project_id", sa.Integer, sa.ForeignKey("projects.id", ondelete="CASCADE"), nullable=False),
+    sa.Column("person_id", sa.Integer, sa.ForeignKey("people.id", ondelete="CASCADE"), nullable=False),
+    sa.Column("role", sa.String(length=160), nullable=False, server_default="member"),
+    sa.Column("is_primary", sa.Boolean, nullable=False, server_default=sa.false()),
+    sa.Column("created_at", sa.DateTime(timezone=True), nullable=False, server_default=sa.text("CURRENT_TIMESTAMP")),
+    sa.PrimaryKeyConstraint("project_id", "person_id"),
+)
+
+entity_custom_fields = sa.Table(
+    "entity_custom_fields", metadata,
+    sa.Column("id", sa.Integer, primary_key=True),
+    sa.Column("entity_type", sa.String(length=30), nullable=False),
+    sa.Column("name", sa.String(length=120), nullable=False),
+    sa.Column("field_key", sa.String(length=80), nullable=False),
+    sa.Column("field_type", sa.String(length=30), nullable=False),
+    sa.Column("config_json", sa.Text, nullable=False, server_default="{}"),
+    sa.Column("position", sa.Integer, nullable=False, server_default="0"),
+    sa.Column("archived_at", sa.String(length=35)),
+    sa.Column("created_at", sa.DateTime(timezone=True), nullable=False, server_default=sa.text("CURRENT_TIMESTAMP")),
+    sa.CheckConstraint("entity_type IN ('company', 'project')", name="ck_entity_custom_fields_entity_type"),
+    sa.CheckConstraint("field_type IN ('text', 'number', 'date', 'datetime', 'checkbox', 'select', 'multi_select', 'person', 'currency', 'url')", name="ck_entity_custom_fields_type"),
+    sa.UniqueConstraint("entity_type", "field_key", name="uq_entity_custom_fields_key"),
+)
+
+entity_custom_field_values = sa.Table(
+    "entity_custom_field_values", metadata,
+    sa.Column("entity_type", sa.String(length=30), nullable=False),
+    sa.Column("entity_id", sa.Integer, nullable=False),
+    sa.Column("field_id", sa.Integer, sa.ForeignKey("entity_custom_fields.id", ondelete="CASCADE"), nullable=False),
+    sa.Column("value_json", sa.Text, nullable=False, server_default="null"),
+    sa.Column("updated_at", sa.DateTime(timezone=True), nullable=False, server_default=sa.text("CURRENT_TIMESTAMP")),
+    sa.PrimaryKeyConstraint("entity_type", "entity_id", "field_id"),
+)
+
 tasks = sa.Table(
     "tasks",
     metadata,
@@ -452,6 +556,7 @@ tasks = sa.Table(
     sa.Column("status", sa.String(length=30), nullable=False, server_default="inbox"),
     sa.Column("priority", sa.String(length=20), nullable=False, server_default="medium"),
     sa.Column("project", sa.String(length=120)),
+    sa.Column("project_id", sa.Integer, sa.ForeignKey("projects.id", ondelete="SET NULL")),
     sa.Column("owner", sa.String(length=160)),
     sa.Column("owner_person_id", sa.Integer, sa.ForeignKey("people.id", ondelete="SET NULL")),
     sa.Column("planned_date", sa.String(length=10)),

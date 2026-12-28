@@ -331,6 +331,62 @@ CREATE TABLE IF NOT EXISTS person_entity_links (
 
 CREATE INDEX IF NOT EXISTS ix_person_entity_links_person ON person_entity_links(person_id, entity_type);
 
+CREATE TABLE IF NOT EXISTS companies (
+    id INTEGER PRIMARY KEY, name TEXT NOT NULL, legal_name TEXT, company_type TEXT, industry TEXT,
+    status TEXT NOT NULL DEFAULT 'active' CHECK (status IN ('prospect', 'active', 'inactive', 'former')),
+    website_url TEXT, email TEXT, phone TEXT, tax_id TEXT, registration_number TEXT, country TEXT, address TEXT,
+    employee_count INTEGER CHECK (employee_count IS NULL OR employee_count >= 0), description TEXT, notes TEXT,
+    tags_json TEXT NOT NULL DEFAULT '[]', archived_at TEXT,
+    created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP, updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+CREATE INDEX IF NOT EXISTS ix_companies_name ON companies(name);
+
+CREATE TABLE IF NOT EXISTS company_people (
+    company_id INTEGER NOT NULL, person_id INTEGER NOT NULL, role TEXT NOT NULL DEFAULT 'member', department TEXT,
+    is_primary INTEGER NOT NULL DEFAULT 0, start_date TEXT, end_date TEXT, created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (company_id, person_id),
+    FOREIGN KEY (company_id) REFERENCES companies(id) ON DELETE CASCADE,
+    FOREIGN KEY (person_id) REFERENCES people(id) ON DELETE CASCADE
+);
+
+CREATE TABLE IF NOT EXISTS projects (
+    id INTEGER PRIMARY KEY, name TEXT NOT NULL, code TEXT, description TEXT,
+    status TEXT NOT NULL DEFAULT 'planned' CHECK (status IN ('idea', 'planned', 'active', 'on_hold', 'completed', 'cancelled')),
+    priority TEXT NOT NULL DEFAULT 'medium' CHECK (priority IN ('urgent', 'high', 'medium', 'low', 'none')),
+    company_id INTEGER, owner_person_id INTEGER, start_date TEXT, due_date TEXT, completed_at TEXT,
+    budget_amount NUMERIC CHECK (budget_amount IS NULL OR budget_amount >= 0), budget_currency TEXT NOT NULL DEFAULT 'AUD',
+    progress_percent INTEGER NOT NULL DEFAULT 0 CHECK (progress_percent BETWEEN 0 AND 100),
+    repository_url TEXT, document_url TEXT, notes TEXT, tags_json TEXT NOT NULL DEFAULT '[]', archived_at TEXT,
+    created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP, updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (company_id) REFERENCES companies(id) ON DELETE SET NULL,
+    FOREIGN KEY (owner_person_id) REFERENCES people(id) ON DELETE SET NULL
+);
+CREATE INDEX IF NOT EXISTS ix_projects_company_id ON projects(company_id);
+CREATE INDEX IF NOT EXISTS ix_projects_owner_person_id ON projects(owner_person_id);
+
+CREATE TABLE IF NOT EXISTS project_people (
+    project_id INTEGER NOT NULL, person_id INTEGER NOT NULL, role TEXT NOT NULL DEFAULT 'member',
+    is_primary INTEGER NOT NULL DEFAULT 0, created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (project_id, person_id),
+    FOREIGN KEY (project_id) REFERENCES projects(id) ON DELETE CASCADE,
+    FOREIGN KEY (person_id) REFERENCES people(id) ON DELETE CASCADE
+);
+
+CREATE TABLE IF NOT EXISTS entity_custom_fields (
+    id INTEGER PRIMARY KEY, entity_type TEXT NOT NULL CHECK (entity_type IN ('company', 'project')),
+    name TEXT NOT NULL, field_key TEXT NOT NULL,
+    field_type TEXT NOT NULL CHECK (field_type IN ('text', 'number', 'date', 'datetime', 'checkbox', 'select', 'multi_select', 'person', 'currency', 'url')),
+    config_json TEXT NOT NULL DEFAULT '{}', position INTEGER NOT NULL DEFAULT 0, archived_at TEXT,
+    created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP, UNIQUE (entity_type, field_key)
+);
+
+CREATE TABLE IF NOT EXISTS entity_custom_field_values (
+    entity_type TEXT NOT NULL, entity_id INTEGER NOT NULL, field_id INTEGER NOT NULL,
+    value_json TEXT NOT NULL DEFAULT 'null', updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (entity_type, entity_id, field_id),
+    FOREIGN KEY (field_id) REFERENCES entity_custom_fields(id) ON DELETE CASCADE
+);
+
 CREATE TABLE IF NOT EXISTS tasks (
     id INTEGER PRIMARY KEY,
     title TEXT NOT NULL,
@@ -338,6 +394,7 @@ CREATE TABLE IF NOT EXISTS tasks (
     status TEXT NOT NULL DEFAULT 'inbox' CHECK (status IN ('inbox', 'planned', 'in_progress', 'blocked', 'waiting', 'done', 'cancelled')),
     priority TEXT NOT NULL DEFAULT 'medium' CHECK (priority IN ('urgent', 'high', 'medium', 'low', 'none')),
     project TEXT,
+    project_id INTEGER,
     owner TEXT,
     owner_person_id INTEGER,
     planned_date TEXT,
@@ -356,7 +413,8 @@ CREATE TABLE IF NOT EXISTS tasks (
     created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
     updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
     FOREIGN KEY (parent_task_id) REFERENCES tasks(id) ON DELETE SET NULL,
-    FOREIGN KEY (owner_person_id) REFERENCES people(id) ON DELETE SET NULL
+    FOREIGN KEY (owner_person_id) REFERENCES people(id) ON DELETE SET NULL,
+    FOREIGN KEY (project_id) REFERENCES projects(id) ON DELETE SET NULL
 );
 
 CREATE INDEX IF NOT EXISTS ix_tasks_planned_date ON tasks(planned_date);

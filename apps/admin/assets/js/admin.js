@@ -68,6 +68,8 @@ let expandedPayrollWeek = null;
 let taskState = { tasks: [], fields: [], loaded: false, filter: 'today', view: 'table' };
 let draggedTaskId = null;
 let peopleState = { people: [], fields: [], selectedId: null, loaded: false };
+let companyState = { companies: [], fields: [], selectedId: null, loaded: false };
+let projectState = { projects: [], fields: [], selectedId: null, loaded: false };
 
 const leadStatuses = ['new', 'contacted', 'proposal_sent', 'booked', 'closed'];
 const jobStages = ['awaiting_files', 'editing', 'review', 'revision', 'delivered', 'paid'];
@@ -666,6 +668,8 @@ function showSection(name) {
   if (target === 'people' && !peopleState.loaded && adminToken()) {
     loadPeople();
   }
+  if (target === 'companies' && !companyState.loaded && adminToken()) loadCompanies();
+  if (target === 'projects' && !projectState.loaded && adminToken()) loadProjects();
 }
 
 function showStockPanel(name) {
@@ -2697,6 +2701,89 @@ function exportCleaningShifts() {
   setStatus($('shifts-status'), `Đã xuất ${shifts.length} ca ra CSV.`, 'success');
 }
 
+const companyStatusLabels = { prospect: 'Tiềm năng', active: 'Đang hoạt động', inactive: 'Tạm ngưng', former: 'Đã kết thúc' };
+const projectStatusLabels = { idea: 'Ý tưởng', planned: 'Đã lên kế hoạch', active: 'Đang chạy', on_hold: 'Tạm dừng', completed: 'Hoàn thành', cancelled: 'Đã huỷ' };
+
+function entityCustomInput(prefix, field, value) {
+  const attrs = `data-${prefix}-custom-key="${field.field_key}" data-${prefix}-custom-type="${field.field_type}"`;
+  if (field.field_type === 'checkbox') return `<label class="field"><span>${escapeHtml(field.name)}</span><input ${attrs} type="checkbox" ${value ? 'checked' : ''}></label>`;
+  if (field.field_type === 'select') return `<label class="field"><span>${escapeHtml(field.name)}</span><select ${attrs}><option value="">—</option>${(field.config?.options || []).map(option => `<option value="${escapeHtml(option)}" ${value === option ? 'selected' : ''}>${escapeHtml(option)}</option>`).join('')}</select></label>`;
+  const types = { number: 'number', currency: 'number', date: 'date', datetime: 'datetime-local', url: 'url' };
+  return `<label class="field"><span>${escapeHtml(field.name)}</span><input ${attrs} type="${types[field.field_type] || 'text'}" value="${escapeHtml(Array.isArray(value) ? value.join(', ') : value ?? '')}"></label>`;
+}
+
+function entityCustomValues(prefix) {
+  const values = {};
+  document.querySelectorAll(`[data-${prefix}-custom-key]`).forEach(input => {
+    let value = input.type === 'checkbox' ? input.checked : input.value;
+    if (['number', 'currency'].includes(input.dataset[`${prefix}CustomType`]) && value !== '') value = Number(value);
+    values[input.dataset[`${prefix}CustomKey`]] = value === '' ? null : value;
+  });
+  return values;
+}
+
+function selectedPeople(selectId, existing = []) {
+  const roleById = Object.fromEntries(existing.map(member => [String(member.person_id), member.role]));
+  return [...$(selectId).selectedOptions].map(option => ({ person_id: Number(option.value), role: roleById[option.value] || 'member' }));
+}
+
+function peopleOptions(selected = []) {
+  const ids = new Set(selected.map(item => Number(item.person_id)));
+  return peopleState.people.map(person => `<option value="${person.id}" ${ids.has(person.id) ? 'selected' : ''}>${escapeHtml(person.display_name)}</option>`).join('');
+}
+
+function renderCompanyList() {
+  const query = $('companies-search').value.trim().toLowerCase();
+  const items = companyState.companies.filter(company => !query || [company.name, company.legal_name, company.industry, company.email].filter(Boolean).join(' ').toLowerCase().includes(query));
+  $('companies-list').innerHTML = items.length ? items.map(company => `<article class="person-card ${company.id === companyState.selectedId ? 'active' : ''}" data-company-select="${company.id}"><div class="person-card-main"><span class="person-avatar">${escapeHtml(company.name.slice(0, 2).toUpperCase())}</span><div class="person-card-copy"><strong>${escapeHtml(company.name)}</strong><p>${escapeHtml(company.industry || company.company_type || company.email || 'Chưa có phân loại')}</p></div><span class="person-card-count">${company.project_count || 0}</span></div></article>`).join('') : '<p class="empty-note">Không có công ty phù hợp.</p>';
+}
+
+function renderCompanyDetail(company) {
+  companyState.selectedId = company.id; renderCompanyList();
+  const members = company.people || []; const projectItems = company.projects || [];
+  $('company-detail').innerHTML = `<div class="person-detail-header"><div><h4>${escapeHtml(company.name)}</h4><p>${escapeHtml([company.industry, company.country, companyStatusLabels[company.status]].filter(Boolean).join(' · '))}</p></div><button class="module-action" data-company-edit="${company.id}" type="button">Chỉnh sửa</button></div><div class="person-profile-grid">${personProfileItem('Tên pháp lý', company.legal_name)}${personProfileItem('Loại hình', company.company_type)}${personProfileItem('Email', company.email, company.email ? `mailto:${company.email}` : '')}${personProfileItem('Điện thoại', company.phone)}${personProfileItem('Website', company.website_url, company.website_url)}${personProfileItem('Tax ID / ABN', company.tax_id)}${personProfileItem('Đăng ký', company.registration_number)}${personProfileItem('Nhân viên', company.employee_count)}${companyState.fields.map(field => personProfileItem(field.name, company.custom_values?.[field.field_key])).join('')}</div>${company.description ? `<div class="person-notes">${escapeHtml(company.description)}</div>` : ''}<section class="person-related-section"><div class="person-related-heading"><h5>People</h5><span>${members.length}</span></div><div class="person-related-list">${members.map(member => `<article class="person-related-item"><button type="button" data-person-open="${member.person_id}">${escapeHtml(member.display_name)}</button><span>${escapeHtml(member.role)}${member.department ? ` · ${escapeHtml(member.department)}` : ''}</span></article>`).join('') || '<p class="empty-note">Chưa liên kết People.</p>'}</div></section><section class="person-related-section"><div class="person-related-heading"><h5>Projects</h5><span>${projectItems.length}</span></div><div class="person-related-list">${projectItems.map(project => `<article class="person-related-item"><button type="button" data-project-open="${project.id}">${escapeHtml(project.name)}</button><span>${escapeHtml(projectStatusLabels[project.status] || project.status)}</span></article>`).join('') || '<p class="empty-note">Chưa có Project.</p>'}</div></section>`;
+}
+
+async function selectCompany(id) { try { const payload = await adminRequest(`/api/v1/admin/companies/${id}`); renderCompanyDetail(payload.company); } catch (error) { setStatus($('companies-status'), error.message, 'error'); } }
+async function loadCompanies(selectId = null) {
+  setStatus($('companies-status'), 'Đang tải Companies…');
+  try { const [companiesPayload, fieldsPayload, peoplePayload] = await Promise.all([adminRequest('/api/v1/admin/companies'), adminRequest('/api/v1/admin/company-fields'), adminRequest('/api/v1/admin/people')]); companyState.companies = companiesPayload.companies || []; companyState.fields = fieldsPayload.fields || []; companyState.loaded = true; peopleState.people = peoplePayload.people || []; renderCompanyList(); const id = selectId || companyState.selectedId || companyState.companies[0]?.id; if (id) await selectCompany(id); setStatus($('companies-status'), `Đã tải ${companyState.companies.length} công ty.`, 'success'); } catch (error) { setStatus($('companies-status'), error.message, 'error'); }
+}
+
+function fillCompanyDialog(company = null) {
+  const mapping = { name: 'name', 'legal-name': 'legal_name', type: 'company_type', industry: 'industry', country: 'country', email: 'email', phone: 'phone', 'website-url': 'website_url', 'tax-id': 'tax_id', 'registration-number': 'registration_number', 'employee-count': 'employee_count', address: 'address', description: 'description', notes: 'notes' };
+  $('company-id').value = company?.id || ''; $('company-dialog-title').textContent = company ? 'Chỉnh sửa Company' : 'Company mới'; Object.entries(mapping).forEach(([id, key]) => { $(`company-${id}`).value = company?.[key] ?? ''; }); $('company-status').value = company?.status || 'active'; $('company-tags').value = (company?.tags || []).join(', '); $('company-people').innerHTML = peopleOptions(company?.people || []); $('company-custom-editor').innerHTML = companyState.fields.map(field => entityCustomInput('company', field, company?.custom_values?.[field.field_key])).join(''); $('company-archive').hidden = !company;
+}
+async function openCompanyDialog(id = null) { let company = null; if (id) company = (await adminRequest(`/api/v1/admin/companies/${id}`)).company; fillCompanyDialog(company); $('company-dialog').showModal(); }
+function companyPayloadFromForm() {
+  const text = id => $(`company-${id}`).value.trim() || null;
+  const current = companyState.companies.find(item => item.id === Number($('company-id').value));
+  return { name: text('name'), legal_name: text('legal-name'), company_type: text('type'), industry: text('industry'), status: $('company-status').value, country: text('country'), email: text('email'), phone: text('phone'), website_url: text('website-url'), tax_id: text('tax-id'), registration_number: text('registration-number'), employee_count: $('company-employee-count').value ? Number($('company-employee-count').value) : null, address: text('address'), description: text('description'), notes: text('notes'), tags: $('company-tags').value.split(',').map(value => value.trim()).filter(Boolean), people: selectedPeople('company-people', current?.people || []), custom_values: entityCustomValues('company') };
+}
+async function saveCompany(event) { event.preventDefault(); const id = Number($('company-id').value || 0); try { const payload = await adminRequest(id ? `/api/v1/admin/companies/${id}` : '/api/v1/admin/companies', { method: id ? 'PATCH' : 'POST', body: JSON.stringify(companyPayloadFromForm()) }); $('company-dialog').close(); projectState.loaded = false; peopleState.loaded = false; await loadCompanies(payload.company.id); } catch (error) { setStatus($('companies-status'), error.message, 'error'); } }
+
+function renderProjectList() {
+  const query = $('projects-search').value.trim().toLowerCase(); const items = projectState.projects.filter(project => !query || [project.name, project.code, project.company?.name].filter(Boolean).join(' ').toLowerCase().includes(query));
+  $('projects-list').innerHTML = items.length ? items.map(project => `<article class="person-card ${project.id === projectState.selectedId ? 'active' : ''}" data-project-select="${project.id}"><div class="person-card-main"><span class="person-avatar">${escapeHtml((project.code || project.name).slice(0, 2).toUpperCase())}</span><div class="person-card-copy"><strong>${escapeHtml(project.name)}</strong><p>${escapeHtml([project.company?.name, projectStatusLabels[project.status], project.due_date].filter(Boolean).join(' · '))}</p></div><span class="person-card-count">${project.task_count || 0}</span></div></article>`).join('') : '<p class="empty-note">Không có dự án phù hợp.</p>';
+}
+function renderProjectDetail(project) {
+  projectState.selectedId = project.id; renderProjectList(); const members = project.people || []; const projectTasks = project.tasks || [];
+  $('project-detail').innerHTML = `<div class="person-detail-header"><div><h4>${escapeHtml(project.name)}</h4><p>${escapeHtml([project.code, project.company?.name, projectStatusLabels[project.status]].filter(Boolean).join(' · '))}</p></div><button class="module-action" data-project-edit="${project.id}" type="button">Chỉnh sửa</button></div><div class="person-profile-grid">${personProfileItem('Owner', project.owner_person?.display_name)}${personProfileItem('Bắt đầu', project.start_date)}${personProfileItem('Deadline', project.due_date)}${personProfileItem('Tiến độ', `${project.progress_percent}%`)}${personProfileItem('Ngân sách', project.budget_amount != null ? `${project.budget_currency} ${Number(project.budget_amount).toLocaleString()}` : '')}${personProfileItem('Repository', project.repository_url, project.repository_url)}${personProfileItem('Tài liệu', project.document_url, project.document_url)}${projectState.fields.map(field => personProfileItem(field.name, project.custom_values?.[field.field_key])).join('')}</div>${project.description ? `<div class="person-notes">${escapeHtml(project.description)}</div>` : ''}<section class="person-related-section"><div class="person-related-heading"><h5>People</h5><span>${members.length}</span></div><div class="person-related-list">${members.map(member => `<article class="person-related-item"><button type="button" data-person-open="${member.person_id}">${escapeHtml(member.display_name)}</button><span>${escapeHtml(member.role)}</span></article>`).join('') || '<p class="empty-note">Chưa có thành viên.</p>'}</div></section><section class="person-related-section"><div class="person-related-heading"><h5>Tasks</h5><span>${projectTasks.length}</span></div><div class="person-related-list">${projectTasks.map(task => `<article class="person-related-item"><button type="button" data-related-task-open="${task.id}">${escapeHtml(task.title)}</button><span>${escapeHtml(taskStatusLabels[task.status] || task.status)}</span></article>`).join('') || '<p class="empty-note">Chưa có công việc.</p>'}</div></section>`;
+}
+async function selectProject(id) { try { const payload = await adminRequest(`/api/v1/admin/projects/${id}`); renderProjectDetail(payload.project); } catch (error) { setStatus($('projects-status'), error.message, 'error'); } }
+async function loadProjects(selectId = null) {
+  setStatus($('projects-status'), 'Đang tải Projects…'); try { const [projectsPayload, fieldsPayload, peoplePayload, companiesPayload] = await Promise.all([adminRequest('/api/v1/admin/projects'), adminRequest('/api/v1/admin/project-fields'), adminRequest('/api/v1/admin/people'), adminRequest('/api/v1/admin/companies')]); projectState.projects = projectsPayload.projects || []; projectState.fields = fieldsPayload.fields || []; projectState.loaded = true; peopleState.people = peoplePayload.people || []; companyState.companies = companiesPayload.companies || []; renderProjectList(); const id = selectId || projectState.selectedId || projectState.projects[0]?.id; if (id) await selectProject(id); setStatus($('projects-status'), `Đã tải ${projectState.projects.length} dự án.`, 'success'); } catch (error) { setStatus($('projects-status'), error.message, 'error'); }
+}
+function fillProjectDialog(project = null) {
+  const mapping = { name: 'name', code: 'code', 'start-date': 'start_date', 'due-date': 'due_date', 'progress-percent': 'progress_percent', 'budget-amount': 'budget_amount', 'budget-currency': 'budget_currency', 'repository-url': 'repository_url', 'document-url': 'document_url', description: 'description', notes: 'notes' };
+  $('project-id').value = project?.id || ''; $('project-dialog-title').textContent = project ? 'Chỉnh sửa Project' : 'Project mới'; Object.entries(mapping).forEach(([id, key]) => { $(`project-${id}`).value = project?.[key] ?? (key === 'budget_currency' ? 'AUD' : ''); }); $('project-status').value = project?.status || 'planned'; $('project-priority').value = project?.priority || 'medium'; $('project-company-id').innerHTML = '<option value="">Không có</option>' + companyState.companies.map(company => `<option value="${company.id}">${escapeHtml(company.name)}</option>`).join(''); $('project-company-id').value = project?.company_id || ''; $('project-owner-person-id').innerHTML = '<option value="">Chưa giao</option>' + peopleState.people.map(person => `<option value="${person.id}">${escapeHtml(person.display_name)}</option>`).join(''); $('project-owner-person-id').value = project?.owner_person_id || ''; $('project-people').innerHTML = peopleOptions(project?.people || []); $('project-tags').value = (project?.tags || []).join(', '); $('project-custom-editor').innerHTML = projectState.fields.map(field => entityCustomInput('project', field, project?.custom_values?.[field.field_key])).join(''); $('project-archive').hidden = !project;
+}
+async function openProjectDialog(id = null) { let project = null; if (id) project = (await adminRequest(`/api/v1/admin/projects/${id}`)).project; fillProjectDialog(project); $('project-dialog').showModal(); }
+function projectPayloadFromForm() { const text = id => $(`project-${id}`).value.trim() || null; const current = projectState.projects.find(item => item.id === Number($('project-id').value)); return { name: text('name'), code: text('code'), description: text('description'), status: $('project-status').value, priority: $('project-priority').value, company_id: $('project-company-id').value ? Number($('project-company-id').value) : null, owner_person_id: $('project-owner-person-id').value ? Number($('project-owner-person-id').value) : null, start_date: text('start-date'), due_date: text('due-date'), progress_percent: Number($('project-progress-percent').value || 0), budget_amount: $('project-budget-amount').value ? Number($('project-budget-amount').value) : null, budget_currency: text('budget-currency') || 'AUD', repository_url: text('repository-url'), document_url: text('document-url'), notes: text('notes'), tags: $('project-tags').value.split(',').map(value => value.trim()).filter(Boolean), people: selectedPeople('project-people', current?.people || []), custom_values: entityCustomValues('project') }; }
+async function saveProject(event) { event.preventDefault(); const id = Number($('project-id').value || 0); try { const payload = await adminRequest(id ? `/api/v1/admin/projects/${id}` : '/api/v1/admin/projects', { method: id ? 'PATCH' : 'POST', body: JSON.stringify(projectPayloadFromForm()) }); $('project-dialog').close(); taskState.loaded = false; peopleState.loaded = false; companyState.loaded = false; await loadProjects(payload.project.id); } catch (error) { setStatus($('projects-status'), error.message, 'error'); } }
+async function saveEntityField(event, type) { event.preventDefault(); const options = $(`${type}-field-options`).value.split(',').map(value => value.trim()).filter(Boolean); try { await adminRequest(`/api/v1/admin/${type}-fields`, { method: 'POST', body: JSON.stringify({ name: $(`${type}-field-name`).value.trim(), field_type: $(`${type}-field-type`).value, config: options.length ? { options } : {} }) }); $(`${type}-field-dialog`).close(); if (type === 'company') await loadCompanies(companyState.selectedId); else await loadProjects(projectState.selectedId); } catch (error) { setStatus($(`${type === 'company' ? 'companies' : 'projects'}-status`), error.message, 'error'); } }
+async function archiveDirectoryEntity(type) { const id = Number($(`${type}-id`).value); if (!id || !confirm(`Archive ${type} này?`)) return; try { await adminRequest(`/api/v1/admin/${type === 'company' ? 'companies' : 'projects'}/${id}`, { method: 'DELETE' }); $(`${type}-dialog`).close(); if (type === 'company') { companyState.selectedId = null; await loadCompanies(); } else { projectState.selectedId = null; await loadProjects(); } } catch (error) { setStatus($(`${type === 'company' ? 'companies' : 'projects'}-status`), error.message, 'error'); } }
+
 function personInitials(person) {
   return (person.display_name || person.full_name || '?').split(/\s+/).slice(-2).map(part => part[0] || '').join('').toUpperCase();
 }
@@ -2732,10 +2819,10 @@ function personProfileItem(label, value, href = '') {
 
 function renderPersonRelated(person) {
   const groups = person.related || {};
-  const labels = { task: 'Công việc', project: 'Dự án', meeting: 'Cuộc họp', lead: 'Khách hàng/Lead' };
+  const labels = { task: 'Công việc', project: 'Dự án', company: 'Công ty', meeting: 'Cuộc họp', lead: 'Khách hàng/Lead' };
   const entries = Object.entries(groups);
   if (!entries.length) return '<section class="person-related-section"><div class="person-related-heading"><h5>Nội dung liên quan</h5><span>0</span></div><p class="empty-note">Chưa có task hoặc nội dung nào liên kết với người này.</p></section>';
-  return entries.map(([type, items]) => `<section class="person-related-section"><div class="person-related-heading"><h5>${escapeHtml(labels[type] || type)}</h5><span>${items.length}</span></div><div class="person-related-list">${items.map(item => type === 'task' ? `<article class="person-related-item"><button type="button" data-related-task-open="${item.entity_id}">${escapeHtml(item.title)}</button><span class="person-related-meta">${escapeHtml(taskStatusLabels[item.status] || item.status)}${item.planned_date ? ` · ${escapeHtml(item.planned_date)}` : ''}</span></article>` : `<article class="person-related-item"><strong>${escapeHtml(item.metadata?.title || `${type} #${item.entity_id}`)}</strong><span class="person-related-meta">${escapeHtml(item.relationship)}</span></article>`).join('')}</div></section>`).join('');
+  return entries.map(([type, items]) => `<section class="person-related-section"><div class="person-related-heading"><h5>${escapeHtml(labels[type] || type)}</h5><span>${items.length}</span></div><div class="person-related-list">${items.map(item => type === 'task' ? `<article class="person-related-item"><button type="button" data-related-task-open="${item.entity_id}">${escapeHtml(item.title)}</button><span class="person-related-meta">${escapeHtml(taskStatusLabels[item.status] || item.status)}${item.planned_date ? ` · ${escapeHtml(item.planned_date)}` : ''}</span></article>` : type === 'project' ? `<article class="person-related-item"><button type="button" data-project-open="${item.entity_id}">${escapeHtml(item.name)}</button><span class="person-related-meta">${escapeHtml(item.relationship)}</span></article>` : type === 'company' ? `<article class="person-related-item"><button type="button" data-company-open="${item.entity_id}">${escapeHtml(item.name)}</button><span class="person-related-meta">${escapeHtml(item.relationship)}</span></article>` : `<article class="person-related-item"><strong>${escapeHtml(item.metadata?.title || `${type} #${item.entity_id}`)}</strong><span class="person-related-meta">${escapeHtml(item.relationship)}</span></article>`).join('')}</div></section>`).join('');
 }
 
 function renderPersonDetail(person) {
@@ -2913,7 +3000,7 @@ function renderTaskTable(tasks) {
       <td class="${taskIsOverdue(task) ? 'task-overdue' : ''}">${task.due_at ? escapeHtml(task.due_at.replace('T', ' ').slice(0, 16)) : '—'}</td>
       <td>${task.owner_person ? `<button class="task-title-button" type="button" data-person-open="${task.owner_person.id}">${escapeHtml(task.owner_person.display_name)}</button>` : escapeHtml(task.owner || '—')}</td>
       <td><div class="task-progress" title="${task.progress_percent}%"><span style="width:${task.progress_percent}%"></span></div></td>
-      <td>${escapeHtml(task.project || '—')}</td>
+      <td>${task.project_record ? `<button class="task-title-button" type="button" data-project-open="${task.project_record.id}">${escapeHtml(task.project_record.name)}</button>` : escapeHtml(task.project || '—')}</td>
       ${taskState.fields.map(field => `<td>${taskCustomDisplay(task, field)}</td>`).join('')}
       <td>${task.completed_at ? escapeHtml(task.completed_at.replace('T', ' ').slice(0, 16)) : '—'}</td>
     </tr>`).join('') : `<tr><td colspan="${headers.length}" class="empty-cell">Không có công việc phù hợp.</td></tr>`;
@@ -2953,9 +3040,10 @@ function showTaskView(view) {
 async function loadTasks() {
   setStatus($('tasks-status'), 'Đang tải công việc…');
   try {
-    const [taskPayload, fieldPayload, peoplePayload] = await Promise.all([adminRequest('/api/v1/admin/tasks'), adminRequest('/api/v1/admin/task-fields'), adminRequest('/api/v1/admin/people')]);
+    const [taskPayload, fieldPayload, peoplePayload, projectsPayload] = await Promise.all([adminRequest('/api/v1/admin/tasks'), adminRequest('/api/v1/admin/task-fields'), adminRequest('/api/v1/admin/people'), adminRequest('/api/v1/admin/projects')]);
     taskState.tasks = taskPayload.tasks || []; taskState.fields = fieldPayload.fields || []; taskState.loaded = true;
     peopleState.people = peoplePayload.people || []; peopleState.loaded = true;
+    projectState.projects = projectsPayload.projects || [];
     renderTasks();
     setStatus($('tasks-status'), `Đã tải ${taskState.tasks.length} công việc và ${taskState.fields.length} custom column.`, 'success');
   } catch (error) { setStatus($('tasks-status'), error.message, 'error'); }
@@ -2986,7 +3074,8 @@ function fillTaskDialog(task = null) {
   $('task-progress').value = task?.progress_percent || 0; $('task-planned-date').value = task?.planned_date || localDateIso(); $('task-due-at').value = task?.due_at?.slice(0, 16) || '';
   $('task-owner-person').innerHTML = '<option value="">Chưa giao</option>' + peopleState.people.map(person => `<option value="${person.id}">${escapeHtml(person.display_name)}</option>`).join('');
   $('task-owner-person').value = task?.owner_person_id ? String(task.owner_person_id) : '';
-  $('task-project').value = task?.project || ''; $('task-estimated').value = task?.estimated_minutes ?? ''; $('task-actual').value = task?.actual_minutes ?? '';
+  $('task-project-id').innerHTML = '<option value="">Không thuộc dự án</option>' + projectState.projects.map(project => `<option value="${project.id}">${escapeHtml(project.name)}</option>`).join('');
+  $('task-project-id').value = task?.project_id ? String(task.project_id) : ''; $('task-estimated').value = task?.estimated_minutes ?? ''; $('task-actual').value = task?.actual_minutes ?? '';
   $('task-blocked-reason').value = task?.blocked_reason || ''; $('task-tags').value = (task?.tags || []).join(', '); $('task-description').value = task?.description || '';
   $('task-archive').hidden = !task; $('task-checklist-section').hidden = !task;
   $('task-custom-editor').innerHTML = taskState.fields.map(field => taskFieldInput(field, task?.custom_values?.[field.field_key])).join('');
@@ -3008,7 +3097,7 @@ function taskPayloadFromForm() {
   return {
     title: $('task-title').value.trim(), description: $('task-description').value.trim() || null, status: $('task-status').value, priority: $('task-priority').value,
     progress_percent: Number($('task-progress').value || 0), planned_date: $('task-planned-date').value || null, due_at: $('task-due-at').value || null,
-    owner_person_id: $('task-owner-person').value ? Number($('task-owner-person').value) : null, project: $('task-project').value.trim() || null,
+    owner_person_id: $('task-owner-person').value ? Number($('task-owner-person').value) : null, project_id: $('task-project-id').value ? Number($('task-project-id').value) : null,
     estimated_minutes: $('task-estimated').value ? Number($('task-estimated').value) : null, actual_minutes: $('task-actual').value ? Number($('task-actual').value) : null,
     blocked_reason: $('task-blocked-reason').value.trim() || null, tags: $('task-tags').value.split(',').map(tag => tag.trim()).filter(Boolean), custom_values: customValues,
   };
@@ -3118,6 +3207,8 @@ $('people').addEventListener('click', async event => {
   const selectTarget = event.target.closest('[data-person-select]');
   const editTarget = event.target.closest('[data-person-edit]');
   const taskTarget = event.target.closest('[data-related-task-open]');
+  const projectTarget = event.target.closest('[data-project-open]');
+  const companyTarget = event.target.closest('[data-company-open]');
   if (selectTarget) await selectPerson(Number(selectTarget.dataset.personSelect));
   if (editTarget) openPersonDialog(Number(editTarget.dataset.personEdit));
   if (taskTarget) {
@@ -3126,6 +3217,40 @@ $('people').addEventListener('click', async event => {
     if (!taskState.loaded) await loadTasks();
     openTaskDialog(taskId);
   }
+  if (projectTarget) { window.location.hash = '#projects'; if (!projectState.loaded) await loadProjects(Number(projectTarget.dataset.projectOpen)); else await selectProject(Number(projectTarget.dataset.projectOpen)); }
+  if (companyTarget) { window.location.hash = '#companies'; if (!companyState.loaded) await loadCompanies(Number(companyTarget.dataset.companyOpen)); else await selectCompany(Number(companyTarget.dataset.companyOpen)); }
+});
+$('companies-load').addEventListener('click', () => loadCompanies(companyState.selectedId));
+$('companies-search').addEventListener('input', renderCompanyList);
+$('company-new').addEventListener('click', () => openCompanyDialog());
+$('company-add-field').addEventListener('click', () => $('company-field-dialog').showModal());
+$('company-dialog-close').addEventListener('click', () => $('company-dialog').close());
+$('company-field-close').addEventListener('click', () => $('company-field-dialog').close());
+$('company-form').addEventListener('submit', saveCompany);
+$('company-field-form').addEventListener('submit', event => saveEntityField(event, 'company'));
+$('company-archive').addEventListener('click', () => archiveDirectoryEntity('company'));
+$('companies').addEventListener('click', async event => {
+  const select = event.target.closest('[data-company-select]'); const edit = event.target.closest('[data-company-edit]'); const person = event.target.closest('[data-person-open]'); const project = event.target.closest('[data-project-open]');
+  if (select) await selectCompany(Number(select.dataset.companySelect));
+  if (edit) await openCompanyDialog(Number(edit.dataset.companyEdit));
+  if (person) { window.location.hash = '#people'; await loadPeople(Number(person.dataset.personOpen)); }
+  if (project) { window.location.hash = '#projects'; await loadProjects(Number(project.dataset.projectOpen)); }
+});
+$('projects-load').addEventListener('click', () => loadProjects(projectState.selectedId));
+$('projects-search').addEventListener('input', renderProjectList);
+$('project-new').addEventListener('click', () => openProjectDialog());
+$('project-add-field').addEventListener('click', () => $('project-field-dialog').showModal());
+$('project-dialog-close').addEventListener('click', () => $('project-dialog').close());
+$('project-field-close').addEventListener('click', () => $('project-field-dialog').close());
+$('project-form').addEventListener('submit', saveProject);
+$('project-field-form').addEventListener('submit', event => saveEntityField(event, 'project'));
+$('project-archive').addEventListener('click', () => archiveDirectoryEntity('project'));
+$('projects').addEventListener('click', async event => {
+  const select = event.target.closest('[data-project-select]'); const edit = event.target.closest('[data-project-edit]'); const person = event.target.closest('[data-person-open]'); const task = event.target.closest('[data-related-task-open]');
+  if (select) await selectProject(Number(select.dataset.projectSelect));
+  if (edit) await openProjectDialog(Number(edit.dataset.projectEdit));
+  if (person) { window.location.hash = '#people'; await loadPeople(Number(person.dataset.personOpen)); }
+  if (task) { window.location.hash = '#tasks'; await loadTasks(); openTaskDialog(Number(task.dataset.relatedTaskOpen)); }
 });
 $('tasks-load').addEventListener('click', loadTasks);
 $('task-new').addEventListener('click', () => openTaskDialog());
@@ -3151,9 +3276,11 @@ document.querySelectorAll('[data-task-view]').forEach(button => button.addEventL
 $('tasks').addEventListener('click', event => {
   const openTarget = event.target.closest('[data-task-open]');
   const personTarget = event.target.closest('[data-person-open]');
+  const projectTarget = event.target.closest('[data-project-open]');
   const deleteItem = event.target.closest('[data-checklist-delete]');
   if (openTarget) openTaskDialog(openTarget.dataset.taskOpen);
   if (personTarget) openPersonFromTask(Number(personTarget.dataset.personOpen));
+  if (projectTarget) { window.location.hash = '#projects'; loadProjects(Number(projectTarget.dataset.projectOpen)); }
   if (deleteItem) changeChecklistItem(Number(deleteItem.dataset.checklistDelete), {}, true);
 });
 $('tasks').addEventListener('change', event => {

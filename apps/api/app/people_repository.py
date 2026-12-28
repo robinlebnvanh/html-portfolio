@@ -12,10 +12,12 @@ from sqlalchemy import and_, delete, desc, func, insert, or_, select, update
 from sqlalchemy.orm import Session
 
 from app.sqlalchemy_tables import (
+    companies,
     people,
     people_custom_field_values,
     people_custom_fields,
     person_entity_links,
+    projects,
     tasks,
 )
 
@@ -117,6 +119,22 @@ def _related_items(session: Session, person_id: int) -> dict[str, list[dict[str,
             if not task:
                 continue
             item.update(dict(task))
+        elif link["entity_type"] == "project":
+            project = session.execute(select(
+                projects.c.id, projects.c.name, projects.c.code, projects.c.status,
+                projects.c.priority, projects.c.start_date, projects.c.due_date,
+            ).where(and_(projects.c.id == link["entity_id"], projects.c.archived_at.is_(None)))).mappings().first()
+            if not project:
+                continue
+            item.update(dict(project))
+        elif link["entity_type"] == "company":
+            company = session.execute(select(
+                companies.c.id, companies.c.name, companies.c.industry, companies.c.status,
+                companies.c.website_url, companies.c.email,
+            ).where(and_(companies.c.id == link["entity_id"], companies.c.archived_at.is_(None)))).mappings().first()
+            if not company:
+                continue
+            item.update(dict(company))
         grouped.setdefault(str(link["entity_type"]), []).append(item)
     return grouped
 

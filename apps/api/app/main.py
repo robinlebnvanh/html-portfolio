@@ -61,6 +61,11 @@ from app.people_repository import (
     list_people_fields,
     update_person,
 )
+from app.project_company_repository import (
+    archive_entity, archive_entity_field, create_company, create_entity_field,
+    create_project, get_company, get_project, list_companies, list_entity_fields,
+    list_projects, update_company, update_project,
+)
 from app.shift_repository import (
     create_shift,
     delete_shift,
@@ -423,6 +428,7 @@ class TaskCreate(BaseModel):
     status: Literal["inbox", "planned", "in_progress", "blocked", "waiting", "done", "cancelled"] = "inbox"
     priority: Literal["urgent", "high", "medium", "low", "none"] = "medium"
     project: str | None = Field(default=None, max_length=120)
+    project_id: int | None = Field(default=None, ge=1)
     owner: str | None = Field(default=None, max_length=160)
     owner_person_id: int | None = Field(default=None, ge=1)
     planned_date: str | None = Field(default=None, max_length=10)
@@ -446,6 +452,7 @@ class TaskUpdate(BaseModel):
     status: Literal["inbox", "planned", "in_progress", "blocked", "waiting", "done", "cancelled"] | None = None
     priority: Literal["urgent", "high", "medium", "low", "none"] | None = None
     project: str | None = Field(default=None, max_length=120)
+    project_id: int | None = Field(default=None, ge=1)
     owner: str | None = Field(default=None, max_length=160)
     owner_person_id: int | None = Field(default=None, ge=1)
     planned_date: str | None = Field(default=None, max_length=10)
@@ -536,6 +543,77 @@ class PersonEntityLinkCreate(BaseModel):
     entity_id: int = Field(ge=1)
     relationship: str = Field(min_length=1, max_length=80)
     metadata: dict[str, Any] = Field(default_factory=dict)
+
+
+class EntityMember(BaseModel):
+    person_id: int = Field(ge=1)
+    role: str = Field(default="member", min_length=1, max_length=160)
+    department: str | None = Field(default=None, max_length=160)
+    is_primary: bool = False
+    start_date: str | None = Field(default=None, max_length=10)
+    end_date: str | None = Field(default=None, max_length=10)
+
+
+class CompanyCreate(BaseModel):
+    name: str = Field(min_length=1, max_length=200)
+    legal_name: str | None = Field(default=None, max_length=240)
+    company_type: str | None = Field(default=None, max_length=80)
+    industry: str | None = Field(default=None, max_length=160)
+    status: Literal["prospect", "active", "inactive", "former"] = "active"
+    website_url: str | None = Field(default=None, max_length=1000)
+    email: str | None = Field(default=None, max_length=254)
+    phone: str | None = Field(default=None, max_length=50)
+    tax_id: str | None = Field(default=None, max_length=100)
+    registration_number: str | None = Field(default=None, max_length=100)
+    country: str | None = Field(default=None, max_length=100)
+    address: str | None = Field(default=None, max_length=2000)
+    employee_count: int | None = Field(default=None, ge=0)
+    description: str | None = Field(default=None, max_length=10000)
+    notes: str | None = Field(default=None, max_length=10000)
+    tags: list[str] = Field(default_factory=list, max_length=50)
+    people: list[EntityMember] = Field(default_factory=list)
+    custom_values: dict[str, Any] = Field(default_factory=dict)
+
+
+class CompanyUpdate(CompanyCreate):
+    name: str | None = Field(default=None, min_length=1, max_length=200)
+    status: Literal["prospect", "active", "inactive", "former"] | None = None
+    tags: list[str] | None = None
+    people: list[EntityMember] | None = None
+    custom_values: dict[str, Any] | None = None
+
+
+class ProjectCreate(BaseModel):
+    name: str = Field(min_length=1, max_length=240)
+    code: str | None = Field(default=None, max_length=80)
+    description: str | None = Field(default=None, max_length=10000)
+    status: Literal["idea", "planned", "active", "on_hold", "completed", "cancelled"] = "planned"
+    priority: Literal["urgent", "high", "medium", "low", "none"] = "medium"
+    company_id: int | None = Field(default=None, ge=1)
+    owner_person_id: int | None = Field(default=None, ge=1)
+    start_date: str | None = Field(default=None, max_length=10)
+    due_date: str | None = Field(default=None, max_length=10)
+    completed_at: str | None = Field(default=None, max_length=35)
+    budget_amount: float | None = Field(default=None, ge=0)
+    budget_currency: str = Field(default="AUD", min_length=3, max_length=3)
+    progress_percent: int = Field(default=0, ge=0, le=100)
+    repository_url: str | None = Field(default=None, max_length=1000)
+    document_url: str | None = Field(default=None, max_length=1000)
+    notes: str | None = Field(default=None, max_length=10000)
+    tags: list[str] = Field(default_factory=list, max_length=50)
+    people: list[EntityMember] = Field(default_factory=list)
+    custom_values: dict[str, Any] = Field(default_factory=dict)
+
+
+class ProjectUpdate(ProjectCreate):
+    name: str | None = Field(default=None, min_length=1, max_length=240)
+    status: Literal["idea", "planned", "active", "on_hold", "completed", "cancelled"] | None = None
+    priority: Literal["urgent", "high", "medium", "low", "none"] | None = None
+    budget_currency: str | None = Field(default=None, min_length=3, max_length=3)
+    progress_percent: int | None = Field(default=None, ge=0, le=100)
+    tags: list[str] | None = None
+    people: list[EntityMember] | None = None
+    custom_values: dict[str, Any] | None = None
 
 
 PostLimit = Annotated[int, Query(ge=1, le=20)]
@@ -1005,6 +1083,116 @@ def create_admin_person_link(person_id: int, payload: PersonEntityLinkCreate) ->
             return {"link": create_person_link(session, person_id, payload.model_dump())}
     except ValueError as error:
         raise HTTPException(status_code=422, detail=str(error)) from error
+
+
+@app.get("/api/v1/admin/companies", tags=["companies-admin"], dependencies=[Depends(require_admin_token)])
+def admin_companies(q: str | None = None) -> dict[str, Any]:
+    with get_session() as session: return list_companies(session, q)
+
+
+@app.get("/api/v1/admin/companies/{company_id}", tags=["companies-admin"], dependencies=[Depends(require_admin_token)])
+def admin_company(company_id: int) -> dict[str, Any]:
+    with get_session() as session: company = get_company(session, company_id)
+    if company is None: raise HTTPException(status_code=404, detail="company not found")
+    return {"company": company}
+
+
+@app.post("/api/v1/admin/companies", status_code=status.HTTP_201_CREATED, tags=["companies-admin"], dependencies=[Depends(require_admin_token)])
+def create_admin_company(payload: CompanyCreate) -> dict[str, Any]:
+    try:
+        with get_session() as session: return {"company": create_company(session, payload.model_dump())}
+    except ValueError as error: raise HTTPException(status_code=422, detail=str(error)) from error
+
+
+@app.patch("/api/v1/admin/companies/{company_id}", tags=["companies-admin"], dependencies=[Depends(require_admin_token)])
+def update_admin_company(company_id: int, payload: CompanyUpdate) -> dict[str, Any]:
+    try:
+        with get_session() as session: company = update_company(session, company_id, payload.model_dump(exclude_unset=True))
+    except ValueError as error: raise HTTPException(status_code=422, detail=str(error)) from error
+    if company is None: raise HTTPException(status_code=404, detail="company not found")
+    return {"company": company}
+
+
+@app.delete("/api/v1/admin/companies/{company_id}", status_code=status.HTTP_204_NO_CONTENT, tags=["companies-admin"], dependencies=[Depends(require_admin_token)])
+def archive_admin_company(company_id: int) -> Response:
+    with get_session() as session:
+        if not archive_entity(session, "company", company_id): raise HTTPException(status_code=404, detail="company not found")
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+@app.get("/api/v1/admin/projects", tags=["projects-admin"], dependencies=[Depends(require_admin_token)])
+def admin_projects(q: str | None = None) -> dict[str, Any]:
+    with get_session() as session: return list_projects(session, q)
+
+
+@app.get("/api/v1/admin/projects/{project_id}", tags=["projects-admin"], dependencies=[Depends(require_admin_token)])
+def admin_project(project_id: int) -> dict[str, Any]:
+    with get_session() as session: project = get_project(session, project_id)
+    if project is None: raise HTTPException(status_code=404, detail="project not found")
+    return {"project": project}
+
+
+@app.post("/api/v1/admin/projects", status_code=status.HTTP_201_CREATED, tags=["projects-admin"], dependencies=[Depends(require_admin_token)])
+def create_admin_project(payload: ProjectCreate) -> dict[str, Any]:
+    try:
+        with get_session() as session: return {"project": create_project(session, payload.model_dump())}
+    except ValueError as error: raise HTTPException(status_code=422, detail=str(error)) from error
+
+
+@app.patch("/api/v1/admin/projects/{project_id}", tags=["projects-admin"], dependencies=[Depends(require_admin_token)])
+def update_admin_project(project_id: int, payload: ProjectUpdate) -> dict[str, Any]:
+    try:
+        with get_session() as session: project = update_project(session, project_id, payload.model_dump(exclude_unset=True))
+    except ValueError as error: raise HTTPException(status_code=422, detail=str(error)) from error
+    if project is None: raise HTTPException(status_code=404, detail="project not found")
+    return {"project": project}
+
+
+@app.delete("/api/v1/admin/projects/{project_id}", status_code=status.HTTP_204_NO_CONTENT, tags=["projects-admin"], dependencies=[Depends(require_admin_token)])
+def archive_admin_project(project_id: int) -> Response:
+    with get_session() as session:
+        if not archive_entity(session, "project", project_id): raise HTTPException(status_code=404, detail="project not found")
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+@app.get("/api/v1/admin/company-fields", tags=["companies-admin"], dependencies=[Depends(require_admin_token)])
+def admin_company_fields() -> dict[str, Any]:
+    with get_session() as session: fields = list_entity_fields(session, "company")
+    return {"total": len(fields), "fields": fields}
+
+
+@app.post("/api/v1/admin/company-fields", status_code=status.HTTP_201_CREATED, tags=["companies-admin"], dependencies=[Depends(require_admin_token)])
+def create_admin_company_field(payload: TaskCustomFieldCreate) -> dict[str, Any]:
+    try:
+        with get_session() as session: return {"field": create_entity_field(session, "company", payload.model_dump())}
+    except ValueError as error: raise HTTPException(status_code=422, detail=str(error)) from error
+
+
+@app.delete("/api/v1/admin/company-fields/{field_id}", status_code=status.HTTP_204_NO_CONTENT, tags=["companies-admin"], dependencies=[Depends(require_admin_token)])
+def archive_admin_company_field(field_id: int) -> Response:
+    with get_session() as session:
+        if not archive_entity_field(session, "company", field_id): raise HTTPException(status_code=404, detail="field not found")
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+@app.get("/api/v1/admin/project-fields", tags=["projects-admin"], dependencies=[Depends(require_admin_token)])
+def admin_project_fields() -> dict[str, Any]:
+    with get_session() as session: fields = list_entity_fields(session, "project")
+    return {"total": len(fields), "fields": fields}
+
+
+@app.post("/api/v1/admin/project-fields", status_code=status.HTTP_201_CREATED, tags=["projects-admin"], dependencies=[Depends(require_admin_token)])
+def create_admin_project_field(payload: TaskCustomFieldCreate) -> dict[str, Any]:
+    try:
+        with get_session() as session: return {"field": create_entity_field(session, "project", payload.model_dump())}
+    except ValueError as error: raise HTTPException(status_code=422, detail=str(error)) from error
+
+
+@app.delete("/api/v1/admin/project-fields/{field_id}", status_code=status.HTTP_204_NO_CONTENT, tags=["projects-admin"], dependencies=[Depends(require_admin_token)])
+def archive_admin_project_field(field_id: int) -> Response:
+    with get_session() as session:
+        if not archive_entity_field(session, "project", field_id): raise HTTPException(status_code=404, detail="field not found")
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 
 @app.get("/api/v1/admin/tasks", tags=["tasks-admin"], dependencies=[Depends(require_admin_token)])
