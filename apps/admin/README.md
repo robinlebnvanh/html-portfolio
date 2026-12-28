@@ -1,5 +1,17 @@
 # PRJ008 Admin Console Specification
 
+## Progressive Web App
+
+The Admin Console is installable as a Progressive Web App (PWA). On iPhone,
+open the production URL in Safari, use **Share → Add to Home Screen**, and keep
+**Open as Web App** enabled. The PWA caches only its static application shell;
+authenticated API and payroll data are always fetched from the backend.
+
+The scheduled `keep-api-awake.yml` workflow calls the Render health endpoint
+every ten minutes to keep the single free web service below Render's 15-minute
+idle threshold. The login flow also performs bounded health retries so a cold
+start or temporary 429 response does not cause repeated login submissions.
+
 ## Stocks workspace
 
 The Stocks workspace is a private, Bearer-authenticated operational console.

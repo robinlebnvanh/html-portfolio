@@ -5,11 +5,18 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="description" content="Private PRJ008 Admin Console for managing Robin Le's portfolio operations.">
   <meta name="robots" content="noindex,nofollow">
+  <meta name="theme-color" content="#111827">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Robin Admin">
   <title>Admin Console</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="apple-touch-icon" href="assets/icons/admin-180.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="assets/css/admin.css?v=20261228-tabs">
+  <link rel="stylesheet" href="assets/css/admin.css?v=20261228-pwa">
   <script src="assets/js/config.js"></script>
 </head>
 <body>
@@ -29,8 +36,9 @@
             <span>Password</span>
             <input id="admin-password" type="password" autocomplete="current-password" placeholder="Enter password" required>
           </label>
-          <button class="primary-button" type="submit">Sign in</button>
+          <button id="login-submit" class="primary-button" type="submit">Sign in</button>
           <p id="login-status" class="status-text" role="status" aria-live="polite"></p>
+          <p class="install-hint">Trên iPhone: mở bằng Safari, chọn Chia sẻ → Thêm vào Màn hình chính.</p>
         </form>
       </div>
     </section>
@@ -757,6 +765,6 @@
     </section>
   </main>
 
-  <script src="assets/js/admin.js?v=20261228-tabs"></script>
+  <script src="assets/js/admin.js?v=20261228-pwa"></script>
 </body>
 </html>

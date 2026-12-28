@@ -11,6 +11,7 @@ const loginForm = $('login-form');
 const emailInput = $('admin-email');
 const passwordInput = $('admin-password');
 const loginStatus = $('login-status');
+const loginSubmit = $('login-submit');
 const logoutButton = $('logout-button');
 const refreshStatusButton = $('refresh-status');
 const apiStatusValue = $('api-status-value');
@@ -503,6 +504,50 @@ function adminToken() {
   return sessionStorage.getItem(tokenKey) || '';
 }
 
+function wait(milliseconds) {
+  return new Promise(resolve => window.setTimeout(resolve, milliseconds));
+}
+
+async function fetchWithTimeout(url, options = {}, timeoutMs = 20000) {
+  const controller = new AbortController();
+  const timeout = window.setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    return await fetch(url, { ...options, signal: controller.signal });
+  } catch (error) {
+    if (error.name === 'AbortError') throw new Error('API không phản hồi kịp thời.');
+    if (!navigator.onLine) throw new Error('Thiết bị đang ngoại tuyến.');
+    throw error;
+  } finally {
+    window.clearTimeout(timeout);
+  }
+}
+
+function apiError(response, body = {}) {
+  if (response.status === 429) {
+    return new Error('Backend đang được đánh thức. Vui lòng chờ, hệ thống sẽ tự thử lại.');
+  }
+  return new Error(body.detail || `API returned ${response.status}`);
+}
+
+async function ensureApiReady(onProgress = () => {}) {
+  const delays = [0, 4000, 8000, 12000];
+  let lastError = new Error('Backend chưa sẵn sàng.');
+  for (let index = 0; index < delays.length; index += 1) {
+    if (delays[index]) await wait(delays[index]);
+    onProgress(index + 1, delays.length);
+    try {
+      const timeout = index === delays.length - 1 ? 30000 : 18000;
+      const response = await fetchWithTimeout(`${apiBaseUrl}/health`, { cache: 'no-store' }, timeout);
+      const body = await response.json().catch(() => ({}));
+      if (response.ok && body.status === 'ok') return body;
+      lastError = apiError(response, body);
+    } catch (error) {
+      lastError = error;
+    }
+  }
+  throw new Error(`Không thể kết nối backend sau nhiều lần thử. ${lastError.message}`);
+}
+
 function authHeaders(withJson = false) {
   return {
     ...(withJson ? { 'Content-Type': 'application/json' } : {}),
@@ -511,12 +556,12 @@ function authHeaders(withJson = false) {
 }
 
 async function requestJson(path, options = {}) {
-  const response = await fetch(`${apiBaseUrl}${path}`, options);
+  const response = await fetchWithTimeout(`${apiBaseUrl}${path}`, options);
   if (response.status === 204) return null;
 
   const body = await response.json().catch(() => ({}));
   if (!response.ok) {
-    throw new Error(body.detail || `API returned ${response.status}`);
+    throw apiError(response, body);
   }
   return body;
 }
@@ -671,14 +716,18 @@ async function checkHealth() {
 }
 
 async function loginAdmin(email, password) {
-  const response = await fetch(`${apiBaseUrl}/api/v1/auth/login`, {
+  await ensureApiReady((attempt, total) => {
+    setStatus(loginStatus, `Đang kết nối backend (${attempt}/${total})…`, 'warning');
+  });
+  setStatus(loginStatus, 'Backend đã sẵn sàng. Đang đăng nhập…');
+  const response = await fetchWithTimeout(`${apiBaseUrl}/api/v1/auth/login`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ email, password }),
   });
   if (!response.ok) {
     const body = await response.json().catch(() => ({}));
-    throw new Error(body.detail || `API returned ${response.status}`);
+    throw apiError(response, body);
   }
   return response.json();
 }
@@ -2647,7 +2696,8 @@ loginForm.addEventListener('submit', async event => {
     setStatus(loginStatus, 'Email and password are required.', 'error');
     return;
   }
-  setStatus(loginStatus, 'Signing in...');
+  loginSubmit.disabled = true;
+  setStatus(loginStatus, 'Đang chuẩn bị đăng nhập…');
   try {
     const payload = await loginAdmin(email, password);
     sessionStorage.setItem(tokenKey, payload.access_token);
@@ -2656,6 +2706,8 @@ loginForm.addEventListener('submit', async event => {
   } catch (error) {
     sessionStorage.removeItem(tokenKey);
     setStatus(loginStatus, error.message, 'error');
+  } finally {
+    loginSubmit.disabled = false;
   }
 });
 
@@ -2976,6 +3028,14 @@ showStockPanel('holdings');
 showPortfolioPanel('hero');
 apiBaseUrlValue.textContent = apiBaseUrl;
 loadSiteRegistry();
+
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('./service-worker.js').catch(error => {
+      console.warn('Service worker registration failed:', error);
+    });
+  });
+}
 
 if (adminToken()) {
   validateSession().then(showDashboard).catch(() => {

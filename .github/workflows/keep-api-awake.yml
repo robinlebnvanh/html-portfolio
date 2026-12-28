@@ -1,0 +1,34 @@
+name: Keep Admin API Awake
+
+on:
+  schedule:
+    - cron: "*/10 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: keep-admin-api-awake
+  cancel-in-progress: true
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - name: Wake API and verify health response
+        shell: bash
+        run: |
+          for attempt in 1 2 3 4; do
+            body="$(curl --silent --show-error --location --max-time 70 \
+              https://robin1209-portfolio.onrender.com/health || true)"
+            if [[ "$body" == *'"status":"ok"'* ]]; then
+              echo "Admin API is healthy."
+              exit 0
+            fi
+            echo "Attempt ${attempt}/4 did not return the API health payload."
+            sleep 15
+          done
+          echo "Admin API did not become healthy in time."
+          exit 1

@@ -25,6 +25,7 @@
 body {
   margin: 0;
   min-height: 100vh;
+  min-height: 100dvh;
   background: var(--bg);
   color: var(--text);
 }
@@ -64,8 +65,9 @@ textarea:focus-visible {
 .login-view {
   display: grid;
   min-height: 100vh;
+  min-height: 100dvh;
   place-items: center;
-  padding: 24px;
+  padding: max(24px, env(safe-area-inset-top)) max(24px, env(safe-area-inset-right)) max(24px, env(safe-area-inset-bottom)) max(24px, env(safe-area-inset-left));
 }
 
 .login-panel {
@@ -185,6 +187,19 @@ h3 {
   font-size: 0.9rem;
 }
 
+.install-hint {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.8rem;
+  line-height: 1.5;
+}
+
+@media (display-mode: standalone) {
+  .install-hint {
+    display: none;
+  }
+}
+
 .stock-launcher {
   display: flex;
   flex-wrap: wrap;
@@ -217,7 +232,7 @@ h3 {
   height: 100vh;
   flex-direction: column;
   gap: 26px;
-  padding: 24px;
+  padding: max(24px, env(safe-area-inset-top)) 24px max(24px, env(safe-area-inset-bottom));
   background: #111827;
   color: #fff;
 }
@@ -1809,7 +1824,7 @@ h3 {
     align-items: center;
     gap: 12px;
     overflow-x: auto;
-    padding: 12px 16px;
+    padding: max(12px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) 12px max(16px, env(safe-area-inset-left));
   }
 
   .admin-brand {
@@ -1883,7 +1898,7 @@ h3 {
   }
 
   .sidebar {
-    padding: 10px 12px;
+    padding: max(10px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) 10px max(12px, env(safe-area-inset-left));
   }
 
   .admin-brand span {
