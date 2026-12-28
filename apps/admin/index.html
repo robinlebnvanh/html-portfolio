@@ -16,7 +16,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="assets/css/admin.css?v=20261228-tasks">
+  <link rel="stylesheet" href="assets/css/admin.css?v=20261228-people">
   <script src="assets/js/config.js"></script>
 </head>
 <body>
@@ -56,6 +56,7 @@
           <a class="nav-item" href="#portfolio">Portfolio</a>
           <a class="nav-item" href="#sites">Sites</a>
           <a class="nav-item" href="#leads">Leads</a>
+          <a class="nav-item" href="#people">People</a>
           <a class="nav-item" href="#tasks">Công việc</a>
           <a class="nav-item" href="#shifts">Giờ làm</a>
           <a class="nav-item" href="#system">System</a>
@@ -150,6 +151,15 @@
               <p>Review booking and proposal inquiries from service-business demo sites.</p>
             </div>
             <a class="module-action" href="#leads">Manage leads</a>
+          </article>
+
+          <article class="module-card">
+            <div>
+              <span class="module-kicker">Relationship hub</span>
+              <h3>People directory</h3>
+              <p>Quản lý hồ sơ cá nhân và xem toàn bộ task, project hoặc dữ liệu liên quan.</p>
+            </div>
+            <a class="module-action" href="#people">Quản lý People</a>
           </article>
 
           <article class="module-card">
@@ -579,6 +589,69 @@
           <aside id="lead-detail-panel" class="lead-detail-panel" aria-live="polite"></aside>
         </section>
 
+        <section id="people" class="admin-section" data-section="people" hidden aria-labelledby="people-title">
+          <div class="section-header people-section-header">
+            <div>
+              <p class="eyebrow">Relationship hub</p>
+              <h3 id="people-title">People</h3>
+              <p>Mỗi người là một hồ sơ trung tâm, tự tổng hợp công việc và các bảng liên quan.</p>
+            </div>
+            <div class="people-header-actions">
+              <button id="people-add-field" class="module-action" type="button">+ Trường tùy chỉnh</button>
+              <button id="people-load" class="module-action" type="button">Tải lại</button>
+              <button id="person-new" class="primary-button" type="button">+ Thêm người</button>
+            </div>
+          </div>
+          <p id="people-status" class="status-text" role="status" aria-live="polite"></p>
+          <div id="people-metrics" class="people-metrics"></div>
+          <div class="people-toolbar">
+            <label class="people-search"><span class="sr-only">Tìm người</span><input id="people-search" type="search" placeholder="Tìm theo tên, email, điện thoại, tổ chức…"></label>
+          </div>
+          <div class="people-layout">
+            <div id="people-list" class="people-list" aria-label="Danh sách People"></div>
+            <aside id="person-detail" class="person-detail" aria-live="polite">
+              <div class="person-detail-empty"><strong>Chọn một người</strong><p>Hồ sơ và các nội dung liên quan sẽ xuất hiện tại đây.</p></div>
+            </aside>
+          </div>
+
+          <dialog id="person-dialog" class="person-dialog">
+            <form id="person-form" class="person-dialog-form">
+              <div class="task-dialog-heading"><div><p class="eyebrow">People profile</p><h4 id="person-dialog-title">Thêm người</h4></div><button id="person-dialog-close" class="module-action" type="button">Đóng</button></div>
+              <input id="person-id" type="hidden">
+              <div class="form-grid two">
+                <label class="field"><span>Họ và tên *</span><input id="person-full-name" maxlength="200" required></label>
+                <label class="field"><span>Tên thường gọi</span><input id="person-preferred-name" maxlength="120"></label>
+                <label class="field"><span>Tên</span><input id="person-first-name" maxlength="100"></label>
+                <label class="field"><span>Họ</span><input id="person-last-name" maxlength="100"></label>
+                <label class="field"><span>Email</span><input id="person-email" type="email" maxlength="254"></label>
+                <label class="field"><span>Điện thoại</span><input id="person-phone" type="tel" maxlength="50"></label>
+                <label class="field"><span>Ngày sinh</span><input id="person-birthday" type="date"></label>
+                <label class="field"><span>Đại từ xưng hô</span><input id="person-pronouns" maxlength="60"></label>
+                <label class="field"><span>Mối quan hệ</span><input id="person-relationship" maxlength="100" placeholder="Bạn bè, đồng nghiệp, khách hàng…"></label>
+                <label class="field"><span>Tổ chức/Công ty</span><input id="person-organization" maxlength="160"></label>
+                <label class="field"><span>Chức danh</span><input id="person-job-title" maxlength="160"></label>
+                <label class="field"><span>Avatar URL</span><input id="person-avatar-url" type="url" maxlength="1000"></label>
+                <label class="field"><span>Website</span><input id="person-website-url" type="url" maxlength="1000"></label>
+                <label class="field"><span>Tags</span><input id="person-tags" placeholder="friend, client, designer"></label>
+              </div>
+              <label class="field"><span>Địa chỉ</span><textarea id="person-address" rows="2" maxlength="2000"></textarea></label>
+              <label class="field"><span>Ghi chú</span><textarea id="person-notes" rows="5" maxlength="10000"></textarea></label>
+              <div id="person-custom-editor" class="task-custom-editor"></div>
+              <div class="form-actions"><button class="primary-button" type="submit">Lưu hồ sơ</button><button id="person-archive" class="danger-button" type="button" hidden>Archive</button></div>
+            </form>
+          </dialog>
+
+          <dialog id="people-field-dialog" class="task-field-dialog">
+            <form id="people-field-form">
+              <div class="task-dialog-heading"><div><p class="eyebrow">People custom field</p><h4>Thêm trường hồ sơ</h4></div><button id="people-field-close" class="module-action" type="button">Đóng</button></div>
+              <label class="field"><span>Tên trường *</span><input id="people-field-name" maxlength="120" required></label>
+              <label class="field"><span>Kiểu dữ liệu</span><select id="people-field-type"><option value="text">Text</option><option value="number">Number</option><option value="date">Date</option><option value="datetime">Date & time</option><option value="checkbox">Checkbox</option><option value="select">Select</option><option value="multi_select">Multi-select</option><option value="currency">Currency</option><option value="url">URL</option></select></label>
+              <label id="people-field-options-wrap" class="field" hidden><span>Các lựa chọn</span><input id="people-field-options" placeholder="Lựa chọn 1, Lựa chọn 2"></label>
+              <div class="form-actions"><button class="primary-button" type="submit">Tạo trường</button></div>
+            </form>
+          </dialog>
+        </section>
+
         <section id="tasks" class="admin-section" data-section="tasks" hidden aria-labelledby="tasks-title">
           <div class="section-header task-section-header">
             <div>
@@ -635,7 +708,7 @@
                 <label class="field"><span>Tiến độ %</span><input id="task-progress" type="number" min="0" max="100" value="0"></label>
                 <label class="field"><span>Ngày kế hoạch</span><input id="task-planned-date" type="date"></label>
                 <label class="field"><span>Deadline</span><input id="task-due-at" type="datetime-local"></label>
-                <label class="field"><span>Người phụ trách</span><input id="task-owner" maxlength="160" placeholder="Tên người chịu trách nhiệm"></label>
+                <label class="field"><span>Người phụ trách</span><select id="task-owner-person"><option value="">Chưa giao</option></select></label>
                 <label class="field"><span>Dự án/Nhóm</span><input id="task-project" maxlength="120"></label>
                 <label class="field"><span>Dự kiến (phút)</span><input id="task-estimated" type="number" min="0"></label>
                 <label class="field"><span>Thực tế (phút)</span><input id="task-actual" type="number" min="0"></label>
@@ -863,6 +936,6 @@
     </section>
   </main>
 
-  <script src="assets/js/admin.js?v=20261228-tasks"></script>
+  <script src="assets/js/admin.js?v=20261228-people"></script>
 </body>
 </html>

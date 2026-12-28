@@ -270,6 +270,67 @@ CREATE TABLE IF NOT EXISTS weekly_payments (
     updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 
+CREATE TABLE IF NOT EXISTS people (
+    id INTEGER PRIMARY KEY,
+    full_name TEXT NOT NULL,
+    preferred_name TEXT,
+    first_name TEXT,
+    last_name TEXT,
+    email TEXT,
+    phone TEXT,
+    birthday TEXT,
+    pronouns TEXT,
+    relationship TEXT,
+    organization TEXT,
+    job_title TEXT,
+    address TEXT,
+    avatar_url TEXT,
+    website_url TEXT,
+    notes TEXT,
+    tags_json TEXT NOT NULL DEFAULT '[]',
+    archived_at TEXT,
+    created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE INDEX IF NOT EXISTS ix_people_full_name ON people(full_name);
+
+CREATE TABLE IF NOT EXISTS people_custom_fields (
+    id INTEGER PRIMARY KEY,
+    name TEXT NOT NULL,
+    field_key TEXT NOT NULL UNIQUE,
+    field_type TEXT NOT NULL CHECK (field_type IN ('text', 'number', 'date', 'datetime', 'checkbox', 'select', 'multi_select', 'person', 'currency', 'url')),
+    config_json TEXT NOT NULL DEFAULT '{}',
+    position INTEGER NOT NULL DEFAULT 0,
+    archived_at TEXT,
+    created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE IF NOT EXISTS people_custom_field_values (
+    person_id INTEGER NOT NULL,
+    field_id INTEGER NOT NULL,
+    value_json TEXT NOT NULL DEFAULT 'null',
+    updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (person_id, field_id),
+    FOREIGN KEY (person_id) REFERENCES people(id) ON DELETE CASCADE,
+    FOREIGN KEY (field_id) REFERENCES people_custom_fields(id) ON DELETE CASCADE
+);
+
+CREATE TABLE IF NOT EXISTS person_entity_links (
+    id INTEGER PRIMARY KEY,
+    person_id INTEGER NOT NULL,
+    entity_type TEXT NOT NULL,
+    entity_id INTEGER NOT NULL,
+    relationship TEXT NOT NULL,
+    metadata_json TEXT NOT NULL DEFAULT '{}',
+    created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (person_id) REFERENCES people(id) ON DELETE CASCADE,
+    UNIQUE (person_id, entity_type, entity_id, relationship)
+);
+
+CREATE INDEX IF NOT EXISTS ix_person_entity_links_person ON person_entity_links(person_id, entity_type);
+
 CREATE TABLE IF NOT EXISTS tasks (
     id INTEGER PRIMARY KEY,
     title TEXT NOT NULL,
@@ -278,6 +339,7 @@ CREATE TABLE IF NOT EXISTS tasks (
     priority TEXT NOT NULL DEFAULT 'medium' CHECK (priority IN ('urgent', 'high', 'medium', 'low', 'none')),
     project TEXT,
     owner TEXT,
+    owner_person_id INTEGER,
     planned_date TEXT,
     planned_start_at TEXT,
     due_at TEXT,
@@ -293,7 +355,8 @@ CREATE TABLE IF NOT EXISTS tasks (
     archived_at TEXT,
     created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
     updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    FOREIGN KEY (parent_task_id) REFERENCES tasks(id) ON DELETE SET NULL
+    FOREIGN KEY (parent_task_id) REFERENCES tasks(id) ON DELETE SET NULL,
+    FOREIGN KEY (owner_person_id) REFERENCES people(id) ON DELETE SET NULL
 );
 
 CREATE INDEX IF NOT EXISTS ix_tasks_planned_date ON tasks(planned_date);

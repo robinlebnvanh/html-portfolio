@@ -97,3 +97,16 @@ completion timestamps.
 in dedicated tables rather than altering the SQL task table at runtime.
 Supported types include text, number, date, date-time, checkbox, select,
 multi-select, person, currency, and URL.
+
+## People workspace
+
+The `People` workspace stores personal profiles, contact details, organization,
+role, relationship, birthday, address, notes, tags, avatar, website, and custom
+fields. A person detail view groups every linked entity, currently including
+assigned tasks. Clicking a task opens Task details; clicking an assignee in the
+Tasks table opens the corresponding People profile.
+
+Task assignees are selected from the existing People directory rather than
+entered as free text. The backend maintains a generic relationship index so
+future Projects, Meetings, Leads, or other tables can appear as additional
+groups in the same People detail view.

@@ -12,12 +12,14 @@ from sqlalchemy import and_, delete, desc, insert, or_, select, update
 from sqlalchemy.orm import Session
 
 from app.sqlalchemy_tables import (
+    people,
     task_activities,
     task_checklist_items,
     task_custom_field_values,
     task_custom_fields,
     tasks,
 )
+from app.people_repository import sync_task_owner_link
 
 
 VALID_STATUSES = {"inbox", "planned", "in_progress", "blocked", "waiting", "done", "cancelled"}
@@ -28,7 +30,7 @@ TASK_FIELDS = {
     "planned_date", "planned_start_at", "due_at", "completed_at",
     "estimated_minutes", "actual_minutes", "progress_percent",
     "recurrence_rule", "parent_task_id", "blocked_reason", "tags",
-    "sort_order", "custom_values",
+    "sort_order", "custom_values", "owner_person_id",
 }
 
 
@@ -95,6 +97,7 @@ def _normalize(values: dict[str, Any], existing: dict[str, Any] | None = None) -
         "priority": priority,
         "project": _clean_optional(merged.get("project")),
         "owner": _clean_optional(merged.get("owner")),
+        "owner_person_id": merged.get("owner_person_id"),
         "planned_date": _clean_optional(merged.get("planned_date")),
         "planned_start_at": _clean_optional(merged.get("planned_start_at")),
         "due_at": _clean_optional(merged.get("due_at")),
@@ -149,12 +152,16 @@ def _serialize_tasks(session: Session, rows: list[dict[str, Any]]) -> list[dict[
     ids = [int(row["id"]) for row in rows]
     customs = _custom_values(session, ids)
     checklists = _checklists(session, ids)
+    person_ids = {int(row["owner_person_id"]) for row in rows if row.get("owner_person_id") is not None}
+    person_rows = session.execute(select(people.c.id, people.c.full_name, people.c.preferred_name, people.c.email, people.c.avatar_url).where(people.c.id.in_(person_ids))).mappings().all() if person_ids else []
+    people_by_id = {int(person["id"]): {**dict(person), "display_name": person["preferred_name"] or person["full_name"]} for person in person_rows}
     output = []
     for row in rows:
         item = dict(row)
         item["tags"] = _json_load(item.pop("tags_json"), [])
         item["custom_values"] = customs.get(item["id"], {})
         item["checklist"] = checklists.get(item["id"], [])
+        item["owner_person"] = people_by_id.get(item.get("owner_person_id"))
         item["created_at"] = _iso(item["created_at"])
         item["updated_at"] = _iso(item["updated_at"])
         output.append(item)
@@ -234,10 +241,17 @@ def _save_custom_values(session: Session, task_id: int, values: dict[str, Any]) 
 
 
 def create_task(session: Session, values: dict[str, Any]) -> dict[str, Any]:
+    owner_person_id = values.get("owner_person_id")
+    if owner_person_id is not None:
+        person = session.execute(select(people.c.full_name, people.c.preferred_name, people.c.archived_at).where(people.c.id == owner_person_id)).mappings().first()
+        if not person or person["archived_at"] is not None:
+            raise ValueError("owner person not found")
+        values = {**values, "owner": person["preferred_name"] or person["full_name"]}
     custom_values = dict(values.get("custom_values") or {})
     normalized = _normalize(values)
     result = session.execute(insert(tasks).values(**normalized))
     task_id = int(result.inserted_primary_key[0])
+    sync_task_owner_link(session, task_id, owner_person_id)
     _save_custom_values(session, task_id, custom_values)
     _log(session, task_id, "created", after=normalized)
     session.commit()
@@ -248,10 +262,21 @@ def update_task(session: Session, task_id: int, values: dict[str, Any]) -> dict[
     existing = get_task(session, task_id)
     if existing is None:
         return None
+    if "owner_person_id" in values:
+        owner_person_id = values.get("owner_person_id")
+        if owner_person_id is not None:
+            person = session.execute(select(people.c.full_name, people.c.preferred_name, people.c.archived_at).where(people.c.id == owner_person_id)).mappings().first()
+            if not person or person["archived_at"] is not None:
+                raise ValueError("owner person not found")
+            values = {**values, "owner": person["preferred_name"] or person["full_name"]}
+        else:
+            values = {**values, "owner": None}
     custom_values = dict(values.get("custom_values") or {})
     normalized = _normalize(values, existing)
     normalized["updated_at"] = _now()
     session.execute(update(tasks).where(tasks.c.id == task_id).values(**normalized))
+    if "owner_person_id" in values:
+        sync_task_owner_link(session, task_id, values.get("owner_person_id"))
     _save_custom_values(session, task_id, custom_values)
     for key in values:
         if key in TASK_FIELDS and key != "custom_values" and existing.get(key) != values.get(key):
@@ -267,6 +292,7 @@ def archive_task(session: Session, task_id: int) -> bool:
     if result.rowcount == 0:
         session.rollback()
         return False
+    sync_task_owner_link(session, task_id, None)
     _log(session, task_id, "archived")
     session.commit()
     return True

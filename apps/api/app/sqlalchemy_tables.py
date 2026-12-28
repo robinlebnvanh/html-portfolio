@@ -379,6 +379,70 @@ weekly_payments = sa.Table(
     sa.UniqueConstraint("week_start", name="uq_weekly_payments_week_start"),
 )
 
+people = sa.Table(
+    "people",
+    metadata,
+    sa.Column("id", sa.Integer, primary_key=True),
+    sa.Column("full_name", sa.String(length=200), nullable=False),
+    sa.Column("preferred_name", sa.String(length=120)),
+    sa.Column("first_name", sa.String(length=100)),
+    sa.Column("last_name", sa.String(length=100)),
+    sa.Column("email", sa.String(length=254)),
+    sa.Column("phone", sa.String(length=50)),
+    sa.Column("birthday", sa.String(length=10)),
+    sa.Column("pronouns", sa.String(length=60)),
+    sa.Column("relationship", sa.String(length=100)),
+    sa.Column("organization", sa.String(length=160)),
+    sa.Column("job_title", sa.String(length=160)),
+    sa.Column("address", sa.Text),
+    sa.Column("avatar_url", sa.String(length=1000)),
+    sa.Column("website_url", sa.String(length=1000)),
+    sa.Column("notes", sa.Text),
+    sa.Column("tags_json", sa.Text, nullable=False, server_default="[]"),
+    sa.Column("archived_at", sa.String(length=35)),
+    sa.Column("created_at", sa.DateTime(timezone=True), nullable=False, server_default=sa.text("CURRENT_TIMESTAMP")),
+    sa.Column("updated_at", sa.DateTime(timezone=True), nullable=False, server_default=sa.text("CURRENT_TIMESTAMP")),
+)
+
+people_custom_fields = sa.Table(
+    "people_custom_fields",
+    metadata,
+    sa.Column("id", sa.Integer, primary_key=True),
+    sa.Column("name", sa.String(length=120), nullable=False),
+    sa.Column("field_key", sa.String(length=80), nullable=False),
+    sa.Column("field_type", sa.String(length=30), nullable=False),
+    sa.Column("config_json", sa.Text, nullable=False, server_default="{}"),
+    sa.Column("position", sa.Integer, nullable=False, server_default="0"),
+    sa.Column("archived_at", sa.String(length=35)),
+    sa.Column("created_at", sa.DateTime(timezone=True), nullable=False, server_default=sa.text("CURRENT_TIMESTAMP")),
+    sa.Column("updated_at", sa.DateTime(timezone=True), nullable=False, server_default=sa.text("CURRENT_TIMESTAMP")),
+    sa.CheckConstraint("field_type IN ('text', 'number', 'date', 'datetime', 'checkbox', 'select', 'multi_select', 'person', 'currency', 'url')", name="ck_people_custom_fields_type"),
+    sa.UniqueConstraint("field_key", name="uq_people_custom_fields_key"),
+)
+
+people_custom_field_values = sa.Table(
+    "people_custom_field_values",
+    metadata,
+    sa.Column("person_id", sa.Integer, sa.ForeignKey("people.id", ondelete="CASCADE"), nullable=False),
+    sa.Column("field_id", sa.Integer, sa.ForeignKey("people_custom_fields.id", ondelete="CASCADE"), nullable=False),
+    sa.Column("value_json", sa.Text, nullable=False, server_default="null"),
+    sa.Column("updated_at", sa.DateTime(timezone=True), nullable=False, server_default=sa.text("CURRENT_TIMESTAMP")),
+    sa.PrimaryKeyConstraint("person_id", "field_id"),
+)
+
+person_entity_links = sa.Table(
+    "person_entity_links",
+    metadata,
+    sa.Column("id", sa.Integer, primary_key=True),
+    sa.Column("person_id", sa.Integer, sa.ForeignKey("people.id", ondelete="CASCADE"), nullable=False),
+    sa.Column("entity_type", sa.String(length=50), nullable=False),
+    sa.Column("entity_id", sa.Integer, nullable=False),
+    sa.Column("relationship", sa.String(length=80), nullable=False),
+    sa.Column("metadata_json", sa.Text, nullable=False, server_default="{}"),
+    sa.Column("created_at", sa.DateTime(timezone=True), nullable=False, server_default=sa.text("CURRENT_TIMESTAMP")),
+    sa.UniqueConstraint("person_id", "entity_type", "entity_id", "relationship", name="uq_person_entity_link"),
+)
+
 tasks = sa.Table(
     "tasks",
     metadata,
@@ -389,6 +453,7 @@ tasks = sa.Table(
     sa.Column("priority", sa.String(length=20), nullable=False, server_default="medium"),
     sa.Column("project", sa.String(length=120)),
     sa.Column("owner", sa.String(length=160)),
+    sa.Column("owner_person_id", sa.Integer, sa.ForeignKey("people.id", ondelete="SET NULL")),
     sa.Column("planned_date", sa.String(length=10)),
     sa.Column("planned_start_at", sa.String(length=35)),
     sa.Column("due_at", sa.String(length=35)),

@@ -50,6 +50,17 @@ from app.portfolio_content_repository import (
     sync_default_portfolio_projects,
     update_portfolio_content,
 )
+from app.people_repository import (
+    archive_people_field,
+    archive_person,
+    create_people_field,
+    create_person,
+    create_person_link,
+    get_person,
+    list_people,
+    list_people_fields,
+    update_person,
+)
 from app.shift_repository import (
     create_shift,
     delete_shift,
@@ -413,6 +424,7 @@ class TaskCreate(BaseModel):
     priority: Literal["urgent", "high", "medium", "low", "none"] = "medium"
     project: str | None = Field(default=None, max_length=120)
     owner: str | None = Field(default=None, max_length=160)
+    owner_person_id: int | None = Field(default=None, ge=1)
     planned_date: str | None = Field(default=None, max_length=10)
     planned_start_at: str | None = Field(default=None, max_length=35)
     due_at: str | None = Field(default=None, max_length=35)
@@ -435,6 +447,7 @@ class TaskUpdate(BaseModel):
     priority: Literal["urgent", "high", "medium", "low", "none"] | None = None
     project: str | None = Field(default=None, max_length=120)
     owner: str | None = Field(default=None, max_length=160)
+    owner_person_id: int | None = Field(default=None, ge=1)
     planned_date: str | None = Field(default=None, max_length=10)
     planned_start_at: str | None = Field(default=None, max_length=35)
     due_at: str | None = Field(default=None, max_length=35)
@@ -476,6 +489,53 @@ class TaskChecklistUpdate(BaseModel):
     title: str | None = Field(default=None, min_length=1, max_length=240)
     is_done: bool | None = None
     position: int | None = None
+
+
+class PersonCreate(BaseModel):
+    full_name: str = Field(min_length=1, max_length=200)
+    preferred_name: str | None = Field(default=None, max_length=120)
+    first_name: str | None = Field(default=None, max_length=100)
+    last_name: str | None = Field(default=None, max_length=100)
+    email: str | None = Field(default=None, max_length=254)
+    phone: str | None = Field(default=None, max_length=50)
+    birthday: str | None = Field(default=None, max_length=10)
+    pronouns: str | None = Field(default=None, max_length=60)
+    relationship: str | None = Field(default=None, max_length=100)
+    organization: str | None = Field(default=None, max_length=160)
+    job_title: str | None = Field(default=None, max_length=160)
+    address: str | None = Field(default=None, max_length=2000)
+    avatar_url: str | None = Field(default=None, max_length=1000)
+    website_url: str | None = Field(default=None, max_length=1000)
+    notes: str | None = Field(default=None, max_length=10000)
+    tags: list[str] = Field(default_factory=list, max_length=50)
+    custom_values: dict[str, Any] = Field(default_factory=dict)
+
+
+class PersonUpdate(BaseModel):
+    full_name: str | None = Field(default=None, min_length=1, max_length=200)
+    preferred_name: str | None = Field(default=None, max_length=120)
+    first_name: str | None = Field(default=None, max_length=100)
+    last_name: str | None = Field(default=None, max_length=100)
+    email: str | None = Field(default=None, max_length=254)
+    phone: str | None = Field(default=None, max_length=50)
+    birthday: str | None = Field(default=None, max_length=10)
+    pronouns: str | None = Field(default=None, max_length=60)
+    relationship: str | None = Field(default=None, max_length=100)
+    organization: str | None = Field(default=None, max_length=160)
+    job_title: str | None = Field(default=None, max_length=160)
+    address: str | None = Field(default=None, max_length=2000)
+    avatar_url: str | None = Field(default=None, max_length=1000)
+    website_url: str | None = Field(default=None, max_length=1000)
+    notes: str | None = Field(default=None, max_length=10000)
+    tags: list[str] | None = Field(default=None, max_length=50)
+    custom_values: dict[str, Any] | None = None
+
+
+class PersonEntityLinkCreate(BaseModel):
+    entity_type: str = Field(min_length=1, max_length=50)
+    entity_id: int = Field(ge=1)
+    relationship: str = Field(min_length=1, max_length=80)
+    metadata: dict[str, Any] = Field(default_factory=dict)
 
 
 PostLimit = Annotated[int, Query(ge=1, le=20)]
@@ -868,6 +928,83 @@ def delete_admin_weekly_payment(week_start: str) -> Response:
     if not deleted:
         raise HTTPException(status_code=404, detail="weekly payment not found")
     return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+@app.get("/api/v1/admin/people", tags=["people-admin"], dependencies=[Depends(require_admin_token)])
+def admin_people(q: str | None = None) -> dict[str, Any]:
+    with get_session() as session:
+        return list_people(session, q)
+
+
+@app.get("/api/v1/admin/people/{person_id}", tags=["people-admin"], dependencies=[Depends(require_admin_token)])
+def admin_person(person_id: int) -> dict[str, Any]:
+    with get_session() as session:
+        person = get_person(session, person_id)
+    if person is None:
+        raise HTTPException(status_code=404, detail="person not found")
+    return {"person": person}
+
+
+@app.post("/api/v1/admin/people", status_code=status.HTTP_201_CREATED, tags=["people-admin"], dependencies=[Depends(require_admin_token)])
+def create_admin_person(payload: PersonCreate) -> dict[str, Any]:
+    try:
+        with get_session() as session:
+            return {"person": create_person(session, payload.model_dump())}
+    except ValueError as error:
+        raise HTTPException(status_code=422, detail=str(error)) from error
+
+
+@app.patch("/api/v1/admin/people/{person_id}", tags=["people-admin"], dependencies=[Depends(require_admin_token)])
+def update_admin_person(person_id: int, payload: PersonUpdate) -> dict[str, Any]:
+    try:
+        with get_session() as session:
+            person = update_person(session, person_id, payload.model_dump(exclude_unset=True))
+    except ValueError as error:
+        raise HTTPException(status_code=422, detail=str(error)) from error
+    if person is None:
+        raise HTTPException(status_code=404, detail="person not found")
+    return {"person": person}
+
+
+@app.delete("/api/v1/admin/people/{person_id}", status_code=status.HTTP_204_NO_CONTENT, tags=["people-admin"], dependencies=[Depends(require_admin_token)])
+def archive_admin_person(person_id: int) -> Response:
+    with get_session() as session:
+        if not archive_person(session, person_id):
+            raise HTTPException(status_code=404, detail="person not found")
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+@app.get("/api/v1/admin/people-fields", tags=["people-admin"], dependencies=[Depends(require_admin_token)])
+def admin_people_fields() -> dict[str, Any]:
+    with get_session() as session:
+        fields = list_people_fields(session)
+    return {"total": len(fields), "fields": fields}
+
+
+@app.post("/api/v1/admin/people-fields", status_code=status.HTTP_201_CREATED, tags=["people-admin"], dependencies=[Depends(require_admin_token)])
+def create_admin_people_field(payload: TaskCustomFieldCreate) -> dict[str, Any]:
+    try:
+        with get_session() as session:
+            return {"field": create_people_field(session, payload.model_dump())}
+    except ValueError as error:
+        raise HTTPException(status_code=422, detail=str(error)) from error
+
+
+@app.delete("/api/v1/admin/people-fields/{field_id}", status_code=status.HTTP_204_NO_CONTENT, tags=["people-admin"], dependencies=[Depends(require_admin_token)])
+def archive_admin_people_field(field_id: int) -> Response:
+    with get_session() as session:
+        if not archive_people_field(session, field_id):
+            raise HTTPException(status_code=404, detail="people field not found")
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+@app.post("/api/v1/admin/people/{person_id}/links", status_code=status.HTTP_201_CREATED, tags=["people-admin"], dependencies=[Depends(require_admin_token)])
+def create_admin_person_link(person_id: int, payload: PersonEntityLinkCreate) -> dict[str, Any]:
+    try:
+        with get_session() as session:
+            return {"link": create_person_link(session, person_id, payload.model_dump())}
+    except ValueError as error:
+        raise HTTPException(status_code=422, detail=str(error)) from error
 
 
 @app.get("/api/v1/admin/tasks", tags=["tasks-admin"], dependencies=[Depends(require_admin_token)])

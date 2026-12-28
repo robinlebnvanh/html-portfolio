@@ -88,7 +88,7 @@ fixture used by the seed step:
 For Render, its startup command runs `alembic upgrade head` before Uvicorn.
 A migration failure stops the release, preventing an API version from starting
 against an outdated database schema. Current required revision is
-`0013_daily_tasks`.
+`0014_people_directory`.
 
 ```bash
 docker build -f apps/api/Dockerfile -t prj008-api .
@@ -201,6 +201,24 @@ field definitions plus JSON values, so adding a column does not run a database
 schema migration. Deleting a task or custom field archives it instead of
 discarding its record. Moving a task to `done` records `completed_at`; reopening
 it clears that timestamp.
+
+## People directory and relationships
+
+People profiles are the source of truth for task assignees. Tasks keep a
+foreign key to `people`, while `person_entity_links` provides a generic backlink
+index for future entity types such as projects and meetings.
+
+```text
+GET/POST      /api/v1/admin/people
+GET/PATCH/DELETE /api/v1/admin/people/{person_id}
+GET/POST      /api/v1/admin/people-fields
+DELETE        /api/v1/admin/people-fields/{field_id}
+POST          /api/v1/admin/people/{person_id}/links
+```
+
+The person detail response groups related records by `entity_type`. Task
+assignment automatically maintains the `task` / `assignee` relation, so related
+tasks appear in the person's profile without duplicate browser-owned data.
 
 Stock analysis clients should use a separate `STOCK_ANALYSIS_API_TOKEN` with
 `GET /api/v1/stocks/analysis-context`. The read token is accepted only by

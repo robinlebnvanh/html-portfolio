@@ -1,0 +1,69 @@
+"""Behavior tests for the People directory and task relationships."""
+
+from __future__ import annotations
+
+import os
+import tempfile
+import unittest
+from pathlib import Path
+
+from app.database import initialize_database
+from app.people_repository import create_people_field, create_person, get_person, list_people, update_person
+from app.sqlalchemy_database import get_engine, get_session, get_session_factory
+from app.task_repository import create_task, update_task
+
+
+class PeopleRepositoryTests(unittest.TestCase):
+    def setUp(self) -> None:
+        self.temp_dir = tempfile.TemporaryDirectory()
+        database_path = Path(self.temp_dir.name) / "people.sqlite3"
+        os.environ["PRJ008_DB_PATH"] = str(database_path)
+        get_engine.cache_clear()
+        get_session_factory.cache_clear()
+        initialize_database()
+        self.session = get_session()
+
+    def tearDown(self) -> None:
+        self.session.close()
+        get_session_factory.cache_clear()
+        get_engine.cache_clear()
+        os.environ.pop("PRJ008_DB_PATH", None)
+        self.temp_dir.cleanup()
+
+    def test_person_profile_supports_custom_fields(self) -> None:
+        field = create_people_field(self.session, {"name": "Sở thích", "field_type": "multi_select"})
+        self.assertEqual(field["field_key"], "so_thich")
+        person = create_person(self.session, {
+            "full_name": "Nguyễn Minh Anh",
+            "preferred_name": "Minh Anh",
+            "email": "minhanh@example.com",
+            "tags": ["friend", "designer"],
+            "custom_values": {"so_thich": ["Photography", "Travel"]},
+        })
+        self.assertEqual(person["display_name"], "Minh Anh")
+        self.assertEqual(person["custom_values"]["so_thich"], ["Photography", "Travel"])
+        self.assertEqual(list_people(self.session)["total"], 1)
+
+    def test_task_assignee_appears_as_people_backlink(self) -> None:
+        person = create_person(self.session, {"full_name": "Robin Le", "email": "robin@example.com"})
+        task = create_task(self.session, {
+            "title": "Prepare launch",
+            "status": "planned",
+            "owner_person_id": person["id"],
+        })
+        self.assertEqual(task["owner"], "Robin Le")
+        self.assertEqual(task["owner_person"]["id"], person["id"])
+
+        profile = get_person(self.session, person["id"])
+        self.assertEqual(profile["related_count"], 1)
+        self.assertEqual(profile["related"]["task"][0]["title"], "Prepare launch")
+
+        updated = update_person(self.session, person["id"], {"preferred_name": "Robin"})
+        self.assertEqual(updated["display_name"], "Robin")
+        reassigned = update_task(self.session, task["id"], {"owner_person_id": None})
+        self.assertIsNone(reassigned["owner_person_id"])
+        self.assertEqual(get_person(self.session, person["id"])["related_count"], 0)
+
+
+if __name__ == "__main__":
+    unittest.main()

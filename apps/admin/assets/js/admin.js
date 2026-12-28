@@ -67,6 +67,7 @@ let payrollExpanded = false;
 let expandedPayrollWeek = null;
 let taskState = { tasks: [], fields: [], loaded: false, filter: 'today', view: 'table' };
 let draggedTaskId = null;
+let peopleState = { people: [], fields: [], selectedId: null, loaded: false };
 
 const leadStatuses = ['new', 'contacted', 'proposal_sent', 'booked', 'closed'];
 const jobStages = ['awaiting_files', 'editing', 'review', 'revision', 'delivered', 'paid'];
@@ -661,6 +662,9 @@ function showSection(name) {
   }
   if (target === 'tasks' && !taskState.loaded && adminToken()) {
     loadTasks();
+  }
+  if (target === 'people' && !peopleState.loaded && adminToken()) {
+    loadPeople();
   }
 }
 
@@ -2693,6 +2697,147 @@ function exportCleaningShifts() {
   setStatus($('shifts-status'), `Đã xuất ${shifts.length} ca ra CSV.`, 'success');
 }
 
+function personInitials(person) {
+  return (person.display_name || person.full_name || '?').split(/\s+/).slice(-2).map(part => part[0] || '').join('').toUpperCase();
+}
+
+function personAvatar(person, large = false) {
+  return `<span class="person-avatar${large ? ' large' : ''}">${person.avatar_url ? `<img src="${escapeHtml(person.avatar_url)}" alt="">` : escapeHtml(personInitials(person))}</span>`;
+}
+
+function filteredPeople() {
+  const query = $('people-search').value.trim().toLowerCase();
+  if (!query) return peopleState.people;
+  return peopleState.people.filter(person => [person.full_name, person.preferred_name, person.email, person.phone, person.organization, person.job_title, ...(person.tags || [])].filter(Boolean).join(' ').toLowerCase().includes(query));
+}
+
+function renderPeopleMetrics() {
+  const linked = peopleState.people.filter(person => person.related_count > 0).length;
+  const organizations = new Set(peopleState.people.map(person => person.organization).filter(Boolean)).size;
+  $('people-metrics').innerHTML = [
+    ['Tổng số người', peopleState.people.length], ['Có liên kết', linked], ['Tổ chức', organizations],
+  ].map(([label, value]) => `<article class="task-metric"><span>${label}</span><strong>${value}</strong></article>`).join('');
+}
+
+function renderPeopleList() {
+  const people = filteredPeople();
+  renderPeopleMetrics();
+  $('people-list').innerHTML = people.length ? people.map(person => `<article class="person-card ${person.id === peopleState.selectedId ? 'active' : ''}" data-person-select="${person.id}"><div class="person-card-main">${personAvatar(person)}<div class="person-card-copy"><strong>${escapeHtml(person.display_name)}</strong><p>${escapeHtml([person.job_title, person.organization].filter(Boolean).join(' · ') || person.email || person.phone || 'Chưa có thông tin liên hệ')}</p></div><span class="person-card-count">${person.related_count || 0}</span></div></article>`).join('') : '<p class="empty-note">Không tìm thấy người phù hợp.</p>';
+}
+
+function personProfileItem(label, value, href = '') {
+  if (!value) return '';
+  return `<div class="person-profile-item"><span>${escapeHtml(label)}</span>${href ? `<a href="${escapeHtml(href)}" target="_blank" rel="noreferrer">${escapeHtml(value)}</a>` : `<strong>${escapeHtml(value)}</strong>`}</div>`;
+}
+
+function renderPersonRelated(person) {
+  const groups = person.related || {};
+  const labels = { task: 'Công việc', project: 'Dự án', meeting: 'Cuộc họp', lead: 'Khách hàng/Lead' };
+  const entries = Object.entries(groups);
+  if (!entries.length) return '<section class="person-related-section"><div class="person-related-heading"><h5>Nội dung liên quan</h5><span>0</span></div><p class="empty-note">Chưa có task hoặc nội dung nào liên kết với người này.</p></section>';
+  return entries.map(([type, items]) => `<section class="person-related-section"><div class="person-related-heading"><h5>${escapeHtml(labels[type] || type)}</h5><span>${items.length}</span></div><div class="person-related-list">${items.map(item => type === 'task' ? `<article class="person-related-item"><button type="button" data-related-task-open="${item.entity_id}">${escapeHtml(item.title)}</button><span class="person-related-meta">${escapeHtml(taskStatusLabels[item.status] || item.status)}${item.planned_date ? ` · ${escapeHtml(item.planned_date)}` : ''}</span></article>` : `<article class="person-related-item"><strong>${escapeHtml(item.metadata?.title || `${type} #${item.entity_id}`)}</strong><span class="person-related-meta">${escapeHtml(item.relationship)}</span></article>`).join('')}</div></section>`).join('');
+}
+
+function renderPersonDetail(person) {
+  peopleState.selectedId = person.id;
+  const customItems = peopleState.fields.map(field => personProfileItem(field.name, Array.isArray(person.custom_values?.[field.field_key]) ? person.custom_values[field.field_key].join(', ') : person.custom_values?.[field.field_key])).join('');
+  $('person-detail').innerHTML = `<div class="person-detail-header"><div class="person-detail-identity">${personAvatar(person, true)}<div><h4>${escapeHtml(person.display_name)}</h4><p>${escapeHtml([person.job_title, person.organization].filter(Boolean).join(' · ') || person.relationship || 'People profile')}</p></div></div><button class="module-action" type="button" data-person-edit="${person.id}">Chỉnh sửa</button></div><div class="person-profile-grid">${personProfileItem('Họ tên đầy đủ', person.full_name)}${personProfileItem('Email', person.email, person.email ? `mailto:${person.email}` : '')}${personProfileItem('Điện thoại', person.phone, person.phone ? `tel:${person.phone}` : '')}${personProfileItem('Ngày sinh', person.birthday)}${personProfileItem('Đại từ', person.pronouns)}${personProfileItem('Mối quan hệ', person.relationship)}${personProfileItem('Địa chỉ', person.address)}${personProfileItem('Website', person.website_url, person.website_url)}${personProfileItem('Tags', (person.tags || []).join(', '))}${customItems}</div>${person.notes ? `<div class="person-notes">${escapeHtml(person.notes)}</div>` : ''}${renderPersonRelated(person)}`;
+  renderPeopleList();
+}
+
+async function selectPerson(personId) {
+  try {
+    const payload = await adminRequest(`/api/v1/admin/people/${personId}`);
+    const index = peopleState.people.findIndex(person => person.id === payload.person.id);
+    if (index >= 0) peopleState.people[index] = { ...peopleState.people[index], ...payload.person };
+    renderPersonDetail(payload.person);
+  } catch (error) { setStatus($('people-status'), error.message, 'error'); }
+}
+
+async function loadPeople(selectId = null) {
+  setStatus($('people-status'), 'Đang tải People…');
+  try {
+    const [peoplePayload, fieldsPayload] = await Promise.all([adminRequest('/api/v1/admin/people'), adminRequest('/api/v1/admin/people-fields')]);
+    peopleState.people = peoplePayload.people || []; peopleState.fields = fieldsPayload.fields || []; peopleState.loaded = true;
+    renderPeopleList();
+    const nextId = selectId || peopleState.selectedId || peopleState.people[0]?.id;
+    if (nextId) await selectPerson(nextId);
+    else $('person-detail').innerHTML = '<div class="person-detail-empty"><strong>Chưa có People</strong><p>Thêm người đầu tiên để bắt đầu liên kết với công việc.</p></div>';
+    setStatus($('people-status'), `Đã tải ${peopleState.people.length} hồ sơ.`, 'success');
+  } catch (error) { setStatus($('people-status'), error.message, 'error'); }
+}
+
+function peopleFieldInput(field, value) {
+  const id = `person-custom-${field.id}`;
+  if (field.field_type === 'checkbox') return `<label class="field"><span>${escapeHtml(field.name)}</span><input id="${id}" data-person-custom-key="${field.field_key}" data-person-custom-type="checkbox" type="checkbox" ${value ? 'checked' : ''}></label>`;
+  if (field.field_type === 'select') return `<label class="field"><span>${escapeHtml(field.name)}</span><select id="${id}" data-person-custom-key="${field.field_key}" data-person-custom-type="select"><option value="">—</option>${(field.config?.options || []).map(option => `<option value="${escapeHtml(option)}" ${value === option ? 'selected' : ''}>${escapeHtml(option)}</option>`).join('')}</select></label>`;
+  const types = { number: 'number', currency: 'number', date: 'date', datetime: 'datetime-local', url: 'url' };
+  const displayValue = Array.isArray(value) ? value.join(', ') : value ?? '';
+  return `<label class="field"><span>${escapeHtml(field.name)}</span><input id="${id}" data-person-custom-key="${field.field_key}" data-person-custom-type="${field.field_type}" type="${types[field.field_type] || 'text'}" value="${escapeHtml(displayValue)}"></label>`;
+}
+
+function fillPersonDialog(person = null) {
+  const fields = ['full-name', 'preferred-name', 'first-name', 'last-name', 'email', 'phone', 'birthday', 'pronouns', 'relationship', 'organization', 'job-title', 'address', 'avatar-url', 'website-url', 'notes'];
+  const keys = ['full_name', 'preferred_name', 'first_name', 'last_name', 'email', 'phone', 'birthday', 'pronouns', 'relationship', 'organization', 'job_title', 'address', 'avatar_url', 'website_url', 'notes'];
+  $('person-id').value = person?.id || ''; $('person-dialog-title').textContent = person ? 'Chỉnh sửa hồ sơ' : 'Thêm người';
+  fields.forEach((field, index) => { $(`person-${field}`).value = person?.[keys[index]] || ''; });
+  $('person-tags').value = (person?.tags || []).join(', '); $('person-archive').hidden = !person;
+  $('person-custom-editor').innerHTML = peopleState.fields.map(field => peopleFieldInput(field, person?.custom_values?.[field.field_key])).join('');
+}
+
+function openPersonDialog(personId = null) {
+  fillPersonDialog(personId ? peopleState.people.find(person => person.id === Number(personId)) : null);
+  $('person-dialog').showModal();
+}
+
+function personPayloadFromForm() {
+  const payload = {};
+  const mapping = { 'full-name': 'full_name', 'preferred-name': 'preferred_name', 'first-name': 'first_name', 'last-name': 'last_name', email: 'email', phone: 'phone', birthday: 'birthday', pronouns: 'pronouns', relationship: 'relationship', organization: 'organization', 'job-title': 'job_title', address: 'address', 'avatar-url': 'avatar_url', 'website-url': 'website_url', notes: 'notes' };
+  Object.entries(mapping).forEach(([id, key]) => { payload[key] = $(`person-${id}`).value.trim() || null; });
+  payload.tags = $('person-tags').value.split(',').map(tag => tag.trim()).filter(Boolean);
+  payload.custom_values = {};
+  document.querySelectorAll('[data-person-custom-key]').forEach(input => {
+    let value = input.type === 'checkbox' ? input.checked : input.value;
+    if (['number', 'currency'].includes(input.dataset.personCustomType) && value !== '') value = Number(value);
+    if (input.dataset.personCustomType === 'multi_select') value = value.split(',').map(item => item.trim()).filter(Boolean);
+    payload.custom_values[input.dataset.personCustomKey] = value === '' ? null : value;
+  });
+  return payload;
+}
+
+async function savePerson(event) {
+  event.preventDefault(); const id = Number($('person-id').value || 0);
+  try {
+    const result = await adminRequest(id ? `/api/v1/admin/people/${id}` : '/api/v1/admin/people', { method: id ? 'PATCH' : 'POST', body: JSON.stringify(personPayloadFromForm()) });
+    $('person-dialog').close(); await loadPeople(result.person.id); taskState.loaded = false;
+    setStatus($('people-status'), id ? 'Đã cập nhật hồ sơ.' : 'Đã thêm người mới.', 'success');
+  } catch (error) { setStatus($('people-status'), error.message, 'error'); }
+}
+
+async function archiveCurrentPerson() {
+  const id = Number($('person-id').value);
+  if (!id || !window.confirm('Archive hồ sơ này? Task cũ vẫn giữ lịch sử tên người phụ trách.')) return;
+  try {
+    await adminRequest(`/api/v1/admin/people/${id}`, { method: 'DELETE' }); $('person-dialog').close(); peopleState.selectedId = null; await loadPeople(); taskState.loaded = false;
+    setStatus($('people-status'), 'Đã archive hồ sơ.', 'success');
+  } catch (error) { setStatus($('people-status'), error.message, 'error'); }
+}
+
+async function createPeopleField(event) {
+  event.preventDefault(); const type = $('people-field-type').value;
+  const options = $('people-field-options').value.split(',').map(value => value.trim()).filter(Boolean);
+  try {
+    await adminRequest('/api/v1/admin/people-fields', { method: 'POST', body: JSON.stringify({ name: $('people-field-name').value.trim(), field_type: type, config: options.length ? { options } : {} }) });
+    $('people-field-dialog').close(); $('people-field-form').reset(); await loadPeople(peopleState.selectedId);
+    setStatus($('people-status'), 'Đã thêm trường tùy chỉnh.', 'success');
+  } catch (error) { setStatus($('people-status'), error.message, 'error'); }
+}
+
+async function openPersonFromTask(personId) {
+  window.location.hash = '#people';
+  if (!peopleState.loaded) await loadPeople(personId); else await selectPerson(personId);
+}
+
 const taskStatusLabels = { inbox: 'Inbox', planned: 'Đã lên kế hoạch', in_progress: 'Đang làm', blocked: 'Bị chặn', waiting: 'Đang chờ', done: 'Hoàn thành', cancelled: 'Đã huỷ' };
 const taskPriorityLabels = { urgent: 'Khẩn cấp', high: 'Cao', medium: 'Trung bình', low: 'Thấp', none: 'Không' };
 const taskActiveStatuses = ['inbox', 'planned', 'in_progress', 'blocked', 'waiting'];
@@ -2717,7 +2862,7 @@ function filteredTasks() {
     if (taskState.filter === 'overdue') matchesFilter = taskIsOverdue(task);
     if (taskState.filter === 'done') matchesFilter = task.status === 'done';
     const haystack = [task.title, task.description, task.project, task.owner, ...(task.tags || [])].filter(Boolean).join(' ').toLowerCase();
-    return matchesFilter && (!query || haystack.includes(query)) && (!owner || task.owner === owner);
+    return matchesFilter && (!query || haystack.includes(query)) && (!owner || String(task.owner_person_id || '') === owner);
   });
 }
 
@@ -2735,9 +2880,8 @@ function renderTaskMetrics() {
 
 function renderTaskOwnerFilter() {
   const selected = $('task-owner-filter').value;
-  const owners = [...new Set(taskState.tasks.map(task => task.owner).filter(Boolean))].sort();
-  $('task-owner-filter').innerHTML = '<option value="">Mọi người</option>' + owners.map(owner => `<option value="${escapeHtml(owner)}">${escapeHtml(owner)}</option>`).join('');
-  if (owners.includes(selected)) $('task-owner-filter').value = selected;
+  $('task-owner-filter').innerHTML = '<option value="">Mọi người</option>' + peopleState.people.map(person => `<option value="${person.id}">${escapeHtml(person.display_name)}</option>`).join('');
+  if (peopleState.people.some(person => String(person.id) === selected)) $('task-owner-filter').value = selected;
 }
 
 function taskStatusSelect(task) {
@@ -2767,7 +2911,7 @@ function renderTaskTable(tasks) {
       <td>${taskStatusSelect(task)}</td><td>${taskPrioritySelect(task)}</td>
       <td><input class="task-inline-input" data-task-inline="planned_date" data-task-id="${task.id}" type="date" value="${escapeHtml(task.planned_date || '')}"></td>
       <td class="${taskIsOverdue(task) ? 'task-overdue' : ''}">${task.due_at ? escapeHtml(task.due_at.replace('T', ' ').slice(0, 16)) : '—'}</td>
-      <td><input class="task-inline-input" data-task-inline="owner" data-task-id="${task.id}" value="${escapeHtml(task.owner || '')}" placeholder="Chưa giao"></td>
+      <td>${task.owner_person ? `<button class="task-title-button" type="button" data-person-open="${task.owner_person.id}">${escapeHtml(task.owner_person.display_name)}</button>` : escapeHtml(task.owner || '—')}</td>
       <td><div class="task-progress" title="${task.progress_percent}%"><span style="width:${task.progress_percent}%"></span></div></td>
       <td>${escapeHtml(task.project || '—')}</td>
       ${taskState.fields.map(field => `<td>${taskCustomDisplay(task, field)}</td>`).join('')}
@@ -2809,8 +2953,9 @@ function showTaskView(view) {
 async function loadTasks() {
   setStatus($('tasks-status'), 'Đang tải công việc…');
   try {
-    const [taskPayload, fieldPayload] = await Promise.all([adminRequest('/api/v1/admin/tasks'), adminRequest('/api/v1/admin/task-fields')]);
+    const [taskPayload, fieldPayload, peoplePayload] = await Promise.all([adminRequest('/api/v1/admin/tasks'), adminRequest('/api/v1/admin/task-fields'), adminRequest('/api/v1/admin/people')]);
     taskState.tasks = taskPayload.tasks || []; taskState.fields = fieldPayload.fields || []; taskState.loaded = true;
+    peopleState.people = peoplePayload.people || []; peopleState.loaded = true;
     renderTasks();
     setStatus($('tasks-status'), `Đã tải ${taskState.tasks.length} công việc và ${taskState.fields.length} custom column.`, 'success');
   } catch (error) { setStatus($('tasks-status'), error.message, 'error'); }
@@ -2839,7 +2984,9 @@ function fillTaskDialog(task = null) {
   $('task-id').value = task?.id || ''; $('task-dialog-title').textContent = task ? 'Chi tiết công việc' : 'Công việc mới';
   $('task-title').value = task?.title || ''; $('task-status').value = task?.status || 'inbox'; $('task-priority').value = task?.priority || 'medium';
   $('task-progress').value = task?.progress_percent || 0; $('task-planned-date').value = task?.planned_date || localDateIso(); $('task-due-at').value = task?.due_at?.slice(0, 16) || '';
-  $('task-owner').value = task?.owner || ''; $('task-project').value = task?.project || ''; $('task-estimated').value = task?.estimated_minutes ?? ''; $('task-actual').value = task?.actual_minutes ?? '';
+  $('task-owner-person').innerHTML = '<option value="">Chưa giao</option>' + peopleState.people.map(person => `<option value="${person.id}">${escapeHtml(person.display_name)}</option>`).join('');
+  $('task-owner-person').value = task?.owner_person_id ? String(task.owner_person_id) : '';
+  $('task-project').value = task?.project || ''; $('task-estimated').value = task?.estimated_minutes ?? ''; $('task-actual').value = task?.actual_minutes ?? '';
   $('task-blocked-reason').value = task?.blocked_reason || ''; $('task-tags').value = (task?.tags || []).join(', '); $('task-description').value = task?.description || '';
   $('task-archive').hidden = !task; $('task-checklist-section').hidden = !task;
   $('task-custom-editor').innerHTML = taskState.fields.map(field => taskFieldInput(field, task?.custom_values?.[field.field_key])).join('');
@@ -2861,7 +3008,7 @@ function taskPayloadFromForm() {
   return {
     title: $('task-title').value.trim(), description: $('task-description').value.trim() || null, status: $('task-status').value, priority: $('task-priority').value,
     progress_percent: Number($('task-progress').value || 0), planned_date: $('task-planned-date').value || null, due_at: $('task-due-at').value || null,
-    owner: $('task-owner').value.trim() || null, project: $('task-project').value.trim() || null,
+    owner_person_id: $('task-owner-person').value ? Number($('task-owner-person').value) : null, project: $('task-project').value.trim() || null,
     estimated_minutes: $('task-estimated').value ? Number($('task-estimated').value) : null, actual_minutes: $('task-actual').value ? Number($('task-actual').value) : null,
     blocked_reason: $('task-blocked-reason').value.trim() || null, tags: $('task-tags').value.split(',').map(tag => tag.trim()).filter(Boolean), custom_values: customValues,
   };
@@ -2955,6 +3102,31 @@ logoutButton.addEventListener('click', async () => {
 
 window.addEventListener('hashchange', () => showSection(currentHashSection()));
 refreshStatusButton.addEventListener('click', loadDashboard);
+$('people-load').addEventListener('click', () => loadPeople(peopleState.selectedId));
+$('person-new').addEventListener('click', () => openPersonDialog());
+$('people-add-field').addEventListener('click', () => $('people-field-dialog').showModal());
+$('person-dialog-close').addEventListener('click', () => $('person-dialog').close());
+$('people-field-close').addEventListener('click', () => $('people-field-dialog').close());
+$('person-form').addEventListener('submit', savePerson);
+$('people-field-form').addEventListener('submit', createPeopleField);
+$('person-archive').addEventListener('click', archiveCurrentPerson);
+$('people-search').addEventListener('input', renderPeopleList);
+$('people-field-type').addEventListener('change', () => {
+  $('people-field-options-wrap').hidden = !['select', 'multi_select'].includes($('people-field-type').value);
+});
+$('people').addEventListener('click', async event => {
+  const selectTarget = event.target.closest('[data-person-select]');
+  const editTarget = event.target.closest('[data-person-edit]');
+  const taskTarget = event.target.closest('[data-related-task-open]');
+  if (selectTarget) await selectPerson(Number(selectTarget.dataset.personSelect));
+  if (editTarget) openPersonDialog(Number(editTarget.dataset.personEdit));
+  if (taskTarget) {
+    const taskId = Number(taskTarget.dataset.relatedTaskOpen);
+    window.location.hash = '#tasks';
+    if (!taskState.loaded) await loadTasks();
+    openTaskDialog(taskId);
+  }
+});
 $('tasks-load').addEventListener('click', loadTasks);
 $('task-new').addEventListener('click', () => openTaskDialog());
 $('task-add-column').addEventListener('click', () => $('task-field-dialog').showModal());
@@ -2978,8 +3150,10 @@ document.querySelectorAll('[data-task-filter]').forEach(button => button.addEven
 document.querySelectorAll('[data-task-view]').forEach(button => button.addEventListener('click', () => showTaskView(button.dataset.taskView)));
 $('tasks').addEventListener('click', event => {
   const openTarget = event.target.closest('[data-task-open]');
+  const personTarget = event.target.closest('[data-person-open]');
   const deleteItem = event.target.closest('[data-checklist-delete]');
   if (openTarget) openTaskDialog(openTarget.dataset.taskOpen);
+  if (personTarget) openPersonFromTask(Number(personTarget.dataset.personOpen));
   if (deleteItem) changeChecklistItem(Number(deleteItem.dataset.checklistDelete), {}, true);
 });
 $('tasks').addEventListener('change', event => {
