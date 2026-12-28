@@ -1,0 +1,34 @@
+name: iOS SwiftUI CI
+
+on:
+  push:
+    paths:
+      - "apps/ios-admin/**"
+      - ".github/workflows/ios-ci.yml"
+  pull_request:
+    paths:
+      - "apps/ios-admin/**"
+      - ".github/workflows/ios-ci.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-for-testing:
+    runs-on: macos-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Show Xcode version
+        run: xcodebuild -version
+      - name: Build app and unit tests
+        run: |
+          set -o pipefail
+          xcodebuild \
+            -project apps/ios-admin/PRJ008Admin.xcodeproj \
+            -scheme PRJ008Admin \
+            -configuration Debug \
+            -destination 'generic/platform=iOS Simulator' \
+            CODE_SIGNING_ALLOWED=NO \
+            build-for-testing
