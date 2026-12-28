@@ -107,8 +107,8 @@ struct ShiftHistoryView: View {
                     get: { pendingDelete != nil },
                     set: { if !$0 { pendingDelete = nil } }
                 ),
-                presenting: pendingDelete,
-                titleVisibility: .visible
+                titleVisibility: .visible,
+                presenting: pendingDelete
             ) { shift in
                 Button("Xóa ca", role: .destructive) {
                     pendingDelete = nil
