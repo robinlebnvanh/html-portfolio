@@ -1048,6 +1048,10 @@ h3 {
   outline-offset: 2px;
 }
 
+.shift-view-panel[hidden] {
+  display: none !important;
+}
+
 .weekly-payroll-panel {
   display: grid;
   gap: 14px;

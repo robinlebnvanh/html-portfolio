@@ -2141,7 +2141,10 @@ function showShiftView(view, shouldSync = true) {
     tab.tabIndex = active ? 0 : -1;
   });
   shiftViewPanels.forEach(panel => {
-    panel.hidden = panel.dataset.shiftViewPanel !== shiftActiveView;
+    const active = panel.dataset.shiftViewPanel === shiftActiveView;
+    panel.hidden = !active;
+    panel.inert = !active;
+    panel.setAttribute('aria-hidden', String(!active));
   });
   if (shouldSync) syncShiftViewState();
 }

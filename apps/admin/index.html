@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="assets/css/admin.css">
+  <link rel="stylesheet" href="assets/css/admin.css?v=20261228-tabs">
   <script src="assets/js/config.js"></script>
 </head>
 <body>
@@ -601,7 +601,7 @@
             <button id="shift-view-history-tab" class="shift-view-tab" type="button" role="tab" aria-selected="false" aria-controls="shift-history-panel" data-shift-view="history" tabindex="-1">Lịch sử ca</button>
           </div>
 
-          <section id="shift-payroll-panel" class="weekly-payroll-panel" role="tabpanel" aria-labelledby="shift-view-payroll-tab" data-shift-view-panel="payroll">
+          <section id="shift-payroll-panel" class="shift-view-panel weekly-payroll-panel" role="tabpanel" aria-labelledby="shift-view-payroll-tab" aria-hidden="false" data-shift-view-panel="payroll">
             <div class="block-heading">
               <div>
                 <p class="eyebrow">Kỳ lương Thứ Hai–Chủ Nhật</p>
@@ -624,7 +624,7 @@
             <button id="weekly-payroll-show-more" class="module-action payroll-show-more" type="button" hidden>Xem thêm</button>
           </section>
 
-          <div id="shift-history-panel" role="tabpanel" aria-labelledby="shift-view-history-tab" data-shift-view-panel="history" hidden>
+          <div id="shift-history-panel" class="shift-view-panel" role="tabpanel" aria-labelledby="shift-view-history-tab" aria-hidden="true" data-shift-view-panel="history" hidden>
           <div class="shift-workspace">
             <form id="shift-form" class="editor-panel shift-form">
               <div>
@@ -757,6 +757,6 @@
     </section>
   </main>
 
-  <script src="assets/js/admin.js"></script>
+  <script src="assets/js/admin.js?v=20261228-tabs"></script>
 </body>
 </html>
