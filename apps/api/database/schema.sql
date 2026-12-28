@@ -269,3 +269,79 @@ CREATE TABLE IF NOT EXISTS weekly_payments (
     created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
     updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
+
+CREATE TABLE IF NOT EXISTS tasks (
+    id INTEGER PRIMARY KEY,
+    title TEXT NOT NULL,
+    description TEXT,
+    status TEXT NOT NULL DEFAULT 'inbox' CHECK (status IN ('inbox', 'planned', 'in_progress', 'blocked', 'waiting', 'done', 'cancelled')),
+    priority TEXT NOT NULL DEFAULT 'medium' CHECK (priority IN ('urgent', 'high', 'medium', 'low', 'none')),
+    project TEXT,
+    owner TEXT,
+    planned_date TEXT,
+    planned_start_at TEXT,
+    due_at TEXT,
+    completed_at TEXT,
+    estimated_minutes INTEGER CHECK (estimated_minutes IS NULL OR estimated_minutes >= 0),
+    actual_minutes INTEGER CHECK (actual_minutes IS NULL OR actual_minutes >= 0),
+    progress_percent INTEGER NOT NULL DEFAULT 0 CHECK (progress_percent BETWEEN 0 AND 100),
+    recurrence_rule TEXT,
+    parent_task_id INTEGER,
+    blocked_reason TEXT,
+    tags_json TEXT NOT NULL DEFAULT '[]',
+    sort_order INTEGER NOT NULL DEFAULT 0,
+    archived_at TEXT,
+    created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (parent_task_id) REFERENCES tasks(id) ON DELETE SET NULL
+);
+
+CREATE INDEX IF NOT EXISTS ix_tasks_planned_date ON tasks(planned_date);
+CREATE INDEX IF NOT EXISTS ix_tasks_due_at ON tasks(due_at);
+CREATE INDEX IF NOT EXISTS ix_tasks_status ON tasks(status);
+
+CREATE TABLE IF NOT EXISTS task_checklist_items (
+    id INTEGER PRIMARY KEY,
+    task_id INTEGER NOT NULL,
+    title TEXT NOT NULL,
+    is_done INTEGER NOT NULL DEFAULT 0,
+    position INTEGER NOT NULL DEFAULT 0,
+    completed_at TEXT,
+    created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (task_id) REFERENCES tasks(id) ON DELETE CASCADE
+);
+
+CREATE TABLE IF NOT EXISTS task_custom_fields (
+    id INTEGER PRIMARY KEY,
+    name TEXT NOT NULL,
+    field_key TEXT NOT NULL UNIQUE,
+    field_type TEXT NOT NULL CHECK (field_type IN ('text', 'number', 'date', 'datetime', 'checkbox', 'select', 'multi_select', 'person', 'currency', 'url')),
+    config_json TEXT NOT NULL DEFAULT '{}',
+    is_required INTEGER NOT NULL DEFAULT 0,
+    position INTEGER NOT NULL DEFAULT 0,
+    archived_at TEXT,
+    created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE IF NOT EXISTS task_custom_field_values (
+    task_id INTEGER NOT NULL,
+    field_id INTEGER NOT NULL,
+    value_json TEXT NOT NULL DEFAULT 'null',
+    updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (task_id, field_id),
+    FOREIGN KEY (task_id) REFERENCES tasks(id) ON DELETE CASCADE,
+    FOREIGN KEY (field_id) REFERENCES task_custom_fields(id) ON DELETE CASCADE
+);
+
+CREATE TABLE IF NOT EXISTS task_activities (
+    id INTEGER PRIMARY KEY,
+    task_id INTEGER NOT NULL,
+    action TEXT NOT NULL,
+    field_name TEXT,
+    before_json TEXT,
+    after_json TEXT,
+    created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (task_id) REFERENCES tasks(id) ON DELETE CASCADE
+);

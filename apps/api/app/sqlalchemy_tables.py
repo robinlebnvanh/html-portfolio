@@ -378,3 +378,87 @@ weekly_payments = sa.Table(
     sa.CheckConstraint("received_amount >= 0", name="ck_weekly_payments_amount_nonnegative"),
     sa.UniqueConstraint("week_start", name="uq_weekly_payments_week_start"),
 )
+
+tasks = sa.Table(
+    "tasks",
+    metadata,
+    sa.Column("id", sa.Integer, primary_key=True),
+    sa.Column("title", sa.String(length=240), nullable=False),
+    sa.Column("description", sa.Text),
+    sa.Column("status", sa.String(length=30), nullable=False, server_default="inbox"),
+    sa.Column("priority", sa.String(length=20), nullable=False, server_default="medium"),
+    sa.Column("project", sa.String(length=120)),
+    sa.Column("owner", sa.String(length=160)),
+    sa.Column("planned_date", sa.String(length=10)),
+    sa.Column("planned_start_at", sa.String(length=35)),
+    sa.Column("due_at", sa.String(length=35)),
+    sa.Column("completed_at", sa.String(length=35)),
+    sa.Column("estimated_minutes", sa.Integer),
+    sa.Column("actual_minutes", sa.Integer),
+    sa.Column("progress_percent", sa.Integer, nullable=False, server_default="0"),
+    sa.Column("recurrence_rule", sa.String(length=240)),
+    sa.Column("parent_task_id", sa.Integer, sa.ForeignKey("tasks.id", ondelete="SET NULL")),
+    sa.Column("blocked_reason", sa.Text),
+    sa.Column("tags_json", sa.Text, nullable=False, server_default="[]"),
+    sa.Column("sort_order", sa.Integer, nullable=False, server_default="0"),
+    sa.Column("archived_at", sa.String(length=35)),
+    sa.Column("created_at", sa.DateTime(timezone=True), nullable=False, server_default=sa.text("CURRENT_TIMESTAMP")),
+    sa.Column("updated_at", sa.DateTime(timezone=True), nullable=False, server_default=sa.text("CURRENT_TIMESTAMP")),
+    sa.CheckConstraint("status IN ('inbox', 'planned', 'in_progress', 'blocked', 'waiting', 'done', 'cancelled')", name="ck_tasks_status"),
+    sa.CheckConstraint("priority IN ('urgent', 'high', 'medium', 'low', 'none')", name="ck_tasks_priority"),
+    sa.CheckConstraint("progress_percent >= 0 AND progress_percent <= 100", name="ck_tasks_progress"),
+    sa.CheckConstraint("estimated_minutes IS NULL OR estimated_minutes >= 0", name="ck_tasks_estimated_minutes"),
+    sa.CheckConstraint("actual_minutes IS NULL OR actual_minutes >= 0", name="ck_tasks_actual_minutes"),
+)
+
+task_checklist_items = sa.Table(
+    "task_checklist_items",
+    metadata,
+    sa.Column("id", sa.Integer, primary_key=True),
+    sa.Column("task_id", sa.Integer, sa.ForeignKey("tasks.id", ondelete="CASCADE"), nullable=False),
+    sa.Column("title", sa.String(length=240), nullable=False),
+    sa.Column("is_done", sa.Boolean, nullable=False, server_default=sa.false()),
+    sa.Column("position", sa.Integer, nullable=False, server_default="0"),
+    sa.Column("completed_at", sa.String(length=35)),
+    sa.Column("created_at", sa.DateTime(timezone=True), nullable=False, server_default=sa.text("CURRENT_TIMESTAMP")),
+    sa.Column("updated_at", sa.DateTime(timezone=True), nullable=False, server_default=sa.text("CURRENT_TIMESTAMP")),
+)
+
+task_custom_fields = sa.Table(
+    "task_custom_fields",
+    metadata,
+    sa.Column("id", sa.Integer, primary_key=True),
+    sa.Column("name", sa.String(length=120), nullable=False),
+    sa.Column("field_key", sa.String(length=80), nullable=False),
+    sa.Column("field_type", sa.String(length=30), nullable=False),
+    sa.Column("config_json", sa.Text, nullable=False, server_default="{}"),
+    sa.Column("is_required", sa.Boolean, nullable=False, server_default=sa.false()),
+    sa.Column("position", sa.Integer, nullable=False, server_default="0"),
+    sa.Column("archived_at", sa.String(length=35)),
+    sa.Column("created_at", sa.DateTime(timezone=True), nullable=False, server_default=sa.text("CURRENT_TIMESTAMP")),
+    sa.Column("updated_at", sa.DateTime(timezone=True), nullable=False, server_default=sa.text("CURRENT_TIMESTAMP")),
+    sa.CheckConstraint("field_type IN ('text', 'number', 'date', 'datetime', 'checkbox', 'select', 'multi_select', 'person', 'currency', 'url')", name="ck_task_custom_fields_type"),
+    sa.UniqueConstraint("field_key", name="uq_task_custom_fields_key"),
+)
+
+task_custom_field_values = sa.Table(
+    "task_custom_field_values",
+    metadata,
+    sa.Column("task_id", sa.Integer, sa.ForeignKey("tasks.id", ondelete="CASCADE"), nullable=False),
+    sa.Column("field_id", sa.Integer, sa.ForeignKey("task_custom_fields.id", ondelete="CASCADE"), nullable=False),
+    sa.Column("value_json", sa.Text, nullable=False, server_default="null"),
+    sa.Column("updated_at", sa.DateTime(timezone=True), nullable=False, server_default=sa.text("CURRENT_TIMESTAMP")),
+    sa.PrimaryKeyConstraint("task_id", "field_id"),
+)
+
+task_activities = sa.Table(
+    "task_activities",
+    metadata,
+    sa.Column("id", sa.Integer, primary_key=True),
+    sa.Column("task_id", sa.Integer, sa.ForeignKey("tasks.id", ondelete="CASCADE"), nullable=False),
+    sa.Column("action", sa.String(length=40), nullable=False),
+    sa.Column("field_name", sa.String(length=80)),
+    sa.Column("before_json", sa.Text),
+    sa.Column("after_json", sa.Text),
+    sa.Column("created_at", sa.DateTime(timezone=True), nullable=False, server_default=sa.text("CURRENT_TIMESTAMP")),
+)

@@ -1,12 +1,12 @@
-const CACHE_NAME = 'robin-admin-shell-v1';
+const CACHE_NAME = 'robin-admin-shell-v2-tasks';
 const APP_SHELL = [
   './',
   './index.html',
   './offline.html',
   './manifest.webmanifest',
-  './assets/css/admin.css?v=20261228-pwa',
+  './assets/css/admin.css?v=20261228-tasks',
   './assets/js/config.js',
-  './assets/js/admin.js?v=20261228-pwa',
+  './assets/js/admin.js?v=20261228-tasks',
   './assets/icons/admin-180.png',
   './assets/icons/admin-192.png',
   './assets/icons/admin-512.png',

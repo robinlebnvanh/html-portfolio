@@ -59,6 +59,19 @@ from app.shift_repository import (
     upsert_weekly_payment,
     update_shift,
 )
+from app.task_repository import (
+    archive_custom_field,
+    archive_task,
+    create_checklist_item,
+    create_custom_field,
+    create_task,
+    delete_checklist_item,
+    list_custom_fields,
+    list_tasks,
+    update_checklist_item,
+    update_custom_field,
+    update_task,
+)
 from app.sqlalchemy_database import get_session
 from app.stocks_repository import (
     create_analysis_lesson,
@@ -389,6 +402,80 @@ class WeeklyPaymentUpsert(BaseModel):
     paid_at: str = Field(min_length=10, max_length=10)
     payment_method: str | None = Field(default=None, max_length=40)
     note: str | None = Field(default=None, max_length=2000)
+
+
+class TaskCreate(BaseModel):
+    """One daily task with stable core fields and optional dynamic values."""
+
+    title: str = Field(min_length=1, max_length=240)
+    description: str | None = Field(default=None, max_length=10000)
+    status: Literal["inbox", "planned", "in_progress", "blocked", "waiting", "done", "cancelled"] = "inbox"
+    priority: Literal["urgent", "high", "medium", "low", "none"] = "medium"
+    project: str | None = Field(default=None, max_length=120)
+    owner: str | None = Field(default=None, max_length=160)
+    planned_date: str | None = Field(default=None, max_length=10)
+    planned_start_at: str | None = Field(default=None, max_length=35)
+    due_at: str | None = Field(default=None, max_length=35)
+    completed_at: str | None = Field(default=None, max_length=35)
+    estimated_minutes: int | None = Field(default=None, ge=0, le=1000000)
+    actual_minutes: int | None = Field(default=None, ge=0, le=1000000)
+    progress_percent: int = Field(default=0, ge=0, le=100)
+    recurrence_rule: str | None = Field(default=None, max_length=240)
+    parent_task_id: int | None = None
+    blocked_reason: str | None = Field(default=None, max_length=2000)
+    tags: list[str] = Field(default_factory=list, max_length=30)
+    sort_order: int = 0
+    custom_values: dict[str, Any] = Field(default_factory=dict)
+
+
+class TaskUpdate(BaseModel):
+    title: str | None = Field(default=None, min_length=1, max_length=240)
+    description: str | None = Field(default=None, max_length=10000)
+    status: Literal["inbox", "planned", "in_progress", "blocked", "waiting", "done", "cancelled"] | None = None
+    priority: Literal["urgent", "high", "medium", "low", "none"] | None = None
+    project: str | None = Field(default=None, max_length=120)
+    owner: str | None = Field(default=None, max_length=160)
+    planned_date: str | None = Field(default=None, max_length=10)
+    planned_start_at: str | None = Field(default=None, max_length=35)
+    due_at: str | None = Field(default=None, max_length=35)
+    completed_at: str | None = Field(default=None, max_length=35)
+    estimated_minutes: int | None = Field(default=None, ge=0, le=1000000)
+    actual_minutes: int | None = Field(default=None, ge=0, le=1000000)
+    progress_percent: int | None = Field(default=None, ge=0, le=100)
+    recurrence_rule: str | None = Field(default=None, max_length=240)
+    parent_task_id: int | None = None
+    blocked_reason: str | None = Field(default=None, max_length=2000)
+    tags: list[str] | None = Field(default=None, max_length=30)
+    sort_order: int | None = None
+    custom_values: dict[str, Any] | None = None
+
+
+class TaskCustomFieldCreate(BaseModel):
+    name: str = Field(min_length=1, max_length=120)
+    field_key: str | None = Field(default=None, max_length=80)
+    field_type: Literal["text", "number", "date", "datetime", "checkbox", "select", "multi_select", "person", "currency", "url"] = "text"
+    config: dict[str, Any] = Field(default_factory=dict)
+    is_required: bool = False
+    position: int = 0
+
+
+class TaskCustomFieldUpdate(BaseModel):
+    name: str | None = Field(default=None, min_length=1, max_length=120)
+    field_type: Literal["text", "number", "date", "datetime", "checkbox", "select", "multi_select", "person", "currency", "url"] | None = None
+    config: dict[str, Any] | None = None
+    is_required: bool | None = None
+    position: int | None = None
+
+
+class TaskChecklistCreate(BaseModel):
+    title: str = Field(min_length=1, max_length=240)
+    position: int = 0
+
+
+class TaskChecklistUpdate(BaseModel):
+    title: str | None = Field(default=None, min_length=1, max_length=240)
+    is_done: bool | None = None
+    position: int | None = None
 
 
 PostLimit = Annotated[int, Query(ge=1, le=20)]
@@ -780,6 +867,119 @@ def delete_admin_weekly_payment(week_start: str) -> Response:
         raise HTTPException(status_code=422, detail=str(error)) from error
     if not deleted:
         raise HTTPException(status_code=404, detail="weekly payment not found")
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+@app.get("/api/v1/admin/tasks", tags=["tasks-admin"], dependencies=[Depends(require_admin_token)])
+def admin_tasks(
+    status_filter: str = "all",
+    planned_from: str | None = None,
+    planned_to: str | None = None,
+    owner: str | None = None,
+    q: str | None = None,
+) -> dict[str, Any]:
+    """Return active tasks with checklist and custom-field values."""
+    try:
+        with get_session() as session:
+            return list_tasks(session, status_filter, planned_from, planned_to, owner, q)
+    except ValueError as error:
+        raise HTTPException(status_code=422, detail=str(error)) from error
+
+
+@app.post("/api/v1/admin/tasks", status_code=status.HTTP_201_CREATED, tags=["tasks-admin"], dependencies=[Depends(require_admin_token)])
+def create_admin_task(payload: TaskCreate) -> dict[str, Any]:
+    try:
+        with get_session() as session:
+            return {"task": create_task(session, payload.model_dump())}
+    except ValueError as error:
+        raise HTTPException(status_code=422, detail=str(error)) from error
+
+
+@app.patch("/api/v1/admin/tasks/{task_id}", tags=["tasks-admin"], dependencies=[Depends(require_admin_token)])
+def update_admin_task(task_id: int, payload: TaskUpdate) -> dict[str, Any]:
+    try:
+        with get_session() as session:
+            task = update_task(session, task_id, payload.model_dump(exclude_unset=True))
+    except ValueError as error:
+        raise HTTPException(status_code=422, detail=str(error)) from error
+    if task is None:
+        raise HTTPException(status_code=404, detail="task not found")
+    return {"task": task}
+
+
+@app.delete("/api/v1/admin/tasks/{task_id}", status_code=status.HTTP_204_NO_CONTENT, tags=["tasks-admin"], dependencies=[Depends(require_admin_token)])
+def archive_admin_task(task_id: int) -> Response:
+    with get_session() as session:
+        if not archive_task(session, task_id):
+            raise HTTPException(status_code=404, detail="task not found")
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+@app.get("/api/v1/admin/task-fields", tags=["tasks-admin"], dependencies=[Depends(require_admin_token)])
+def admin_task_fields() -> dict[str, Any]:
+    with get_session() as session:
+        fields = list_custom_fields(session)
+    return {"total": len(fields), "fields": fields}
+
+
+@app.post("/api/v1/admin/task-fields", status_code=status.HTTP_201_CREATED, tags=["tasks-admin"], dependencies=[Depends(require_admin_token)])
+def create_admin_task_field(payload: TaskCustomFieldCreate) -> dict[str, Any]:
+    try:
+        with get_session() as session:
+            return {"field": create_custom_field(session, payload.model_dump())}
+    except ValueError as error:
+        raise HTTPException(status_code=422, detail=str(error)) from error
+
+
+@app.patch("/api/v1/admin/task-fields/{field_id}", tags=["tasks-admin"], dependencies=[Depends(require_admin_token)])
+def update_admin_task_field(field_id: int, payload: TaskCustomFieldUpdate) -> dict[str, Any]:
+    try:
+        with get_session() as session:
+            field = update_custom_field(session, field_id, payload.model_dump(exclude_unset=True))
+    except ValueError as error:
+        raise HTTPException(status_code=422, detail=str(error)) from error
+    if field is None:
+        raise HTTPException(status_code=404, detail="task field not found")
+    return {"field": field}
+
+
+@app.delete("/api/v1/admin/task-fields/{field_id}", status_code=status.HTTP_204_NO_CONTENT, tags=["tasks-admin"], dependencies=[Depends(require_admin_token)])
+def archive_admin_task_field(field_id: int) -> Response:
+    with get_session() as session:
+        if not archive_custom_field(session, field_id):
+            raise HTTPException(status_code=404, detail="task field not found")
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+@app.post("/api/v1/admin/tasks/{task_id}/checklist", status_code=status.HTTP_201_CREATED, tags=["tasks-admin"], dependencies=[Depends(require_admin_token)])
+def create_admin_task_checklist_item(task_id: int, payload: TaskChecklistCreate) -> dict[str, Any]:
+    try:
+        with get_session() as session:
+            item = create_checklist_item(session, task_id, payload.model_dump())
+    except ValueError as error:
+        raise HTTPException(status_code=422, detail=str(error)) from error
+    if item is None:
+        raise HTTPException(status_code=404, detail="task not found")
+    return {"item": item}
+
+
+@app.patch("/api/v1/admin/tasks/{task_id}/checklist/{item_id}", tags=["tasks-admin"], dependencies=[Depends(require_admin_token)])
+def update_admin_task_checklist_item(task_id: int, item_id: int, payload: TaskChecklistUpdate) -> dict[str, Any]:
+    try:
+        with get_session() as session:
+            item = update_checklist_item(session, task_id, item_id, payload.model_dump(exclude_unset=True))
+    except ValueError as error:
+        raise HTTPException(status_code=422, detail=str(error)) from error
+    if item is None:
+        raise HTTPException(status_code=404, detail="checklist item not found")
+    return {"item": item}
+
+
+@app.delete("/api/v1/admin/tasks/{task_id}/checklist/{item_id}", status_code=status.HTTP_204_NO_CONTENT, tags=["tasks-admin"], dependencies=[Depends(require_admin_token)])
+def delete_admin_task_checklist_item(task_id: int, item_id: int) -> Response:
+    with get_session() as session:
+        if not delete_checklist_item(session, task_id, item_id):
+            raise HTTPException(status_code=404, detail="checklist item not found")
     return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 

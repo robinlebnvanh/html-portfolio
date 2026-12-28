@@ -88,7 +88,7 @@ fixture used by the seed step:
 For Render, its startup command runs `alembic upgrade head` before Uvicorn.
 A migration failure stops the release, preventing an API version from starting
 against an outdated database schema. Current required revision is
-`0012_weekly_payments`.
+`0013_daily_tasks`.
 
 ```bash
 docker build -f apps/api/Dockerfile -t prj008-api .
@@ -182,6 +182,25 @@ Weekly payments use a Monday `week_start` and store the actual received amount,
 payment date, method, and optional note. The frontend compares this receipt with
 the current sum of shifts in that week, so later shift changes surface as an
 underpayment or overpayment automatically.
+
+## Daily task workspace
+
+The authenticated Admin Console includes a database-backed daily task workspace:
+
+```text
+GET/POST      /api/v1/admin/tasks
+PATCH/DELETE  /api/v1/admin/tasks/{task_id}
+GET/POST      /api/v1/admin/task-fields
+PATCH/DELETE  /api/v1/admin/task-fields/{field_id}
+POST          /api/v1/admin/tasks/{task_id}/checklist
+PATCH/DELETE  /api/v1/admin/tasks/{task_id}/checklist/{item_id}
+```
+
+Stable task attributes remain relational columns. Operator-created columns use
+field definitions plus JSON values, so adding a column does not run a database
+schema migration. Deleting a task or custom field archives it instead of
+discarding its record. Moving a task to `done` records `completed_at`; reopening
+it clears that timestamp.
 
 Stock analysis clients should use a separate `STOCK_ANALYSIS_API_TOKEN` with
 `GET /api/v1/stocks/analysis-context`. The read token is accepted only by

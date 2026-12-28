@@ -65,6 +65,8 @@ let shiftActiveView = 'payroll';
 let payrollStatusFilter = 'needs_attention';
 let payrollExpanded = false;
 let expandedPayrollWeek = null;
+let taskState = { tasks: [], fields: [], loaded: false, filter: 'today', view: 'table' };
+let draggedTaskId = null;
 
 const leadStatuses = ['new', 'contacted', 'proposal_sent', 'booked', 'closed'];
 const jobStages = ['awaiting_files', 'editing', 'review', 'revision', 'delivered', 'paid'];
@@ -656,6 +658,9 @@ function showSection(name) {
   }
   if (target === 'shifts' && !shiftsLoaded && adminToken()) {
     loadCleaningShifts();
+  }
+  if (target === 'tasks' && !taskState.loaded && adminToken()) {
+    loadTasks();
   }
 }
 
@@ -2688,6 +2693,232 @@ function exportCleaningShifts() {
   setStatus($('shifts-status'), `Đã xuất ${shifts.length} ca ra CSV.`, 'success');
 }
 
+const taskStatusLabels = { inbox: 'Inbox', planned: 'Đã lên kế hoạch', in_progress: 'Đang làm', blocked: 'Bị chặn', waiting: 'Đang chờ', done: 'Hoàn thành', cancelled: 'Đã huỷ' };
+const taskPriorityLabels = { urgent: 'Khẩn cấp', high: 'Cao', medium: 'Trung bình', low: 'Thấp', none: 'Không' };
+const taskActiveStatuses = ['inbox', 'planned', 'in_progress', 'blocked', 'waiting'];
+
+function localDateIso(date = new Date()) {
+  const offset = date.getTimezoneOffset() * 60000;
+  return new Date(date.getTime() - offset).toISOString().slice(0, 10);
+}
+
+function taskIsOverdue(task) {
+  return Boolean(task.due_at && !['done', 'cancelled'].includes(task.status) && new Date(task.due_at) < new Date());
+}
+
+function filteredTasks() {
+  const today = localDateIso();
+  const query = $('task-search').value.trim().toLowerCase();
+  const owner = $('task-owner-filter').value;
+  return taskState.tasks.filter(task => {
+    let matchesFilter = true;
+    if (taskState.filter === 'today') matchesFilter = task.planned_date === today && !['done', 'cancelled'].includes(task.status);
+    if (taskState.filter === 'upcoming') matchesFilter = Boolean(task.planned_date && task.planned_date > today && !['done', 'cancelled'].includes(task.status));
+    if (taskState.filter === 'overdue') matchesFilter = taskIsOverdue(task);
+    if (taskState.filter === 'done') matchesFilter = task.status === 'done';
+    const haystack = [task.title, task.description, task.project, task.owner, ...(task.tags || [])].filter(Boolean).join(' ').toLowerCase();
+    return matchesFilter && (!query || haystack.includes(query)) && (!owner || task.owner === owner);
+  });
+}
+
+function renderTaskMetrics() {
+  const today = localDateIso();
+  const metrics = [
+    ['Hôm nay', taskState.tasks.filter(task => task.planned_date === today && !['done', 'cancelled'].includes(task.status)).length],
+    ['Đang làm', taskState.tasks.filter(task => task.status === 'in_progress').length],
+    ['Bị chặn', taskState.tasks.filter(task => task.status === 'blocked').length],
+    ['Quá hạn', taskState.tasks.filter(taskIsOverdue).length],
+    ['Hoàn thành', taskState.tasks.filter(task => task.status === 'done').length],
+  ];
+  $('task-metrics').innerHTML = metrics.map(([label, value]) => `<article class="task-metric"><span>${label}</span><strong>${value}</strong></article>`).join('');
+}
+
+function renderTaskOwnerFilter() {
+  const selected = $('task-owner-filter').value;
+  const owners = [...new Set(taskState.tasks.map(task => task.owner).filter(Boolean))].sort();
+  $('task-owner-filter').innerHTML = '<option value="">Mọi người</option>' + owners.map(owner => `<option value="${escapeHtml(owner)}">${escapeHtml(owner)}</option>`).join('');
+  if (owners.includes(selected)) $('task-owner-filter').value = selected;
+}
+
+function taskStatusSelect(task) {
+  return `<select class="task-inline-select" data-task-inline="status" data-task-id="${task.id}">${Object.entries(taskStatusLabels).map(([value, label]) => `<option value="${value}" ${task.status === value ? 'selected' : ''}>${label}</option>`).join('')}</select>`;
+}
+
+function taskPrioritySelect(task) {
+  return `<select class="task-inline-select" data-task-inline="priority" data-task-id="${task.id}">${Object.entries(taskPriorityLabels).map(([value, label]) => `<option value="${value}" ${task.priority === value ? 'selected' : ''}>${label}</option>`).join('')}</select>`;
+}
+
+function taskCustomDisplay(task, field) {
+  const value = task.custom_values?.[field.field_key];
+  if (value === null || value === undefined || value === '') return '—';
+  if (field.field_type === 'checkbox') return value ? '✓' : '—';
+  if (Array.isArray(value)) return value.map(item => `<span class="task-tag">${escapeHtml(item)}</span>`).join(' ');
+  if (field.field_type === 'currency') return `${escapeHtml(field.config?.currency || 'AUD')} ${Number(value).toLocaleString()}`;
+  if (field.field_type === 'url') return `<a href="${escapeHtml(value)}" target="_blank" rel="noreferrer">Mở</a>`;
+  return escapeHtml(value);
+}
+
+function renderTaskTable(tasks) {
+  const headers = ['Công việc', 'Trạng thái', 'Ưu tiên', 'Kế hoạch', 'Deadline', 'Phụ trách', 'Tiến độ', 'Dự án', ...taskState.fields.map(field => field.name), 'Hoàn thành lúc'];
+  $('task-table-head').innerHTML = headers.map(header => `<th>${escapeHtml(header)}</th>`).join('');
+  $('task-table-body').innerHTML = tasks.length ? tasks.map(task => `
+    <tr>
+      <td><button class="task-title-button" type="button" data-task-open="${task.id}">${escapeHtml(task.title)}</button>${task.tags?.length ? `<br>${task.tags.map(tag => `<span class="task-tag">${escapeHtml(tag)}</span>`).join(' ')}` : ''}</td>
+      <td>${taskStatusSelect(task)}</td><td>${taskPrioritySelect(task)}</td>
+      <td><input class="task-inline-input" data-task-inline="planned_date" data-task-id="${task.id}" type="date" value="${escapeHtml(task.planned_date || '')}"></td>
+      <td class="${taskIsOverdue(task) ? 'task-overdue' : ''}">${task.due_at ? escapeHtml(task.due_at.replace('T', ' ').slice(0, 16)) : '—'}</td>
+      <td><input class="task-inline-input" data-task-inline="owner" data-task-id="${task.id}" value="${escapeHtml(task.owner || '')}" placeholder="Chưa giao"></td>
+      <td><div class="task-progress" title="${task.progress_percent}%"><span style="width:${task.progress_percent}%"></span></div></td>
+      <td>${escapeHtml(task.project || '—')}</td>
+      ${taskState.fields.map(field => `<td>${taskCustomDisplay(task, field)}</td>`).join('')}
+      <td>${task.completed_at ? escapeHtml(task.completed_at.replace('T', ' ').slice(0, 16)) : '—'}</td>
+    </tr>`).join('') : `<tr><td colspan="${headers.length}" class="empty-cell">Không có công việc phù hợp.</td></tr>`;
+}
+
+function renderTaskKanban(tasks) {
+  $('task-kanban-view').innerHTML = taskActiveStatuses.map(status => {
+    const items = tasks.filter(task => task.status === status);
+    return `<section class="task-kanban-column" data-kanban-status="${status}"><h4><span>${taskStatusLabels[status]}</span><span>${items.length}</span></h4>${items.map(task => `<article class="task-kanban-card" draggable="true" data-task-open="${task.id}"><strong>${escapeHtml(task.title)}</strong><p>${escapeHtml(task.owner || 'Chưa giao')} · ${escapeHtml(task.planned_date || 'Chưa lên lịch')}</p></article>`).join('') || '<p class="empty-note">Chưa có công việc</p>'}</section>`;
+  }).join('');
+}
+
+function renderTaskCalendar(tasks) {
+  const now = new Date();
+  const month = now.getMonth();
+  const first = new Date(now.getFullYear(), month, 1);
+  const start = new Date(now.getFullYear(), month, 1 - ((first.getDay() + 6) % 7));
+  const days = Array.from({ length: 42 }, (_, index) => new Date(start.getFullYear(), start.getMonth(), start.getDate() + index));
+  const byDate = tasks.reduce((map, task) => { if (task.planned_date) (map[task.planned_date] ||= []).push(task); return map; }, {});
+  $('task-calendar-view').innerHTML = `<div class="task-calendar-head">${['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'].map(day => `<span>${day}</span>`).join('')}</div><div class="task-calendar-grid">${days.map(day => {
+    const date = localDateIso(day); const items = byDate[date] || [];
+    return `<div class="task-calendar-day ${day.getMonth() !== month ? 'is-other' : ''} ${date === localDateIso() ? 'is-today' : ''}"><span class="task-calendar-number">${day.getDate()}</span>${items.slice(0, 4).map(task => `<button class="task-calendar-item" type="button" data-task-open="${task.id}">${escapeHtml(task.title)}</button>`).join('')}${items.length > 4 ? `<span class="empty-note">+${items.length - 4} việc</span>` : ''}</div>`;
+  }).join('')}</div>`;
+}
+
+function renderTasks() {
+  const tasks = filteredTasks();
+  renderTaskMetrics(); renderTaskOwnerFilter(); renderTaskTable(tasks); renderTaskKanban(tasks); renderTaskCalendar(tasks);
+}
+
+function showTaskView(view) {
+  taskState.view = view;
+  document.querySelectorAll('[data-task-view-panel]').forEach(panel => { panel.hidden = panel.dataset.taskViewPanel !== view; });
+  document.querySelectorAll('[data-task-view]').forEach(button => button.classList.toggle('active', button.dataset.taskView === view));
+}
+
+async function loadTasks() {
+  setStatus($('tasks-status'), 'Đang tải công việc…');
+  try {
+    const [taskPayload, fieldPayload] = await Promise.all([adminRequest('/api/v1/admin/tasks'), adminRequest('/api/v1/admin/task-fields')]);
+    taskState.tasks = taskPayload.tasks || []; taskState.fields = fieldPayload.fields || []; taskState.loaded = true;
+    renderTasks();
+    setStatus($('tasks-status'), `Đã tải ${taskState.tasks.length} công việc và ${taskState.fields.length} custom column.`, 'success');
+  } catch (error) { setStatus($('tasks-status'), error.message, 'error'); }
+}
+
+function taskFieldInput(field, value) {
+  const id = `task-custom-${field.id}`;
+  if (field.field_type === 'checkbox') return `<label class="field"><span>${escapeHtml(field.name)}</span><input id="${id}" data-custom-key="${field.field_key}" data-custom-type="checkbox" type="checkbox" ${value ? 'checked' : ''}></label>`;
+  if (field.field_type === 'select') return `<label class="field"><span>${escapeHtml(field.name)}</span><select id="${id}" data-custom-key="${field.field_key}" data-custom-type="select"><option value="">—</option>${(field.config?.options || []).map(option => `<option value="${escapeHtml(option)}" ${value === option ? 'selected' : ''}>${escapeHtml(option)}</option>`).join('')}</select></label>`;
+  const types = { number: 'number', currency: 'number', date: 'date', datetime: 'datetime-local', url: 'url' };
+  return `<label class="field"><span>${escapeHtml(field.name)}</span><input id="${id}" data-custom-key="${field.field_key}" data-custom-type="${field.field_type}" type="${types[field.field_type] || 'text'}" value="${escapeHtml(value ?? '')}"></label>`;
+}
+
+function renderTaskChecklist(task) {
+  const items = task?.checklist || []; const done = items.filter(item => item.is_done).length;
+  $('task-checklist-progress').textContent = items.length ? `${done}/${items.length}` : 'Chưa có bước';
+  $('task-checklist-list').innerHTML = items.map(item => `<label class="task-checklist-item ${item.is_done ? 'is-done' : ''}"><input type="checkbox" data-checklist-toggle="${item.id}" ${item.is_done ? 'checked' : ''}><span>${escapeHtml(item.title)}</span><button class="module-action compact-action" type="button" data-checklist-delete="${item.id}">Xoá</button></label>`).join('');
+}
+
+function toggleBlockedReason() {
+  const blocked = $('task-status').value === 'blocked';
+  $('task-blocked-field').hidden = !blocked; $('task-blocked-reason').required = blocked;
+}
+
+function fillTaskDialog(task = null) {
+  $('task-id').value = task?.id || ''; $('task-dialog-title').textContent = task ? 'Chi tiết công việc' : 'Công việc mới';
+  $('task-title').value = task?.title || ''; $('task-status').value = task?.status || 'inbox'; $('task-priority').value = task?.priority || 'medium';
+  $('task-progress').value = task?.progress_percent || 0; $('task-planned-date').value = task?.planned_date || localDateIso(); $('task-due-at').value = task?.due_at?.slice(0, 16) || '';
+  $('task-owner').value = task?.owner || ''; $('task-project').value = task?.project || ''; $('task-estimated').value = task?.estimated_minutes ?? ''; $('task-actual').value = task?.actual_minutes ?? '';
+  $('task-blocked-reason').value = task?.blocked_reason || ''; $('task-tags').value = (task?.tags || []).join(', '); $('task-description').value = task?.description || '';
+  $('task-archive').hidden = !task; $('task-checklist-section').hidden = !task;
+  $('task-custom-editor').innerHTML = taskState.fields.map(field => taskFieldInput(field, task?.custom_values?.[field.field_key])).join('');
+  renderTaskChecklist(task); toggleBlockedReason();
+}
+
+function openTaskDialog(taskId = null) {
+  fillTaskDialog(taskId ? taskState.tasks.find(item => item.id === Number(taskId)) : null); $('task-dialog').showModal();
+}
+
+function taskPayloadFromForm() {
+  const customValues = {};
+  document.querySelectorAll('[data-custom-key]').forEach(input => {
+    let value = input.type === 'checkbox' ? input.checked : input.value;
+    if (['number', 'currency'].includes(input.dataset.customType) && value !== '') value = Number(value);
+    if (input.dataset.customType === 'multi_select') value = value.split(',').map(item => item.trim()).filter(Boolean);
+    customValues[input.dataset.customKey] = value === '' ? null : value;
+  });
+  return {
+    title: $('task-title').value.trim(), description: $('task-description').value.trim() || null, status: $('task-status').value, priority: $('task-priority').value,
+    progress_percent: Number($('task-progress').value || 0), planned_date: $('task-planned-date').value || null, due_at: $('task-due-at').value || null,
+    owner: $('task-owner').value.trim() || null, project: $('task-project').value.trim() || null,
+    estimated_minutes: $('task-estimated').value ? Number($('task-estimated').value) : null, actual_minutes: $('task-actual').value ? Number($('task-actual').value) : null,
+    blocked_reason: $('task-blocked-reason').value.trim() || null, tags: $('task-tags').value.split(',').map(tag => tag.trim()).filter(Boolean), custom_values: customValues,
+  };
+}
+
+async function saveTask(event) {
+  event.preventDefault(); const id = Number($('task-id').value || 0);
+  try {
+    const payload = await adminRequest(id ? `/api/v1/admin/tasks/${id}` : '/api/v1/admin/tasks', { method: id ? 'PATCH' : 'POST', body: JSON.stringify(taskPayloadFromForm()) });
+    const index = taskState.tasks.findIndex(task => task.id === payload.task.id);
+    if (index >= 0) taskState.tasks[index] = payload.task; else taskState.tasks.unshift(payload.task);
+    $('task-dialog').close(); renderTasks(); setStatus($('tasks-status'), id ? 'Đã cập nhật công việc.' : 'Đã tạo công việc mới.', 'success');
+  } catch (error) { setStatus($('tasks-status'), error.message, 'error'); }
+}
+
+async function updateTaskInline(id, field, value) {
+  try {
+    const payload = await adminRequest(`/api/v1/admin/tasks/${id}`, { method: 'PATCH', body: JSON.stringify({ [field]: value || null }) });
+    taskState.tasks[taskState.tasks.findIndex(task => task.id === id)] = payload.task; renderTasks();
+  } catch (error) { setStatus($('tasks-status'), error.message, 'error'); await loadTasks(); }
+}
+
+async function archiveCurrentTask() {
+  const id = Number($('task-id').value);
+  if (!id || !window.confirm('Archive công việc này? Dữ liệu sẽ được giữ trong database.')) return;
+  try {
+    await adminRequest(`/api/v1/admin/tasks/${id}`, { method: 'DELETE' }); taskState.tasks = taskState.tasks.filter(task => task.id !== id);
+    $('task-dialog').close(); renderTasks(); setStatus($('tasks-status'), 'Đã archive công việc.', 'success');
+  } catch (error) { setStatus($('tasks-status'), error.message, 'error'); }
+}
+
+async function addChecklistItem() {
+  const taskId = Number($('task-id').value); const title = $('task-checklist-title').value.trim(); if (!taskId || !title) return;
+  try {
+    await adminRequest(`/api/v1/admin/tasks/${taskId}/checklist`, { method: 'POST', body: JSON.stringify({ title }) }); $('task-checklist-title').value = '';
+    await loadTasks(); fillTaskDialog(taskState.tasks.find(task => task.id === taskId));
+  } catch (error) { setStatus($('tasks-status'), error.message, 'error'); }
+}
+
+async function changeChecklistItem(itemId, values, remove = false) {
+  const taskId = Number($('task-id').value);
+  try {
+    await adminRequest(`/api/v1/admin/tasks/${taskId}/checklist/${itemId}`, { method: remove ? 'DELETE' : 'PATCH', ...(remove ? {} : { body: JSON.stringify(values) }) });
+    await loadTasks(); fillTaskDialog(taskState.tasks.find(task => task.id === taskId));
+  } catch (error) { setStatus($('tasks-status'), error.message, 'error'); }
+}
+
+async function createTaskField(event) {
+  event.preventDefault(); const type = $('task-field-type').value;
+  const options = $('task-field-options').value.split(',').map(value => value.trim()).filter(Boolean);
+  try {
+    const payload = await adminRequest('/api/v1/admin/task-fields', { method: 'POST', body: JSON.stringify({ name: $('task-field-name').value.trim(), field_type: type, config: options.length ? { options } : {} }) });
+    taskState.fields.push(payload.field); $('task-field-dialog').close(); $('task-field-form').reset(); renderTasks();
+    setStatus($('tasks-status'), `Đã thêm cột “${payload.field.name}”.`, 'success');
+  } catch (error) { setStatus($('tasks-status'), error.message, 'error'); }
+}
+
 loginForm.addEventListener('submit', async event => {
   event.preventDefault();
   const email = emailInput.value.trim();
@@ -2724,6 +2955,62 @@ logoutButton.addEventListener('click', async () => {
 
 window.addEventListener('hashchange', () => showSection(currentHashSection()));
 refreshStatusButton.addEventListener('click', loadDashboard);
+$('tasks-load').addEventListener('click', loadTasks);
+$('task-new').addEventListener('click', () => openTaskDialog());
+$('task-add-column').addEventListener('click', () => $('task-field-dialog').showModal());
+$('task-dialog-close').addEventListener('click', () => $('task-dialog').close());
+$('task-field-close').addEventListener('click', () => $('task-field-dialog').close());
+$('task-form').addEventListener('submit', saveTask);
+$('task-field-form').addEventListener('submit', createTaskField);
+$('task-archive').addEventListener('click', archiveCurrentTask);
+$('task-status').addEventListener('change', toggleBlockedReason);
+$('task-checklist-add').addEventListener('click', addChecklistItem);
+$('task-field-type').addEventListener('change', () => {
+  $('task-field-options-wrap').hidden = !['select', 'multi_select'].includes($('task-field-type').value);
+});
+$('task-search').addEventListener('input', renderTasks);
+$('task-owner-filter').addEventListener('change', renderTasks);
+document.querySelectorAll('[data-task-filter]').forEach(button => button.addEventListener('click', () => {
+  taskState.filter = button.dataset.taskFilter;
+  document.querySelectorAll('[data-task-filter]').forEach(item => item.classList.toggle('active', item === button));
+  renderTasks();
+}));
+document.querySelectorAll('[data-task-view]').forEach(button => button.addEventListener('click', () => showTaskView(button.dataset.taskView)));
+$('tasks').addEventListener('click', event => {
+  const openTarget = event.target.closest('[data-task-open]');
+  const deleteItem = event.target.closest('[data-checklist-delete]');
+  if (openTarget) openTaskDialog(openTarget.dataset.taskOpen);
+  if (deleteItem) changeChecklistItem(Number(deleteItem.dataset.checklistDelete), {}, true);
+});
+$('tasks').addEventListener('change', event => {
+  const inline = event.target.closest('[data-task-inline]');
+  const checklist = event.target.closest('[data-checklist-toggle]');
+  if (inline) updateTaskInline(Number(inline.dataset.taskId), inline.dataset.taskInline, inline.value);
+  if (checklist) changeChecklistItem(Number(checklist.dataset.checklistToggle), { is_done: checklist.checked });
+});
+$('task-kanban-view').addEventListener('dragstart', event => {
+  const card = event.target.closest('[data-task-open]');
+  if (card) draggedTaskId = Number(card.dataset.taskOpen);
+});
+$('task-kanban-view').addEventListener('dragover', event => {
+  if (event.target.closest('[data-kanban-status]')) event.preventDefault();
+});
+$('task-kanban-view').addEventListener('drop', event => {
+  const column = event.target.closest('[data-kanban-status]');
+  if (!column || !draggedTaskId) return;
+  event.preventDefault();
+  const task = taskState.tasks.find(item => item.id === draggedTaskId);
+  const nextStatus = column.dataset.kanbanStatus;
+  draggedTaskId = null;
+  if (task && task.status !== nextStatus && nextStatus === 'blocked' && !task.blocked_reason) {
+    openTaskDialog(task.id);
+    $('task-status').value = 'blocked';
+    toggleBlockedReason();
+    $('task-blocked-reason').focus();
+    return;
+  }
+  if (task && task.status !== nextStatus) updateTaskInline(task.id, 'status', nextStatus);
+});
 stockTabs.forEach(tab => {
   tab.addEventListener('click', () => showStockPanel(tab.dataset.stockTab));
 });

@@ -84,3 +84,16 @@ week/month/all filters, debounced text search, sorting, URL-persisted view
 state, 20-record pagination, AUD income summaries, a configurable tax reserve,
 and CSV export. The API is authoritative for worked-hours and gross-income
 calculations; browser previews are informational only.
+
+## Daily tasks workspace
+
+The `Công việc` workspace is an authenticated daily planner backed by the
+shared API database. It includes Today, Upcoming, Overdue, All, and Completed
+filters; Table, Kanban, and Calendar views; inline editing; task details;
+checklists; owner, project, tags, estimated and actual time; and automatic
+completion timestamps.
+
+`+ Thêm cột` creates metadata-driven custom fields. Definitions and values live
+in dedicated tables rather than altering the SQL task table at runtime.
+Supported types include text, number, date, date-time, checkbox, select,
+multi-select, person, currency, and URL.
