@@ -3384,7 +3384,10 @@ function openMoneyCategoryDialog(category = null) {
   $('money-category-form').reset();
   $('money-category-id').value = category?.id || '';
   $('money-category-dialog-title').textContent = category ? 'Sửa danh mục' : 'Thêm danh mục';
-  $('money-category-delete').hidden = !category || category.is_system;
+  $('money-category-delete').disabled = !category || category.is_system;
+  $('money-category-delete').title = category?.is_system
+    ? 'Category mặc định của hệ thống không thể xóa'
+    : '';
   $('money-category-name').value = category?.name || '';
   $('money-category-type').value = category?.type || 'expense';
   syncMoneyCategoryParentOptions(category?.id || null);
