@@ -1022,16 +1022,43 @@ h3 {
   margin: 18px 0;
 }
 
-.money-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; margin: 1rem 0; }
-.money-wallet-card, .money-category-row { display: flex; align-items: center; justify-content: space-between; gap: .75rem; padding: .85rem 0; border-bottom: 1px solid var(--line); }
+.money-grid { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, .95fr); gap: 1rem; margin: 1rem 0; }
+.money-wallet-card, .money-category-row { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: .85rem 0; border-bottom: 1px solid var(--line); }
 .money-wallet-card:last-child, .money-category-row:last-child { border-bottom: 0; }
+.money-wallet-main, .money-wallet-side, .money-transaction-info { min-width: 0; }
+.money-wallet-heading, .money-category-heading { display: flex; align-items: center; gap: .55rem; }
 .money-wallet-card strong, .money-category-row strong { display: block; }
-.money-wallet-card p, .money-category-row p { margin: .2rem 0 0; color: var(--muted); font-size: .82rem; }
-.money-currency-badge { font-family: var(--mono); font-size: .75rem; color: var(--accent); }
-.money-category-children { margin: .45rem 0 0 1rem; padding-left: .75rem; border-left: 2px solid var(--line); }
-.money-category-child { color: var(--muted); font-size: .85rem; padding: .2rem 0; }
+.money-wallet-card p, .money-category-row p { margin: .22rem 0 0; color: var(--muted); font-size: .78rem; }
+.money-wallet-side { flex: 0 0 auto; text-align: right; }
+.money-wallet-balance { font-size: 1rem; font-variant-numeric: tabular-nums; }
+.money-currency-badge { display: inline-flex; align-items: center; border: 1px solid var(--line); border-radius: 999px; padding: .18rem .42rem; color: var(--accent); font-family: var(--mono); font-size: .68rem; letter-spacing: .04em; }
+.money-row-actions { display: flex; justify-content: flex-end; gap: .55rem; margin-top: .35rem; }
+.money-row-actions .text-button { border: 0; background: transparent; color: var(--muted); cursor: pointer; font-size: .72rem; padding: 0; }
+.money-row-actions .text-button:hover { color: var(--ink); }
+.money-row-actions .danger-link:hover { color: var(--danger); }
+.money-category-group + .money-category-group { margin-top: .8rem; }
+.money-category-group-title { display: flex; align-items: baseline; justify-content: space-between; padding-bottom: .35rem; color: var(--muted); font-size: .7rem; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; }
+.money-category-group-title small { font-size: .68rem; font-weight: 500; letter-spacing: 0; text-transform: none; }
+.money-category-heading span { color: var(--muted); font-size: .7rem; }
+.money-category-child-line { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.money-category-child-line.empty { font-style: italic; }
+.money-type-badge { border-radius: 999px; padding: .22rem .45rem; font-size: .68rem; font-weight: 800; }
+.money-type-badge.expense { background: #fff0ef; color: #b53a32; }
+.money-type-badge.income { background: #eaf8ef; color: #24754a; }
+.money-transaction-list { display: grid; }
+.money-transaction-row { display: grid; grid-template-columns: 86px minmax(0, 1fr) auto; align-items: center; gap: 1rem; min-height: 68px; border-bottom: 1px solid var(--line); }
+.money-transaction-row:last-child { border-bottom: 0; }
+.money-transaction-date { color: var(--muted); font-family: var(--mono); font-size: .72rem; }
+.money-transaction-info { display: grid; gap: .15rem; }
+.money-transaction-info strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.money-transaction-info span, .money-transaction-info small { overflow: hidden; color: var(--muted); font-size: .76rem; text-overflow: ellipsis; white-space: nowrap; }
+.money-transaction-amount { font-family: var(--mono); font-size: .82rem; font-weight: 700; white-space: nowrap; }
+.money-transaction-amount.income, .money-transaction-amount.adjustment { color: #24754a; }
+.money-transaction-amount.expense { color: #b53a32; }
+.money-transaction-amount.transfer { color: var(--muted); }
+.money-empty-state { padding: 2rem 1rem; color: var(--muted); text-align: center; }
 .money-transactions-block { overflow: hidden; }
-@media (max-width: 800px) { .money-grid { grid-template-columns: 1fr; } }
+@media (max-width: 800px) { .money-grid { grid-template-columns: 1fr; } .money-transaction-row { grid-template-columns: 70px minmax(0, 1fr) auto; gap: .65rem; } }
 
 .shift-view-tabs {
   display: inline-grid;

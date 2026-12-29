@@ -16,7 +16,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="assets/css/admin.css?v=20261229-submit-lock">
+  <link rel="stylesheet" href="assets/css/admin.css?v=20261229-money-layout">
   <script src="assets/js/config.js"></script>
 </head>
 <body>
@@ -210,16 +210,16 @@
           <div id="money-metrics" class="shift-metrics" aria-label="Tổng quan tài chính"></div>
           <div class="money-grid">
             <div class="admin-block">
-              <div class="block-heading"><div><p class="eyebrow">Wallets</p><h4>Ví tiền</h4></div><button id="money-wallet-new" class="primary-button compact-action" type="button">+ Thêm ví</button></div>
+              <div class="block-heading"><div><p class="eyebrow">Wallets</p><h4>Ví tiền</h4><p class="block-subtitle">Số dư và nơi lưu tiền</p></div><button id="money-wallet-new" class="primary-button compact-action" type="button">+ Thêm ví</button></div>
               <div id="money-wallets" class="item-list"><p class="empty-cell">Đang tải ví…</p></div>
             </div>
             <div class="admin-block">
-              <div class="block-heading"><div><p class="eyebrow">Categories</p><h4>Danh mục</h4></div><button id="money-category-new" class="module-action compact-action" type="button">+ Thêm danh mục</button></div>
+              <div class="block-heading"><div><p class="eyebrow">Categories</p><h4>Danh mục</h4><p class="block-subtitle">Nhóm cha và các mục con</p></div><button id="money-category-new" class="module-action compact-action" type="button">+ Thêm danh mục</button></div>
               <div id="money-categories" class="item-list"><p class="empty-cell">Đang tải danh mục…</p></div>
             </div>
           </div>
           <div class="admin-block money-transactions-block">
-            <div class="block-heading"><div><p class="eyebrow">Ledger</p><h4>Giao dịch</h4></div><button id="money-transaction-new" class="primary-button compact-action" type="button">+ Thêm giao dịch</button></div>
+            <div class="block-heading"><div><p class="eyebrow">Ledger</p><h4>Giao dịch</h4><p class="block-subtitle">Dòng tiền gần đây</p></div><button id="money-transaction-new" class="primary-button compact-action" type="button">+ Thêm giao dịch</button></div>
             <div id="money-transactions" class="table-wrap"><p class="empty-cell">Đang tải giao dịch…</p></div>
           </div>
           <dialog id="money-wallet-dialog" class="payment-dialog"><form id="money-wallet-form" class="payment-dialog-form"><div class="block-heading"><h4 id="money-wallet-dialog-title">Thêm ví</h4><button type="button" class="module-action compact-action" data-money-close="money-wallet-dialog">×</button></div><input id="money-wallet-id" type="hidden"><label class="field"><span>Tên ví *</span><input id="money-wallet-name" required maxlength="160"></label><div class="form-grid"><label class="field"><span>Loại ví</span><select id="money-wallet-type"><option value="bank">Bank</option><option value="cash">Cash</option><option value="savings">Savings</option><option value="credit_card">Credit card</option><option value="tax">Tax reserve</option></select></label><label class="field"><span>Currency *</span><select id="money-wallet-currency"><option value="AUD">AUD</option><option value="VND">VND</option></select></label></div><label class="field"><span>Số dư ban đầu</span><input id="money-wallet-opening" type="number" min="0" step="0.01" value="0"></label><label class="checkbox-field"><input id="money-wallet-tax" type="checkbox"><span>Ví dự phòng thuế</span></label><label class="checkbox-field"><input id="money-wallet-total" type="checkbox" checked><span>Tính vào tổng số dư</span></label><div class="form-actions"><button type="button" class="module-action" data-money-close="money-wallet-dialog">Hủy</button><button class="primary-button" type="submit">Lưu ví</button></div></form></dialog>
@@ -991,6 +991,6 @@
     </section>
   </main>
 
-  <script src="assets/js/admin.js?v=20261229-submit-lock"></script>
+  <script src="assets/js/admin.js?v=20261229-money-layout"></script>
 </body>
 </html>

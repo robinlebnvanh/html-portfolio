@@ -153,6 +153,20 @@ def update_wallet(session: Session, wallet_id: int, values: dict[str, Any]) -> d
     return _wallet(dict(row), _wallet_balances(session, [wallet_id]).get(wallet_id, Decimal("0")))
 
 
+def archive_wallet(session: Session, wallet_id: int) -> bool:
+    """Hide a wallet without deleting its financial history."""
+    row = session.execute(select(money_wallets).where(money_wallets.c.id == wallet_id)).mappings().first()
+    if not row or row["archived_at"] is not None:
+        return False
+    session.execute(
+        update(money_wallets)
+        .where(money_wallets.c.id == wallet_id)
+        .values(archived_at=datetime.now(UTC).isoformat(), updated_at=datetime.now(UTC))
+    )
+    session.commit()
+    return True
+
+
 def list_categories(session: Session, include_archived: bool = False) -> dict[str, Any]:
     seed_default_categories(session)
     query = select(money_categories)

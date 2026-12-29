@@ -2,6 +2,7 @@ from sqlalchemy import create_engine
 from sqlalchemy.orm import Session
 
 from app.money_repository import (
+    archive_wallet,
     create_category,
     create_transaction,
     create_wallet,
@@ -54,3 +55,13 @@ def test_transaction_and_overview() -> None:
     overview = money_overview(db, "AUD")
     assert overview["expense"] == 25
     assert overview["net"] == -25
+
+
+def test_archiving_wallet_preserves_history_but_hides_wallet() -> None:
+    db = session()
+    wallet = create_wallet(db, {"name": "Old wallet", "currency": "AUD"})
+    create_transaction(db, {"date": "2026-12-29", "type": "income", "amount": 10, "wallet_id": wallet["id"]})
+    assert archive_wallet(db, wallet["id"]) is True
+    assert list_wallets(db)["total"] == 0
+    assert list_transactions(db)["total"] == 1
+    assert archive_wallet(db, wallet["id"]) is False

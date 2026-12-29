@@ -46,6 +46,7 @@ from app.lead_repository import (
 )
 from app.money_repository import (
     archive_category,
+    archive_wallet,
     create_category,
     create_cleaning_payment_transaction,
     create_transaction,
@@ -1113,6 +1114,14 @@ def update_admin_money_wallet(wallet_id: int, payload: MoneyWalletUpdate) -> dic
     if wallet is None:
         raise HTTPException(status_code=404, detail="wallet not found")
     return {"wallet": wallet}
+
+
+@app.delete("/api/v1/admin/money/wallets/{wallet_id}", status_code=status.HTTP_204_NO_CONTENT, tags=["money-admin"], dependencies=[Depends(require_admin_token)])
+def archive_admin_money_wallet(wallet_id: int) -> Response:
+    with get_session() as session:
+        if not archive_wallet(session, wallet_id):
+            raise HTTPException(status_code=404, detail="wallet not found or already archived")
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 
 @app.get("/api/v1/admin/money/categories", tags=["money-admin"], dependencies=[Depends(require_admin_token)])

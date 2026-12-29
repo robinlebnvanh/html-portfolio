@@ -3216,18 +3216,42 @@ function renderMoneyMetrics(overview) {
 }
 
 function renderMoneyWallets() {
-  $('money-wallets').innerHTML = moneyState.wallets.length ? moneyState.wallets.map(wallet => `<article class="money-wallet-card"><div><strong>${escapeHtml(wallet.name)}</strong><p>${escapeHtml(wallet.wallet_type)}${wallet.is_tax_reserve ? ' · Tax reserve' : ''}</p></div><div><span class="money-currency-badge">${wallet.currency}</span><strong>${moneyFormat(wallet.balance, wallet.currency)}</strong></div></article>`).join('') : '<p class="empty-cell">Chưa có wallet. Hãy tạo ví đầu tiên.</p>';
+  const walletTypeLabels = { bank: 'Ngân hàng', cash: 'Tiền mặt', savings: 'Tiết kiệm', credit_card: 'Thẻ tín dụng', tax: 'Dự phòng thuế' };
+  $('money-wallets').innerHTML = moneyState.wallets.length ? moneyState.wallets.map(wallet => `
+    <article class="money-wallet-card">
+      <div class="money-wallet-main">
+        <div class="money-wallet-heading"><strong>${escapeHtml(wallet.name)}</strong><span class="money-currency-badge">${wallet.currency}</span></div>
+        <p>${walletTypeLabels[wallet.wallet_type] || escapeHtml(wallet.wallet_type)}${wallet.is_tax_reserve ? ' · Dự phòng thuế' : ''}</p>
+      </div>
+      <div class="money-wallet-side"><strong class="money-wallet-balance">${moneyFormat(wallet.balance, wallet.currency)}</strong><div class="money-row-actions"><button type="button" class="text-button" data-money-wallet-edit="${wallet.id}">Sửa</button><button type="button" class="text-button danger-link" data-money-wallet-archive="${wallet.id}">Ẩn ví</button></div></div>
+    </article>`).join('') : '<p class="empty-cell">Chưa có ví. Hãy tạo ví đầu tiên.</p>';
 }
 
 function renderMoneyCategories() {
   const parents = moneyState.categories.filter(category => !category.parent_id);
-  $('money-categories').innerHTML = parents.length ? parents.map(parent => `<article class="money-category-row"><div><strong>${escapeHtml(parent.name)}</strong><p>${parent.type === 'income' ? 'Income' : 'Expense'} · ${moneyState.categories.filter(child => child.parent_id === parent.id).length} danh mục con</p>${moneyState.categories.filter(child => child.parent_id === parent.id).map(child => `<div class="money-category-children"><div class="money-category-child">↳ ${escapeHtml(child.name)}</div></div>`).join('')}</div><span class="money-currency-badge">${parent.type.toUpperCase()}</span></article>`).join('') : '<p class="empty-cell">Chưa có danh mục.</p>';
+  const renderGroup = (type, label) => {
+    const group = parents.filter(parent => parent.type === type);
+    if (!group.length) return '';
+    return `<div class="money-category-group"><div class="money-category-group-title"><span>${label}</span><small>${group.length} nhóm</small></div>${group.map(parent => {
+      const children = moneyState.categories.filter(child => child.parent_id === parent.id);
+      const childNames = children.map(child => escapeHtml(child.name)).join(' · ');
+      return `<article class="money-category-row"><div><div class="money-category-heading"><strong>${escapeHtml(parent.name)}</strong><span>${children.length} mục con</span></div>${childNames ? `<p class="money-category-child-line">${childNames}</p>` : '<p class="money-category-child-line empty">Chưa có mục con</p>'}</div><span class="money-type-badge ${type}">${type === 'income' ? 'Thu' : 'Chi'}</span></article>`;
+    }).join('')}</div>`;
+  };
+  $('money-categories').innerHTML = parents.length ? `${renderGroup('expense', 'Chi tiêu')}${renderGroup('income', 'Thu nhập')}` : '<p class="empty-cell">Chưa có danh mục.</p>';
 }
 
 function renderMoneyTransactions() {
   const currency = moneyCurrencyFilter.value === 'all' ? null : moneyCurrencyFilter.value;
   const rows = moneyState.transactions.filter(transaction => !currency || transaction.currency === currency);
-  $('money-transactions').innerHTML = `<table class="data-table"><thead><tr><th>Ngày</th><th>Loại</th><th>Số tiền</th><th>Ví</th><th>Danh mục</th><th>Ghi chú</th></tr></thead><tbody>${rows.length ? rows.map(transaction => `<tr><td>${escapeHtml(transaction.date)}</td><td>${escapeHtml(transaction.type)}</td><td>${moneyFormat(transaction.amount, transaction.currency)}</td><td>${escapeHtml(transaction.wallet_name || '—')}</td><td>${escapeHtml(transaction.category_name || '—')}</td><td>${escapeHtml(transaction.merchant || transaction.note || '—')}</td></tr>`).join('') : '<tr><td colspan="6" class="empty-cell">Chưa có giao dịch.</td></tr>'}</tbody></table>`;
+  const labels = { income: 'Thu nhập', expense: 'Chi tiêu', transfer: 'Chuyển ví', adjustment: 'Điều chỉnh' };
+  const walletName = id => moneyState.wallets.find(wallet => wallet.id === id)?.name || 'Ví đã ẩn';
+  $('money-transactions').innerHTML = rows.length ? `<div class="money-transaction-list">${rows.map(transaction => {
+    const isIncome = transaction.type === 'income' || transaction.type === 'adjustment';
+    const signedAmount = transaction.type === 'expense' ? `− ${moneyFormat(transaction.amount, transaction.currency)}` : `${isIncome ? '+' : '↔'} ${moneyFormat(transaction.amount, transaction.currency)}`;
+    const transferLine = transaction.type === 'transfer' ? `${escapeHtml(walletName(transaction.wallet_id))} → ${escapeHtml(walletName(transaction.to_wallet_id))}` : `${escapeHtml(transaction.wallet_name || walletName(transaction.wallet_id))} · ${escapeHtml(transaction.category_name || 'Chưa phân loại')}`;
+    return `<article class="money-transaction-row"><time class="money-transaction-date" datetime="${escapeHtml(transaction.date)}">${escapeHtml(transaction.date)}</time><div class="money-transaction-info"><strong>${escapeHtml(transaction.merchant || labels[transaction.type] || transaction.type)}</strong><span>${transferLine}</span>${transaction.note ? `<small>${escapeHtml(transaction.note)}</small>` : ''}</div><div class="money-transaction-amount ${transaction.type}">${signedAmount}</div></article>`;
+  }).join('')}</div>` : '<div class="money-empty-state">Chưa có giao dịch trong bộ lọc này.</div>';
 }
 
 function syncMoneyCategoryParentOptions() {
@@ -3259,15 +3283,37 @@ async function loadMoney() {
   } catch (error) { setStatus($('money-status'), error.message, 'error'); }
 }
 
-function openMoneyWalletDialog() {
-  $('money-wallet-form').reset(); $('money-wallet-total').checked = true; $('money-wallet-dialog').showModal();
+function openMoneyWalletDialog(wallet = null) {
+  $('money-wallet-form').reset();
+  $('money-wallet-id').value = wallet?.id || '';
+  $('money-wallet-dialog-title').textContent = wallet ? 'Sửa ví' : 'Thêm ví';
+  $('money-wallet-name').value = wallet?.name || '';
+  $('money-wallet-type').value = wallet?.wallet_type || 'bank';
+  $('money-wallet-currency').value = wallet?.currency || 'AUD';
+  $('money-wallet-currency').disabled = Boolean(wallet);
+  $('money-wallet-opening').value = wallet?.opening_balance ?? 0;
+  $('money-wallet-tax').checked = Boolean(wallet?.is_tax_reserve);
+  $('money-wallet-total').checked = wallet ? Boolean(wallet.include_in_total) : true;
+  $('money-wallet-dialog').showModal();
 }
 
 async function saveMoneyWallet(event) {
   event.preventDefault();
   try {
-    await adminRequest('/api/v1/admin/money/wallets', { method: 'POST', body: JSON.stringify({ name: $('money-wallet-name').value.trim(), wallet_type: $('money-wallet-type').value, currency: $('money-wallet-currency').value, opening_balance: Number($('money-wallet-opening').value || 0), is_tax_reserve: $('money-wallet-tax').checked, include_in_total: $('money-wallet-total').checked }) });
+    const id = Number($('money-wallet-id').value || 0);
+    const payload = { name: $('money-wallet-name').value.trim(), wallet_type: $('money-wallet-type').value, opening_balance: Number($('money-wallet-opening').value || 0), is_tax_reserve: $('money-wallet-tax').checked, include_in_total: $('money-wallet-total').checked };
+    if (!id) payload.currency = $('money-wallet-currency').value;
+    await adminRequest(id ? `/api/v1/admin/money/wallets/${id}` : '/api/v1/admin/money/wallets', { method: id ? 'PATCH' : 'POST', body: JSON.stringify(payload) });
     $('money-wallet-dialog').close(); await loadMoney();
+  } catch (error) { setStatus($('money-status'), error.message, 'error'); }
+}
+
+async function archiveMoneyWallet(walletId) {
+  const wallet = moneyState.wallets.find(item => item.id === Number(walletId));
+  if (!wallet || !window.confirm(`Ẩn ví “${wallet.name}”? Các giao dịch và lịch sử của ví vẫn được giữ lại.`)) return;
+  try {
+    await adminRequest(`/api/v1/admin/money/wallets/${wallet.id}`, { method: 'DELETE' });
+    await loadMoney();
   } catch (error) { setStatus($('money-status'), error.message, 'error'); }
 }
 
@@ -3326,6 +3372,12 @@ refreshStatusButton.addEventListener('click', loadDashboard);
 $('money-refresh').addEventListener('click', loadMoney);
 moneyCurrencyFilter.addEventListener('change', loadMoney);
 $('money-wallet-new').addEventListener('click', openMoneyWalletDialog);
+$('money-wallets').addEventListener('click', event => {
+  const edit = event.target.closest('[data-money-wallet-edit]');
+  const archive = event.target.closest('[data-money-wallet-archive]');
+  if (edit) openMoneyWalletDialog(moneyState.wallets.find(wallet => wallet.id === Number(edit.dataset.moneyWalletEdit)));
+  if (archive) archiveMoneyWallet(Number(archive.dataset.moneyWalletArchive));
+});
 $('money-category-new').addEventListener('click', () => { syncMoneyCategoryParentOptions(); $('money-category-dialog').showModal(); });
 $('money-transaction-new').addEventListener('click', () => { $('money-transaction-form').reset(); $('money-transaction-date').value = localDateIso(); syncMoneyTransactionOptions(); $('money-transaction-dialog').showModal(); });
 bindFormSubmit($('money-wallet-form'), saveMoneyWallet);
