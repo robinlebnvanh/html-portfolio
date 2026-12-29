@@ -153,16 +153,19 @@ def update_wallet(session: Session, wallet_id: int, values: dict[str, Any]) -> d
     return _wallet(dict(row), _wallet_balances(session, [wallet_id]).get(wallet_id, Decimal("0")))
 
 
-def archive_wallet(session: Session, wallet_id: int) -> bool:
-    """Hide a wallet without deleting its financial history."""
+def delete_wallet(session: Session, wallet_id: int) -> bool:
+    """Delete an empty wallet while protecting linked financial history."""
     row = session.execute(select(money_wallets).where(money_wallets.c.id == wallet_id)).mappings().first()
-    if not row or row["archived_at"] is not None:
+    if not row:
         return False
-    session.execute(
-        update(money_wallets)
-        .where(money_wallets.c.id == wallet_id)
-        .values(archived_at=datetime.now(UTC).isoformat(), updated_at=datetime.now(UTC))
-    )
+    linked_count = session.execute(
+        select(func.count()).select_from(money_transactions).where(
+            or_(money_transactions.c.wallet_id == wallet_id, money_transactions.c.to_wallet_id == wallet_id)
+        )
+    ).scalar_one()
+    if linked_count:
+        raise ValueError("wallet has linked transactions; delete or move those transactions first")
+    session.execute(delete(money_wallets).where(money_wallets.c.id == wallet_id))
     session.commit()
     return True
 

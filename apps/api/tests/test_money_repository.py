@@ -2,7 +2,7 @@ from sqlalchemy import create_engine
 from sqlalchemy.orm import Session
 
 from app.money_repository import (
-    archive_wallet,
+    delete_wallet,
     create_category,
     create_transaction,
     create_wallet,
@@ -57,11 +57,20 @@ def test_transaction_and_overview() -> None:
     assert overview["net"] == -25
 
 
-def test_archiving_wallet_preserves_history_but_hides_wallet() -> None:
+def test_wallet_with_history_cannot_be_deleted() -> None:
     db = session()
     wallet = create_wallet(db, {"name": "Old wallet", "currency": "AUD"})
     create_transaction(db, {"date": "2026-12-29", "type": "income", "amount": 10, "wallet_id": wallet["id"]})
-    assert archive_wallet(db, wallet["id"]) is True
-    assert list_wallets(db)["total"] == 0
+    try:
+        delete_wallet(db, wallet["id"])
+        assert False, "expected linked wallet protection"
+    except ValueError as error:
+        assert "linked transactions" in str(error)
     assert list_transactions(db)["total"] == 1
-    assert archive_wallet(db, wallet["id"]) is False
+
+
+def test_empty_wallet_can_be_deleted() -> None:
+    db = session()
+    wallet = create_wallet(db, {"name": "Empty wallet", "currency": "AUD"})
+    assert delete_wallet(db, wallet["id"]) is True
+    assert list_wallets(db)["total"] == 0

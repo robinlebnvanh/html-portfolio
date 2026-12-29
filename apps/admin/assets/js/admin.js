@@ -3223,7 +3223,7 @@ function renderMoneyWallets() {
         <div class="money-wallet-heading"><strong>${escapeHtml(wallet.name)}</strong><span class="money-currency-badge">${wallet.currency}</span></div>
         <p>${walletTypeLabels[wallet.wallet_type] || escapeHtml(wallet.wallet_type)}${wallet.is_tax_reserve ? ' · Dự phòng thuế' : ''}</p>
       </div>
-      <div class="money-wallet-side"><strong class="money-wallet-balance">${moneyFormat(wallet.balance, wallet.currency)}</strong><div class="money-row-actions"><button type="button" class="text-button" data-money-wallet-edit="${wallet.id}">Sửa</button><button type="button" class="text-button danger-link" data-money-wallet-archive="${wallet.id}">Ẩn ví</button></div></div>
+      <div class="money-wallet-side"><strong class="money-wallet-balance">${moneyFormat(wallet.balance, wallet.currency)}</strong><div class="money-row-actions"><button type="button" class="text-button" data-money-wallet-edit="${wallet.id}">Sửa</button><button type="button" class="text-button danger-link" data-money-wallet-delete="${wallet.id}">Xóa</button></div></div>
     </article>`).join('') : '<p class="empty-cell">Chưa có ví. Hãy tạo ví đầu tiên.</p>';
 }
 
@@ -3250,7 +3250,7 @@ function renderMoneyTransactions() {
     const isIncome = transaction.type === 'income' || transaction.type === 'adjustment';
     const signedAmount = transaction.type === 'expense' ? `− ${moneyFormat(transaction.amount, transaction.currency)}` : `${isIncome ? '+' : '↔'} ${moneyFormat(transaction.amount, transaction.currency)}`;
     const transferLine = transaction.type === 'transfer' ? `${escapeHtml(walletName(transaction.wallet_id))} → ${escapeHtml(walletName(transaction.to_wallet_id))}` : `${escapeHtml(transaction.wallet_name || walletName(transaction.wallet_id))} · ${escapeHtml(transaction.category_name || 'Chưa phân loại')}`;
-    return `<article class="money-transaction-row"><time class="money-transaction-date" datetime="${escapeHtml(transaction.date)}">${escapeHtml(transaction.date)}</time><div class="money-transaction-info"><strong>${escapeHtml(transaction.merchant || labels[transaction.type] || transaction.type)}</strong><span>${transferLine}</span>${transaction.note ? `<small>${escapeHtml(transaction.note)}</small>` : ''}</div><div class="money-transaction-amount ${transaction.type}">${signedAmount}</div></article>`;
+    return `<article class="money-transaction-row"><time class="money-transaction-date" datetime="${escapeHtml(transaction.date)}">${escapeHtml(transaction.date)}</time><div class="money-transaction-info"><strong>${escapeHtml(transaction.merchant || labels[transaction.type] || transaction.type)}</strong><span>${transferLine}</span>${transaction.note ? `<small>${escapeHtml(transaction.note)}</small>` : ''}</div><div class="money-transaction-amount ${transaction.type}">${signedAmount}</div><div class="money-row-actions money-transaction-actions"><button type="button" class="text-button" data-money-transaction-edit="${transaction.id}">Sửa</button><button type="button" class="text-button danger-link" data-money-transaction-delete="${transaction.id}">Xóa</button></div></article>`;
   }).join('')}</div>` : '<div class="money-empty-state">Chưa có giao dịch trong bộ lọc này.</div>';
 }
 
@@ -3308,11 +3308,39 @@ async function saveMoneyWallet(event) {
   } catch (error) { setStatus($('money-status'), error.message, 'error'); }
 }
 
-async function archiveMoneyWallet(walletId) {
+async function deleteMoneyWallet(walletId) {
   const wallet = moneyState.wallets.find(item => item.id === Number(walletId));
-  if (!wallet || !window.confirm(`Ẩn ví “${wallet.name}”? Các giao dịch và lịch sử của ví vẫn được giữ lại.`)) return;
+  if (!wallet || !window.confirm(`Xóa ví “${wallet.name}”? Chỉ xóa được ví chưa có giao dịch.`)) return;
   try {
     await adminRequest(`/api/v1/admin/money/wallets/${wallet.id}`, { method: 'DELETE' });
+    await loadMoney();
+  } catch (error) { setStatus($('money-status'), error.message, 'error'); }
+}
+
+function openMoneyTransactionDialog(transaction = null) {
+  $('money-transaction-form').reset();
+  $('money-transaction-id').value = transaction?.id || '';
+  $('money-transaction-date').value = transaction?.date || localDateIso();
+  $('money-transaction-type').value = transaction?.type || 'expense';
+  syncMoneyTransactionOptions();
+  if (transaction) {
+    $('money-transaction-amount').value = transaction.amount;
+    $('money-transaction-wallet').value = transaction.wallet_id;
+    $('money-transaction-category').value = transaction.category_id || '';
+    $('money-transaction-to').value = transaction.to_wallet_id || '';
+    $('money-transaction-merchant').value = transaction.merchant || '';
+    $('money-transaction-note').value = transaction.note || '';
+  }
+  $('money-transaction-to-wrap').hidden = $('money-transaction-type').value !== 'transfer';
+  $('money-transaction-category').disabled = $('money-transaction-type').value === 'transfer';
+  $('money-transaction-dialog').showModal();
+}
+
+async function deleteMoneyTransaction(transactionId) {
+  const transaction = moneyState.transactions.find(item => item.id === Number(transactionId));
+  if (!transaction || !window.confirm(`Xóa giao dịch “${transaction.merchant || transaction.date}”?`)) return;
+  try {
+    await adminRequest(`/api/v1/admin/money/transactions/${transaction.id}`, { method: 'DELETE' });
     await loadMoney();
   } catch (error) { setStatus($('money-status'), error.message, 'error'); }
 }
@@ -3328,7 +3356,9 @@ async function saveMoneyCategory(event) {
 async function saveMoneyTransaction(event) {
   event.preventDefault();
   try {
-    await adminRequest('/api/v1/admin/money/transactions', { method: 'POST', body: JSON.stringify({ date: $('money-transaction-date').value, type: $('money-transaction-type').value, amount: Number($('money-transaction-amount').value), wallet_id: Number($('money-transaction-wallet').value), category_id: $('money-transaction-category').value ? Number($('money-transaction-category').value) : null, to_wallet_id: $('money-transaction-to-wrap').hidden ? null : Number($('money-transaction-to').value), merchant: $('money-transaction-merchant').value.trim() || null, note: $('money-transaction-note').value.trim() || null }) });
+    const id = Number($('money-transaction-id').value || 0);
+    const payload = { date: $('money-transaction-date').value, type: $('money-transaction-type').value, amount: Number($('money-transaction-amount').value), wallet_id: Number($('money-transaction-wallet').value), category_id: $('money-transaction-category').value ? Number($('money-transaction-category').value) : null, to_wallet_id: $('money-transaction-to-wrap').hidden ? null : Number($('money-transaction-to').value), merchant: $('money-transaction-merchant').value.trim() || null, note: $('money-transaction-note').value.trim() || null };
+    await adminRequest(id ? `/api/v1/admin/money/transactions/${id}` : '/api/v1/admin/money/transactions', { method: id ? 'PATCH' : 'POST', body: JSON.stringify(payload) });
     $('money-transaction-dialog').close(); await loadMoney();
   } catch (error) { setStatus($('money-status'), error.message, 'error'); }
 }
@@ -3374,12 +3404,18 @@ moneyCurrencyFilter.addEventListener('change', loadMoney);
 $('money-wallet-new').addEventListener('click', openMoneyWalletDialog);
 $('money-wallets').addEventListener('click', event => {
   const edit = event.target.closest('[data-money-wallet-edit]');
-  const archive = event.target.closest('[data-money-wallet-archive]');
+  const remove = event.target.closest('[data-money-wallet-delete]');
   if (edit) openMoneyWalletDialog(moneyState.wallets.find(wallet => wallet.id === Number(edit.dataset.moneyWalletEdit)));
-  if (archive) archiveMoneyWallet(Number(archive.dataset.moneyWalletArchive));
+  if (remove) deleteMoneyWallet(Number(remove.dataset.moneyWalletDelete));
 });
 $('money-category-new').addEventListener('click', () => { syncMoneyCategoryParentOptions(); $('money-category-dialog').showModal(); });
-$('money-transaction-new').addEventListener('click', () => { $('money-transaction-form').reset(); $('money-transaction-date').value = localDateIso(); syncMoneyTransactionOptions(); $('money-transaction-dialog').showModal(); });
+$('money-transaction-new').addEventListener('click', () => openMoneyTransactionDialog());
+$('money-transactions').addEventListener('click', event => {
+  const edit = event.target.closest('[data-money-transaction-edit]');
+  const remove = event.target.closest('[data-money-transaction-delete]');
+  if (edit) openMoneyTransactionDialog(moneyState.transactions.find(transaction => transaction.id === Number(edit.dataset.moneyTransactionEdit)));
+  if (remove) deleteMoneyTransaction(Number(remove.dataset.moneyTransactionDelete));
+});
 bindFormSubmit($('money-wallet-form'), saveMoneyWallet);
 bindFormSubmit($('money-category-form'), saveMoneyCategory);
 bindFormSubmit($('money-transaction-form'), saveMoneyTransaction);
