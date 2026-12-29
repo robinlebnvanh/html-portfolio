@@ -72,6 +72,7 @@ let peopleState = { people: [], fields: [], selectedId: null, loaded: false };
 let companyState = { companies: [], fields: [], selectedId: null, loaded: false };
 let projectState = { projects: [], fields: [], selectedId: null, loaded: false };
 let moneyState = { wallets: [], categories: [], transactions: [], loaded: false };
+const moneyExpandedCategories = new Set();
 
 const leadStatuses = ['new', 'contacted', 'proposal_sent', 'booked', 'closed'];
 const jobStages = ['awaiting_files', 'editing', 'review', 'revision', 'delivered', 'paid'];
@@ -3235,7 +3236,8 @@ function renderMoneyCategories() {
     return `<div class="money-category-group"><div class="money-category-group-title"><span>${label}</span><small>${group.length} nhóm</small></div>${group.map(parent => {
       const children = moneyState.categories.filter(child => child.parent_id === parent.id);
       const childNames = children.map(child => escapeHtml(child.name)).join(' · ');
-      return `<article class="money-category-row"><div><div class="money-category-heading"><strong>${escapeHtml(parent.name)}</strong><span>${children.length} mục con</span></div>${childNames ? `<p class="money-category-child-line">${childNames}</p>` : '<p class="money-category-child-line empty">Chưa có mục con</p>'}</div><span class="money-type-badge ${type}">${type === 'income' ? 'Thu' : 'Chi'}</span></article>`;
+      const expanded = moneyExpandedCategories.has(parent.id);
+      return `<article class="money-category-row ${expanded ? 'is-expanded' : ''}"><button type="button" class="money-category-summary" data-money-category-toggle="${parent.id}" aria-expanded="${expanded}" ${children.length ? '' : 'disabled'}><span class="money-category-heading"><strong>${escapeHtml(parent.name)}</strong><span>${children.length} mục con</span></span><span class="money-category-summary-end"><span class="money-type-badge ${type}">${type === 'income' ? 'Thu' : 'Chi'}</span>${children.length ? '<span class="money-category-chevron" aria-hidden="true">⌄</span>' : ''}</span></button>${expanded && children.length ? `<div class="money-category-child-list">${children.map(child => `<span class="money-category-child-chip">${escapeHtml(child.name)}</span>`).join('')}</div>` : ''}</article>`;
     }).join('')}</div>`;
   };
   $('money-categories').innerHTML = parents.length ? `${renderGroup('expense', 'Chi tiêu')}${renderGroup('income', 'Thu nhập')}` : '<p class="empty-cell">Chưa có danh mục.</p>';
@@ -3409,6 +3411,14 @@ $('money-wallets').addEventListener('click', event => {
   if (remove) deleteMoneyWallet(Number(remove.dataset.moneyWalletDelete));
 });
 $('money-category-new').addEventListener('click', () => { syncMoneyCategoryParentOptions(); $('money-category-dialog').showModal(); });
+$('money-categories').addEventListener('click', event => {
+  const toggle = event.target.closest('[data-money-category-toggle]');
+  if (!toggle) return;
+  const categoryId = Number(toggle.dataset.moneyCategoryToggle);
+  if (moneyExpandedCategories.has(categoryId)) moneyExpandedCategories.delete(categoryId);
+  else moneyExpandedCategories.add(categoryId);
+  renderMoneyCategories();
+});
 $('money-transaction-new').addEventListener('click', () => openMoneyTransactionDialog());
 $('money-transactions').addEventListener('click', event => {
   const edit = event.target.closest('[data-money-transaction-edit]');
