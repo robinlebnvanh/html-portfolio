@@ -56,6 +56,7 @@ from app.money_repository import (
     list_transactions,
     list_wallets,
     money_overview,
+    update_category,
     update_transaction,
     update_wallet,
 )
@@ -456,6 +457,14 @@ class MoneyWalletUpdate(BaseModel):
 class MoneyCategoryCreate(BaseModel):
     name: str = Field(min_length=1, max_length=120)
     type: Literal["income", "expense"]
+    parent_id: int | None = None
+    color: str | None = Field(default=None, max_length=20)
+    icon: str | None = Field(default=None, max_length=40)
+
+
+class MoneyCategoryUpdate(BaseModel):
+    name: str | None = Field(default=None, min_length=1, max_length=120)
+    type: Literal["income", "expense"] | None = None
     parent_id: int | None = None
     color: str | None = Field(default=None, max_length=20)
     icon: str | None = Field(default=None, max_length=40)
@@ -1140,6 +1149,18 @@ def create_admin_money_category(payload: MoneyCategoryCreate) -> dict[str, Any]:
             return {"category": create_category(session, payload.model_dump())}
     except ValueError as error:
         raise HTTPException(status_code=422, detail=str(error)) from error
+
+
+@app.patch("/api/v1/admin/money/categories/{category_id}", tags=["money-admin"], dependencies=[Depends(require_admin_token)])
+def update_admin_money_category(category_id: int, payload: MoneyCategoryUpdate) -> dict[str, Any]:
+    try:
+        with get_session() as session:
+            category = update_category(session, category_id, payload.model_dump(exclude_unset=True))
+    except ValueError as error:
+        raise HTTPException(status_code=422, detail=str(error)) from error
+    if category is None:
+        raise HTTPException(status_code=404, detail="category not found")
+    return {"category": category}
 
 
 @app.delete("/api/v1/admin/money/categories/{category_id}", status_code=status.HTTP_204_NO_CONTENT, tags=["money-admin"], dependencies=[Depends(require_admin_token)])

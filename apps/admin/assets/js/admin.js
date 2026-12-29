@@ -73,6 +73,7 @@ let companyState = { companies: [], fields: [], selectedId: null, loaded: false 
 let projectState = { projects: [], fields: [], selectedId: null, loaded: false };
 let moneyState = { wallets: [], categories: [], transactions: [], loaded: false };
 const moneyExpandedCategories = new Set();
+let moneyPendingCleaningPaymentId = null;
 
 const leadStatuses = ['new', 'contacted', 'proposal_sent', 'booked', 'closed'];
 const jobStages = ['awaiting_files', 'editing', 'review', 'revision', 'delivered', 'paid'];
@@ -2656,9 +2657,39 @@ async function saveWeeklyPayment(event) {
     closeWeeklyPaymentDialog();
     await loadCleaningShifts();
     setStatus($('shifts-status'), `Đã ghi nhận lương tuần ${shortDateLabel(weekStart)}.`, 'success');
+    const payment = weeklyPaymentFor(weekStart);
+    if (payment && window.confirm('Bạn có muốn cập nhật khoản nhận này vào Money không?')) {
+      await openCleaningPaymentInMoney(payment);
+    }
   } catch (error) {
     setStatus($('shifts-status'), error.message, 'error');
   }
+}
+
+async function openCleaningPaymentInMoney(payment) {
+  window.location.hash = '#money';
+  if (!moneyState.loaded) await loadMoney();
+  const existing = moneyState.transactions.find(transaction =>
+    transaction.source_type === 'cleaning_weekly_payment' && String(transaction.source_id) === String(payment.id)
+  );
+  if (existing) {
+    openMoneyTransactionDialog(existing);
+    setStatus($('money-status'), 'Khoản nhận này đã có giao dịch Money; bạn đang mở bản ghi hiện có để kiểm tra.', 'success');
+    return;
+  }
+  const audWallet = moneyState.wallets.find(wallet => wallet.currency === 'AUD');
+  const cleaningCategory = moneyState.categories.find(category => category.name === 'Cleaning' && category.type === 'income');
+  openMoneyTransactionDialog({
+    date: payment.paid_at,
+    type: 'income',
+    amount: payment.received_amount,
+    wallet_id: audWallet?.id || '',
+    category_id: cleaningCategory?.id || '',
+    merchant: 'Cleaning',
+    note: payment.note || '',
+    cleaningPaymentId: payment.id,
+  });
+  setStatus($('money-status'), audWallet ? 'Đã điền sẵn khoản Cleaning. Kiểm tra ví rồi bấm Lưu giao dịch.' : 'Chưa có ví AUD. Hãy tạo ví AUD trước khi lưu giao dịch.', audWallet ? 'success' : 'error');
 }
 
 async function deleteWeeklyPayment() {
@@ -3235,9 +3266,10 @@ function renderMoneyCategories() {
     if (!group.length) return '';
     return `<div class="money-category-group"><div class="money-category-group-title"><span>${label}</span><small>${group.length} nhóm</small></div>${group.map(parent => {
       const children = moneyState.categories.filter(child => child.parent_id === parent.id);
-      const childNames = children.map(child => escapeHtml(child.name)).join(' · ');
       const expanded = moneyExpandedCategories.has(parent.id);
-      return `<article class="money-category-row ${expanded ? 'is-expanded' : ''}"><button type="button" class="money-category-summary" data-money-category-toggle="${parent.id}" aria-expanded="${expanded}" ${children.length ? '' : 'disabled'}><span class="money-category-heading"><strong>${escapeHtml(parent.name)}</strong><span>${children.length} mục con</span></span><span class="money-category-summary-end"><span class="money-type-badge ${type}">${type === 'income' ? 'Thu' : 'Chi'}</span>${children.length ? '<span class="money-category-chevron" aria-hidden="true">⌄</span>' : ''}</span></button>${expanded && children.length ? `<div class="money-category-child-list">${children.map(child => `<span class="money-category-child-chip">${escapeHtml(child.name)}</span>`).join('')}</div>` : ''}</article>`;
+      const actions = `<span class="money-category-actions"><button type="button" class="text-button" data-money-category-edit="${parent.id}">Sửa</button>${parent.is_system ? '' : `<button type="button" class="text-button danger-link" data-money-category-delete="${parent.id}">Xóa</button>`}</span>`;
+      const childRows = children.map(child => `<div class="money-category-child-row"><span class="money-category-child-name"><span aria-hidden="true">↳</span>${escapeHtml(child.name)}</span><span class="money-category-actions"><button type="button" class="text-button" data-money-category-edit="${child.id}">Sửa</button>${child.is_system ? '' : `<button type="button" class="text-button danger-link" data-money-category-delete="${child.id}">Xóa</button>`}</span></div>`).join('');
+      return `<article class="money-category-card ${expanded ? 'is-expanded' : ''}"><div class="money-category-row"><button type="button" class="money-category-summary" data-money-category-toggle="${parent.id}" aria-expanded="${expanded}" ${children.length ? '' : 'disabled'}><span class="money-category-heading"><strong>${escapeHtml(parent.name)}</strong><span>${children.length ? `${children.length} mục con` : 'Nhóm độc lập'}</span></span><span class="money-category-summary-end"><span class="money-type-badge ${type}">${type === 'income' ? 'Thu' : 'Chi'}</span>${children.length ? '<span class="money-category-chevron" aria-hidden="true">⌄</span>' : ''}</span></button>${actions}</div>${expanded && children.length ? `<div class="money-category-child-list">${childRows}</div>` : ''}</article>`;
     }).join('')}</div>`;
   };
   $('money-categories').innerHTML = parents.length ? `${renderGroup('expense', 'Chi tiêu')}${renderGroup('income', 'Thu nhập')}` : '<p class="empty-cell">Chưa có danh mục.</p>';
@@ -3256,10 +3288,10 @@ function renderMoneyTransactions() {
   }).join('')}</div>` : '<div class="money-empty-state">Chưa có giao dịch trong bộ lọc này.</div>';
 }
 
-function syncMoneyCategoryParentOptions() {
+function syncMoneyCategoryParentOptions(excludeId = null) {
   const type = $('money-category-type').value;
-  const parents = moneyState.categories.filter(category => category.type === type && !category.parent_id);
-  $('money-category-parent').innerHTML = '<option value="">Không có</option>' + parents.map(parent => `<option value="${parent.id}">${escapeHtml(parent.name)}</option>`).join('');
+  const parents = moneyState.categories.filter(category => category.type === type && !category.parent_id && category.id !== Number(excludeId));
+  $('money-category-parent').innerHTML = '<option value="">Nhóm cha</option>' + parents.map(parent => `<option value="${parent.id}">${escapeHtml(parent.name)}</option>`).join('');
 }
 
 function syncMoneyTransactionOptions() {
@@ -3321,6 +3353,7 @@ async function deleteMoneyWallet(walletId) {
 
 function openMoneyTransactionDialog(transaction = null) {
   $('money-transaction-form').reset();
+  moneyPendingCleaningPaymentId = transaction?.cleaningPaymentId || null;
   $('money-transaction-id').value = transaction?.id || '';
   $('money-transaction-date').value = transaction?.date || localDateIso();
   $('money-transaction-type').value = transaction?.type || 'expense';
@@ -3347,10 +3380,41 @@ async function deleteMoneyTransaction(transactionId) {
   } catch (error) { setStatus($('money-status'), error.message, 'error'); }
 }
 
+function openMoneyCategoryDialog(category = null) {
+  $('money-category-form').reset();
+  $('money-category-id').value = category?.id || '';
+  $('money-category-dialog-title').textContent = category ? 'Sửa danh mục' : 'Thêm danh mục';
+  $('money-category-name').value = category?.name || '';
+  $('money-category-type').value = category?.type || 'expense';
+  syncMoneyCategoryParentOptions(category?.id || null);
+  $('money-category-parent').value = category?.parent_id || '';
+  $('money-category-dialog').showModal();
+}
+
+async function deleteMoneyCategory(categoryId) {
+  const category = moneyState.categories.find(item => item.id === Number(categoryId));
+  if (!category || category.is_system) {
+    setStatus($('money-status'), 'Danh mục mặc định của hệ thống không thể xóa.', 'error');
+    return;
+  }
+  const children = moneyState.categories.filter(item => item.parent_id === category.id);
+  if (children.length) {
+    setStatus($('money-status'), 'Hãy xóa các danh mục con trước khi xóa nhóm cha.', 'error');
+    return;
+  }
+  if (!window.confirm(`Xóa danh mục “${category.name}”?`)) return;
+  try {
+    await adminRequest(`/api/v1/admin/money/categories/${category.id}`, { method: 'DELETE' });
+    await loadMoney();
+  } catch (error) { setStatus($('money-status'), error.message, 'error'); }
+}
+
 async function saveMoneyCategory(event) {
   event.preventDefault();
   try {
-    await adminRequest('/api/v1/admin/money/categories', { method: 'POST', body: JSON.stringify({ name: $('money-category-name').value.trim(), type: $('money-category-type').value, parent_id: $('money-category-parent').value ? Number($('money-category-parent').value) : null }) });
+    const id = Number($('money-category-id').value || 0);
+    const payload = { name: $('money-category-name').value.trim(), type: $('money-category-type').value, parent_id: $('money-category-parent').value ? Number($('money-category-parent').value) : null };
+    await adminRequest(id ? `/api/v1/admin/money/categories/${id}` : '/api/v1/admin/money/categories', { method: id ? 'PATCH' : 'POST', body: JSON.stringify(payload) });
     $('money-category-dialog').close(); await loadMoney();
   } catch (error) { setStatus($('money-status'), error.message, 'error'); }
 }
@@ -3360,7 +3424,13 @@ async function saveMoneyTransaction(event) {
   try {
     const id = Number($('money-transaction-id').value || 0);
     const payload = { date: $('money-transaction-date').value, type: $('money-transaction-type').value, amount: Number($('money-transaction-amount').value), wallet_id: Number($('money-transaction-wallet').value), category_id: $('money-transaction-category').value ? Number($('money-transaction-category').value) : null, to_wallet_id: $('money-transaction-to-wrap').hidden ? null : Number($('money-transaction-to').value), merchant: $('money-transaction-merchant').value.trim() || null, note: $('money-transaction-note').value.trim() || null };
-    await adminRequest(id ? `/api/v1/admin/money/transactions/${id}` : '/api/v1/admin/money/transactions', { method: id ? 'PATCH' : 'POST', body: JSON.stringify(payload) });
+    const cleaningPaymentId = moneyPendingCleaningPaymentId;
+    if (!id && cleaningPaymentId) {
+      await adminRequest(`/api/v1/admin/money/cleaning-payments/${cleaningPaymentId}/transaction`, { method: 'POST', body: JSON.stringify({ wallet_id: payload.wallet_id, category_id: payload.category_id }) });
+    } else {
+      await adminRequest(id ? `/api/v1/admin/money/transactions/${id}` : '/api/v1/admin/money/transactions', { method: id ? 'PATCH' : 'POST', body: JSON.stringify(payload) });
+    }
+    moneyPendingCleaningPaymentId = null;
     $('money-transaction-dialog').close(); await loadMoney();
   } catch (error) { setStatus($('money-status'), error.message, 'error'); }
 }
@@ -3410,8 +3480,18 @@ $('money-wallets').addEventListener('click', event => {
   if (edit) openMoneyWalletDialog(moneyState.wallets.find(wallet => wallet.id === Number(edit.dataset.moneyWalletEdit)));
   if (remove) deleteMoneyWallet(Number(remove.dataset.moneyWalletDelete));
 });
-$('money-category-new').addEventListener('click', () => { syncMoneyCategoryParentOptions(); $('money-category-dialog').showModal(); });
+ $('money-category-new').addEventListener('click', () => openMoneyCategoryDialog());
 $('money-categories').addEventListener('click', event => {
+  const edit = event.target.closest('[data-money-category-edit]');
+  const remove = event.target.closest('[data-money-category-delete]');
+  if (edit) {
+    openMoneyCategoryDialog(moneyState.categories.find(category => category.id === Number(edit.dataset.moneyCategoryEdit)));
+    return;
+  }
+  if (remove) {
+    deleteMoneyCategory(Number(remove.dataset.moneyCategoryDelete));
+    return;
+  }
   const toggle = event.target.closest('[data-money-category-toggle]');
   if (!toggle) return;
   const categoryId = Number(toggle.dataset.moneyCategoryToggle);
@@ -3429,7 +3509,11 @@ $('money-transactions').addEventListener('click', event => {
 bindFormSubmit($('money-wallet-form'), saveMoneyWallet);
 bindFormSubmit($('money-category-form'), saveMoneyCategory);
 bindFormSubmit($('money-transaction-form'), saveMoneyTransaction);
-$('money-category-type').addEventListener('change', syncMoneyCategoryParentOptions);
+$('money-category-type').addEventListener('change', () => {
+  const currentParent = $('money-category-parent').value;
+  syncMoneyCategoryParentOptions(Number($('money-category-id').value || 0));
+  if ([...$('money-category-parent').options].some(option => option.value === currentParent)) $('money-category-parent').value = currentParent;
+});
 $('money-transaction-type').addEventListener('change', () => { $('money-transaction-to-wrap').hidden = $('money-transaction-type').value !== 'transfer'; $('money-transaction-category').disabled = $('money-transaction-type').value === 'transfer'; syncMoneyTransactionOptions(); });
 document.querySelectorAll('[data-money-close]').forEach(button => button.addEventListener('click', () => $(button.dataset.moneyClose).close()));
 $('people-load').addEventListener('click', () => loadPeople(peopleState.selectedId));

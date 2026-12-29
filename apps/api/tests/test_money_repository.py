@@ -10,6 +10,7 @@ from app.money_repository import (
     list_transactions,
     list_wallets,
     money_overview,
+    update_category,
 )
 from app.sqlalchemy_tables import metadata
 
@@ -74,3 +75,18 @@ def test_empty_wallet_can_be_deleted() -> None:
     wallet = create_wallet(db, {"name": "Empty wallet", "currency": "AUD"})
     assert delete_wallet(db, wallet["id"]) is True
     assert list_wallets(db)["total"] == 0
+
+
+def test_custom_category_can_be_edited_but_used_category_cannot_be_deleted() -> None:
+    db = session()
+    wallet = create_wallet(db, {"name": "Bank", "currency": "AUD"})
+    category = create_category(db, {"name": "Coffee", "type": "expense"})
+    edited = update_category(db, category["id"], {"name": "Coffee shops", "type": "expense", "parent_id": None})
+    assert edited["name"] == "Coffee shops"
+    create_transaction(db, {"date": "2026-12-29", "type": "expense", "amount": 5, "wallet_id": wallet["id"], "category_id": category["id"]})
+    try:
+        from app.money_repository import archive_category
+        archive_category(db, category["id"])
+        assert False, "expected linked category protection"
+    except ValueError as error:
+        assert "linked transactions" in str(error)

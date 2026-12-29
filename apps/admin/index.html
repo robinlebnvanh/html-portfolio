@@ -16,7 +16,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="assets/css/admin.css?v=20261229-category-toggle">
+  <link rel="stylesheet" href="assets/css/admin.css?v=20261229-money-flow">
   <script src="assets/js/config.js"></script>
 </head>
 <body>
@@ -214,7 +214,7 @@
               <div id="money-wallets" class="item-list"><p class="empty-cell">Đang tải ví…</p></div>
             </div>
             <div class="admin-block">
-              <div class="block-heading"><div><p class="eyebrow">Categories</p><h4>Danh mục</h4><p class="block-subtitle">Nhóm cha và các mục con</p></div><button id="money-category-new" class="module-action compact-action" type="button">+ Thêm danh mục</button></div>
+              <div class="block-heading"><div><p class="eyebrow">Categories</p><h4>Danh mục</h4><p class="block-subtitle">Chọn nhóm để xem mục con · Sửa hoặc xóa ngay tại đây</p></div><button id="money-category-new" class="module-action compact-action" type="button">+ Thêm danh mục</button></div>
               <div id="money-categories" class="item-list"><p class="empty-cell">Đang tải danh mục…</p></div>
             </div>
           </div>
@@ -224,7 +224,7 @@
           </div>
           <input id="money-transaction-id" type="hidden">
           <dialog id="money-wallet-dialog" class="payment-dialog"><form id="money-wallet-form" class="payment-dialog-form"><div class="block-heading"><h4 id="money-wallet-dialog-title">Thêm ví</h4><button type="button" class="module-action compact-action" data-money-close="money-wallet-dialog">×</button></div><input id="money-wallet-id" type="hidden"><label class="field"><span>Tên ví *</span><input id="money-wallet-name" required maxlength="160"></label><div class="form-grid"><label class="field"><span>Loại ví</span><select id="money-wallet-type"><option value="bank">Bank</option><option value="cash">Cash</option><option value="savings">Savings</option><option value="credit_card">Credit card</option><option value="tax">Tax reserve</option></select></label><label class="field"><span>Currency *</span><select id="money-wallet-currency"><option value="AUD">AUD</option><option value="VND">VND</option></select></label></div><label class="field"><span>Số dư ban đầu</span><input id="money-wallet-opening" type="number" min="0" step="0.01" value="0"></label><label class="checkbox-field"><input id="money-wallet-tax" type="checkbox"><span>Ví dự phòng thuế</span></label><label class="checkbox-field"><input id="money-wallet-total" type="checkbox" checked><span>Tính vào tổng số dư</span></label><div class="form-actions"><button type="button" class="module-action" data-money-close="money-wallet-dialog">Hủy</button><button class="primary-button" type="submit">Lưu ví</button></div></form></dialog>
-          <dialog id="money-category-dialog" class="payment-dialog"><form id="money-category-form" class="payment-dialog-form"><div class="block-heading"><h4>Thêm danh mục</h4><button type="button" class="module-action compact-action" data-money-close="money-category-dialog">×</button></div><label class="field"><span>Tên danh mục *</span><input id="money-category-name" required maxlength="120"></label><div class="form-grid"><label class="field"><span>Loại</span><select id="money-category-type"><option value="expense">Expense</option><option value="income">Income</option></select></label><label class="field"><span>Danh mục cha</span><select id="money-category-parent"><option value="">Không có</option></select></label></div><div class="form-actions"><button type="button" class="module-action" data-money-close="money-category-dialog">Hủy</button><button class="primary-button" type="submit">Lưu danh mục</button></div></form></dialog>
+          <dialog id="money-category-dialog" class="payment-dialog"><form id="money-category-form" class="payment-dialog-form"><div class="block-heading"><h4 id="money-category-dialog-title">Thêm danh mục</h4><button type="button" class="module-action compact-action" data-money-close="money-category-dialog">×</button></div><input id="money-category-id" type="hidden"><p class="dialog-help">Danh mục chỉ có tối đa một cấp con. Danh mục đang được dùng trong giao dịch sẽ không thể xóa.</p><label class="field"><span>Tên danh mục *</span><input id="money-category-name" required maxlength="120"></label><div class="form-grid"><label class="field"><span>Loại</span><select id="money-category-type"><option value="expense">Chi tiêu</option><option value="income">Thu nhập</option></select></label><label class="field"><span>Thuộc nhóm</span><select id="money-category-parent"><option value="">Nhóm cha</option></select></label></div><div class="form-actions"><button type="button" class="module-action" data-money-close="money-category-dialog">Hủy</button><button class="primary-button" type="submit">Lưu danh mục</button></div></form></dialog>
           <dialog id="money-transaction-dialog" class="payment-dialog"><form id="money-transaction-form" class="payment-dialog-form"><div class="block-heading"><h4>Thêm giao dịch</h4><button type="button" class="module-action compact-action" data-money-close="money-transaction-dialog">×</button></div><label class="field"><span>Ngày *</span><input id="money-transaction-date" type="date" required></label><div class="form-grid"><label class="field"><span>Loại</span><select id="money-transaction-type"><option value="expense">Chi tiêu</option><option value="income">Thu nhập</option><option value="transfer">Chuyển ví</option></select></label><label class="field"><span>Số tiền *</span><input id="money-transaction-amount" type="number" min="0" step="0.01" required></label></div><div class="form-grid"><label class="field"><span>Ví *</span><select id="money-transaction-wallet" required></select></label><label class="field"><span>Danh mục</span><select id="money-transaction-category"><option value="">Không chọn</option></select></label></div><label id="money-transaction-to-wrap" class="field" hidden><span>Chuyển đến ví</span><select id="money-transaction-to"></select></label><label class="field"><span>Nơi chi / nguồn thu</span><input id="money-transaction-merchant" maxlength="160"></label><label class="field"><span>Ghi chú</span><textarea id="money-transaction-note" rows="2" maxlength="2000"></textarea></label><div class="form-actions"><button type="button" class="module-action" data-money-close="money-transaction-dialog">Hủy</button><button class="primary-button" type="submit">Lưu giao dịch</button></div></form></dialog>
         </section>
 
@@ -992,6 +992,6 @@
     </section>
   </main>
 
-  <script src="assets/js/admin.js?v=20261229-category-toggle"></script>
+  <script src="assets/js/admin.js?v=20261229-money-flow"></script>
 </body>
 </html>

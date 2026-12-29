@@ -1023,8 +1023,10 @@ h3 {
 }
 
 .money-grid { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, .95fr); gap: 1rem; margin: 1rem 0; }
-.money-wallet-card, .money-category-row { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: .85rem 0; border-bottom: 1px solid var(--line); }
-.money-wallet-card:last-child, .money-category-row:last-child { border-bottom: 0; }
+.money-wallet-card, .money-category-card { border-bottom: 1px solid var(--line); }
+.money-wallet-card { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: .85rem 0; }
+.money-category-card:last-child, .money-wallet-card:last-child { border-bottom: 0; }
+.money-category-row { display: flex; align-items: center; justify-content: space-between; gap: .75rem; padding: .72rem 0; }
 .money-wallet-main, .money-wallet-side, .money-transaction-info { min-width: 0; }
 .money-wallet-heading, .money-category-heading { display: flex; align-items: center; gap: .55rem; }
 .money-wallet-card strong, .money-category-row strong { display: block; }
@@ -1044,8 +1046,12 @@ h3 {
 .money-category-summary-end { display: flex; align-items: center; gap: .55rem; }
 .money-category-chevron { color: var(--muted); font-size: 1rem; line-height: 1; transition: transform .15s ease; }
 .money-category-row.is-expanded .money-category-chevron { transform: rotate(180deg); }
-.money-category-child-list { display: flex; flex-wrap: wrap; gap: .35rem; margin-top: .6rem; padding-left: .1rem; }
-.money-category-child-chip { border: 1px solid var(--line); border-radius: 999px; color: var(--muted); font-size: .72rem; padding: .25rem .48rem; }
+.money-category-actions { display: flex; align-items: center; gap: .45rem; flex: 0 0 auto; }
+.money-category-child-list { display: grid; gap: .2rem; margin: 0 0 .55rem 1rem; padding: .35rem 0 .1rem .75rem; border-left: 2px solid var(--line); }
+.money-category-child-row { display: flex; align-items: center; justify-content: space-between; gap: .75rem; min-height: 2rem; }
+.money-category-child-name { display: flex; align-items: center; gap: .45rem; color: var(--muted); font-size: .78rem; }
+.money-category-child-name > span { color: var(--accent); font-weight: 800; }
+.dialog-help { margin: -.2rem 0 .25rem; color: var(--muted); font-size: .78rem; line-height: 1.45; }
 .money-type-badge { border-radius: 999px; padding: .22rem .45rem; font-size: .68rem; font-weight: 800; }
 .money-type-badge.expense { background: #fff0ef; color: #b53a32; }
 .money-type-badge.income { background: #eaf8ef; color: #24754a; }

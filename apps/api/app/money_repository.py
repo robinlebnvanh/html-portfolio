@@ -202,12 +202,89 @@ def create_category(session: Session, values: dict[str, Any]) -> dict[str, Any]:
     return _category(dict(row))
 
 
+def update_category(session: Session, category_id: int, values: dict[str, Any]) -> dict[str, Any] | None:
+    existing = session.execute(
+        select(money_categories).where(money_categories.c.id == category_id)
+    ).mappings().first()
+    if not existing:
+        return None
+
+    category_type = str(values.get("type", existing["category_type"])).lower()
+    if category_type not in CATEGORY_TYPES:
+        raise ValueError("type must be income or expense")
+    name = str(values.get("name", existing["name"])).strip()
+    if not name:
+        raise ValueError("name must not be blank")
+    parent_id = values.get("parent_id", existing["parent_id"])
+    if parent_id == category_id:
+        raise ValueError("category cannot be its own parent")
+    if parent_id:
+        parent = session.execute(
+            select(money_categories).where(
+                money_categories.c.id == parent_id,
+                money_categories.c.archived_at.is_(None),
+            )
+        ).mappings().first()
+        if not parent:
+            raise ValueError("parent category not found")
+        if parent["parent_id"] is not None:
+            raise ValueError("only one child category level is supported")
+        if parent["category_type"] != category_type:
+            raise ValueError("parent and child category types must match")
+
+    # A parent with children cannot be converted into a child. This keeps the
+    # hierarchy strictly two levels deep.
+    child_count = session.execute(
+        select(func.count()).select_from(money_categories).where(
+            money_categories.c.parent_id == category_id,
+            money_categories.c.archived_at.is_(None),
+        )
+    ).scalar_one()
+    if child_count and parent_id is not None:
+        raise ValueError("parent category with children cannot become a child")
+    if child_count and category_type != existing["category_type"]:
+        raise ValueError("parent and child category types must match")
+
+    session.execute(
+        update(money_categories)
+        .where(money_categories.c.id == category_id)
+        .values(
+            name=name,
+            category_type=category_type,
+            parent_id=parent_id,
+            color=values.get("color", existing["color"]),
+            icon=values.get("icon", existing["icon"]),
+            updated_at=datetime.now(UTC),
+        )
+    )
+    session.commit()
+    row = session.execute(
+        select(money_categories).where(money_categories.c.id == category_id)
+    ).mappings().one()
+    return _category(dict(row))
+
+
 def archive_category(session: Session, category_id: int) -> bool:
     row = session.execute(select(money_categories).where(money_categories.c.id == category_id)).mappings().first()
     if not row:
         return False
     if row["is_system"]:
         raise ValueError("system categories cannot be archived")
+    child_count = session.execute(
+        select(func.count()).select_from(money_categories).where(
+            money_categories.c.parent_id == category_id,
+            money_categories.c.archived_at.is_(None),
+        )
+    ).scalar_one()
+    if child_count:
+        raise ValueError("category has active child categories; delete them first")
+    linked_count = session.execute(
+        select(func.count()).select_from(money_transactions).where(
+            money_transactions.c.category_id == category_id
+        )
+    ).scalar_one()
+    if linked_count:
+        raise ValueError("category has linked transactions; edit those transactions first")
     session.execute(update(money_categories).where(money_categories.c.id == category_id).values(archived_at=datetime.now(UTC).isoformat()))
     session.commit()
     return True
