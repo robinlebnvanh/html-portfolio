@@ -1047,6 +1047,7 @@ h3 {
 .money-category-chevron { color: var(--muted); font-size: 1rem; line-height: 1; transition: transform .15s ease; }
 .money-category-row.is-expanded .money-category-chevron { transform: rotate(180deg); }
 .money-category-actions { display: flex; align-items: center; gap: .45rem; flex: 0 0 auto; }
+.compact-text-button { padding: .16rem .35rem; font-size: .7rem; }
 .money-category-child-list { display: grid; gap: .2rem; margin: 0 0 .55rem 1rem; padding: .35rem 0 .1rem .75rem; border-left: 2px solid var(--line); }
 .money-category-child-row { display: flex; align-items: center; justify-content: space-between; gap: .75rem; min-height: 2rem; }
 .money-category-child-name { display: flex; align-items: center; gap: .45rem; color: var(--muted); font-size: .78rem; }

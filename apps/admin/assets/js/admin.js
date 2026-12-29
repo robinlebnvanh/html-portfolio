@@ -3267,8 +3267,8 @@ function renderMoneyCategories() {
     return `<div class="money-category-group"><div class="money-category-group-title"><span>${label}</span><small>${group.length} nhóm</small></div>${group.map(parent => {
       const children = moneyState.categories.filter(child => child.parent_id === parent.id);
       const expanded = moneyExpandedCategories.has(parent.id);
-      const actions = `<span class="money-category-actions"><button type="button" class="text-button" data-money-category-edit="${parent.id}">Sửa</button>${parent.is_system ? '' : `<button type="button" class="text-button danger-link" data-money-category-delete="${parent.id}">Xóa</button>`}</span>`;
-      const childRows = children.map(child => `<div class="money-category-child-row"><span class="money-category-child-name"><span aria-hidden="true">↳</span>${escapeHtml(child.name)}</span><span class="money-category-actions"><button type="button" class="text-button" data-money-category-edit="${child.id}">Sửa</button>${child.is_system ? '' : `<button type="button" class="text-button danger-link" data-money-category-delete="${child.id}">Xóa</button>`}</span></div>`).join('');
+      const actions = `<span class="money-category-actions"><button type="button" class="text-button compact-text-button" data-money-category-edit="${parent.id}">Sửa</button></span>`;
+      const childRows = children.map(child => `<div class="money-category-child-row"><span class="money-category-child-name"><span aria-hidden="true">↳</span>${escapeHtml(child.name)}</span><span class="money-category-actions"><button type="button" class="text-button compact-text-button" data-money-category-edit="${child.id}">Sửa</button></span></div>`).join('');
       return `<article class="money-category-card ${expanded ? 'is-expanded' : ''}"><div class="money-category-row"><button type="button" class="money-category-summary" data-money-category-toggle="${parent.id}" aria-expanded="${expanded}" ${children.length ? '' : 'disabled'}><span class="money-category-heading"><strong>${escapeHtml(parent.name)}</strong><span>${children.length ? `${children.length} mục con` : 'Nhóm độc lập'}</span></span><span class="money-category-summary-end"><span class="money-type-badge ${type}">${type === 'income' ? 'Thu' : 'Chi'}</span>${children.length ? '<span class="money-category-chevron" aria-hidden="true">⌄</span>' : ''}</span></button>${actions}</div>${expanded && children.length ? `<div class="money-category-child-list">${childRows}</div>` : ''}</article>`;
     }).join('')}</div>`;
   };
@@ -3384,6 +3384,7 @@ function openMoneyCategoryDialog(category = null) {
   $('money-category-form').reset();
   $('money-category-id').value = category?.id || '';
   $('money-category-dialog-title').textContent = category ? 'Sửa danh mục' : 'Thêm danh mục';
+  $('money-category-delete').hidden = !category || category.is_system;
   $('money-category-name').value = category?.name || '';
   $('money-category-type').value = category?.type || 'expense';
   syncMoneyCategoryParentOptions(category?.id || null);
@@ -3405,6 +3406,7 @@ async function deleteMoneyCategory(categoryId) {
   if (!window.confirm(`Xóa danh mục “${category.name}”?`)) return;
   try {
     await adminRequest(`/api/v1/admin/money/categories/${category.id}`, { method: 'DELETE' });
+    $('money-category-dialog').close();
     await loadMoney();
   } catch (error) { setStatus($('money-status'), error.message, 'error'); }
 }
@@ -3508,6 +3510,10 @@ $('money-transactions').addEventListener('click', event => {
 });
 bindFormSubmit($('money-wallet-form'), saveMoneyWallet);
 bindFormSubmit($('money-category-form'), saveMoneyCategory);
+$('money-category-delete').addEventListener('click', () => {
+  const categoryId = Number($('money-category-id').value || 0);
+  if (categoryId) deleteMoneyCategory(categoryId);
+});
 bindFormSubmit($('money-transaction-form'), saveMoneyTransaction);
 $('money-category-type').addEventListener('change', () => {
   const currentParent = $('money-category-parent').value;
