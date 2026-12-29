@@ -178,6 +178,24 @@ DELETE /api/v1/admin/weekly-payments/{week_start}
 
 The API calculates worked hours and gross AUD income server-side. A shift whose
 end time is earlier than its start time is treated as an overnight shift.
+
+## Personal finance / Money
+
+Migration `0016_money_module` adds the Admin personal finance ledger. It supports
+AUD and VND wallets, one-level parent/child categories, manual income/expense /
+transfer transactions, per-currency overview totals, and an idempotent endpoint
+for turning a recorded cleaning weekly payment into an AUD income transaction:
+
+```text
+GET/POST/PATCH /api/v1/admin/money/wallets
+GET/POST/DELETE /api/v1/admin/money/categories
+GET/POST/PATCH/DELETE /api/v1/admin/money/transactions
+GET            /api/v1/admin/money/overview
+POST           /api/v1/admin/money/cleaning-payments/{payment_id}/transaction
+```
+
+Transactions must use the currency of their wallet. Cross-currency transfers
+are intentionally not supported in this first version.
 Weekly payments use a Monday `week_start` and store the actual received amount,
 payment date, method, and optional note. The frontend compares this receipt with
 the current sum of shifts in that week, so later shift changes surface as an

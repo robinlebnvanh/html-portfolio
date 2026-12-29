@@ -44,6 +44,20 @@ from app.lead_repository import (
     list_leads,
     update_lead,
 )
+from app.money_repository import (
+    archive_category,
+    create_category,
+    create_cleaning_payment_transaction,
+    create_transaction,
+    create_wallet,
+    delete_transaction,
+    list_categories,
+    list_transactions,
+    list_wallets,
+    money_overview,
+    update_transaction,
+    update_wallet,
+)
 from app.portfolio_content_repository import (
     get_portfolio_content,
     seed_default_portfolio_content,
@@ -418,6 +432,63 @@ class WeeklyPaymentUpsert(BaseModel):
     paid_at: str = Field(min_length=10, max_length=10)
     payment_method: str | None = Field(default=None, max_length=40)
     note: str | None = Field(default=None, max_length=2000)
+
+
+class MoneyWalletCreate(BaseModel):
+    name: str = Field(min_length=1, max_length=160)
+    wallet_type: str = Field(default="bank", min_length=1, max_length=40)
+    currency: Literal["AUD", "VND"]
+    opening_balance: float = Field(default=0, ge=0, le=1000000000000)
+    is_tax_reserve: bool = False
+    include_in_total: bool = True
+
+
+class MoneyWalletUpdate(BaseModel):
+    name: str | None = Field(default=None, min_length=1, max_length=160)
+    wallet_type: str | None = Field(default=None, min_length=1, max_length=40)
+    currency: Literal["AUD", "VND"] | None = None
+    opening_balance: float | None = Field(default=None, ge=0, le=1000000000000)
+    is_tax_reserve: bool | None = None
+    include_in_total: bool | None = None
+
+
+class MoneyCategoryCreate(BaseModel):
+    name: str = Field(min_length=1, max_length=120)
+    type: Literal["income", "expense"]
+    parent_id: int | None = None
+    color: str | None = Field(default=None, max_length=20)
+    icon: str | None = Field(default=None, max_length=40)
+
+
+class MoneyTransactionCreate(BaseModel):
+    date: str = Field(min_length=10, max_length=10)
+    type: Literal["expense", "income", "transfer", "adjustment"]
+    amount: float = Field(ge=0, le=1000000000000)
+    wallet_id: int
+    currency: Literal["AUD", "VND"] | None = None
+    to_wallet_id: int | None = None
+    category_id: int | None = None
+    merchant: str | None = Field(default=None, max_length=160)
+    note: str | None = Field(default=None, max_length=2000)
+    status: Literal["planned", "cleared", "reconciled"] = "cleared"
+
+
+class MoneyTransactionUpdate(BaseModel):
+    date: str | None = Field(default=None, min_length=10, max_length=10)
+    type: Literal["expense", "income", "transfer", "adjustment"] | None = None
+    amount: float | None = Field(default=None, ge=0, le=1000000000000)
+    wallet_id: int | None = None
+    currency: Literal["AUD", "VND"] | None = None
+    to_wallet_id: int | None = None
+    category_id: int | None = None
+    merchant: str | None = Field(default=None, max_length=160)
+    note: str | None = Field(default=None, max_length=2000)
+    status: Literal["planned", "cleared", "reconciled"] | None = None
+
+
+class CleaningPaymentTransactionCreate(BaseModel):
+    wallet_id: int
+    category_id: int | None = None
 
 
 class TaskCreate(BaseModel):
@@ -1006,6 +1077,116 @@ def delete_admin_weekly_payment(week_start: str) -> Response:
     if not deleted:
         raise HTTPException(status_code=404, detail="weekly payment not found")
     return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+@app.get("/api/v1/admin/money/overview", tags=["money-admin"], dependencies=[Depends(require_admin_token)])
+def admin_money_overview(currency: str | None = None) -> dict[str, Any]:
+    try:
+        with get_session() as session:
+            return money_overview(session, currency)
+    except ValueError as error:
+        raise HTTPException(status_code=422, detail=str(error)) from error
+
+
+@app.get("/api/v1/admin/money/wallets", tags=["money-admin"], dependencies=[Depends(require_admin_token)])
+def admin_money_wallets(include_archived: bool = False) -> dict[str, Any]:
+    with get_session() as session:
+        return list_wallets(session, include_archived)
+
+
+@app.post("/api/v1/admin/money/wallets", status_code=status.HTTP_201_CREATED, tags=["money-admin"], dependencies=[Depends(require_admin_token)])
+def create_admin_money_wallet(payload: MoneyWalletCreate) -> dict[str, Any]:
+    try:
+        with get_session() as session:
+            return {"wallet": create_wallet(session, payload.model_dump())}
+    except ValueError as error:
+        raise HTTPException(status_code=422, detail=str(error)) from error
+
+
+@app.patch("/api/v1/admin/money/wallets/{wallet_id}", tags=["money-admin"], dependencies=[Depends(require_admin_token)])
+def update_admin_money_wallet(wallet_id: int, payload: MoneyWalletUpdate) -> dict[str, Any]:
+    try:
+        with get_session() as session:
+            wallet = update_wallet(session, wallet_id, payload.model_dump(exclude_unset=True))
+    except ValueError as error:
+        raise HTTPException(status_code=422, detail=str(error)) from error
+    if wallet is None:
+        raise HTTPException(status_code=404, detail="wallet not found")
+    return {"wallet": wallet}
+
+
+@app.get("/api/v1/admin/money/categories", tags=["money-admin"], dependencies=[Depends(require_admin_token)])
+def admin_money_categories(include_archived: bool = False) -> dict[str, Any]:
+    with get_session() as session:
+        return list_categories(session, include_archived)
+
+
+@app.post("/api/v1/admin/money/categories", status_code=status.HTTP_201_CREATED, tags=["money-admin"], dependencies=[Depends(require_admin_token)])
+def create_admin_money_category(payload: MoneyCategoryCreate) -> dict[str, Any]:
+    try:
+        with get_session() as session:
+            return {"category": create_category(session, payload.model_dump())}
+    except ValueError as error:
+        raise HTTPException(status_code=422, detail=str(error)) from error
+
+
+@app.delete("/api/v1/admin/money/categories/{category_id}", status_code=status.HTTP_204_NO_CONTENT, tags=["money-admin"], dependencies=[Depends(require_admin_token)])
+def archive_admin_money_category(category_id: int) -> Response:
+    try:
+        with get_session() as session:
+            archived = archive_category(session, category_id)
+    except ValueError as error:
+        raise HTTPException(status_code=422, detail=str(error)) from error
+    if not archived:
+        raise HTTPException(status_code=404, detail="category not found")
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+@app.get("/api/v1/admin/money/transactions", tags=["money-admin"], dependencies=[Depends(require_admin_token)])
+def admin_money_transactions(currency: str | None = None, from_date: str | None = None, to_date: str | None = None, transaction_type: str | None = None) -> dict[str, Any]:
+    try:
+        with get_session() as session:
+            return list_transactions(session, currency, from_date, to_date, transaction_type)
+    except ValueError as error:
+        raise HTTPException(status_code=422, detail=str(error)) from error
+
+
+@app.post("/api/v1/admin/money/transactions", status_code=status.HTTP_201_CREATED, tags=["money-admin"], dependencies=[Depends(require_admin_token)])
+def create_admin_money_transaction(payload: MoneyTransactionCreate) -> dict[str, Any]:
+    try:
+        with get_session() as session:
+            return {"transaction": create_transaction(session, payload.model_dump())}
+    except ValueError as error:
+        raise HTTPException(status_code=422, detail=str(error)) from error
+
+
+@app.patch("/api/v1/admin/money/transactions/{transaction_id}", tags=["money-admin"], dependencies=[Depends(require_admin_token)])
+def update_admin_money_transaction(transaction_id: int, payload: MoneyTransactionUpdate) -> dict[str, Any]:
+    try:
+        with get_session() as session:
+            transaction = update_transaction(session, transaction_id, payload.model_dump(exclude_unset=True))
+    except ValueError as error:
+        raise HTTPException(status_code=422, detail=str(error)) from error
+    if transaction is None:
+        raise HTTPException(status_code=404, detail="transaction not found")
+    return {"transaction": transaction}
+
+
+@app.delete("/api/v1/admin/money/transactions/{transaction_id}", status_code=status.HTTP_204_NO_CONTENT, tags=["money-admin"], dependencies=[Depends(require_admin_token)])
+def delete_admin_money_transaction(transaction_id: int) -> Response:
+    with get_session() as session:
+        if not delete_transaction(session, transaction_id):
+            raise HTTPException(status_code=404, detail="transaction not found")
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+@app.post("/api/v1/admin/money/cleaning-payments/{payment_id}/transaction", status_code=status.HTTP_201_CREATED, tags=["money-admin"], dependencies=[Depends(require_admin_token)])
+def create_admin_cleaning_payment_transaction(payment_id: int, payload: CleaningPaymentTransactionCreate) -> dict[str, Any]:
+    try:
+        with get_session() as session:
+            return {"transaction": create_cleaning_payment_transaction(session, payment_id, payload.wallet_id, payload.category_id)}
+    except ValueError as error:
+        raise HTTPException(status_code=422, detail=str(error)) from error
 
 
 @app.get("/api/v1/admin/people", tags=["people-admin"], dependencies=[Depends(require_admin_token)])

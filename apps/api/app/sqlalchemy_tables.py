@@ -379,6 +379,65 @@ weekly_payments = sa.Table(
     sa.UniqueConstraint("week_start", name="uq_weekly_payments_week_start"),
 )
 
+money_wallets = sa.Table(
+    "money_wallets",
+    metadata,
+    sa.Column("id", sa.Integer, primary_key=True),
+    sa.Column("name", sa.String(length=160), nullable=False),
+    sa.Column("wallet_type", sa.String(length=40), nullable=False, server_default="bank"),
+    sa.Column("currency", sa.String(length=3), nullable=False),
+    sa.Column("opening_balance", sa.Numeric(14, 2), nullable=False, server_default="0"),
+    sa.Column("is_tax_reserve", sa.Boolean, nullable=False, server_default=sa.false()),
+    sa.Column("include_in_total", sa.Boolean, nullable=False, server_default=sa.true()),
+    sa.Column("archived_at", sa.String(length=35)),
+    sa.Column("created_at", sa.DateTime(timezone=True), nullable=False, server_default=sa.text("CURRENT_TIMESTAMP")),
+    sa.Column("updated_at", sa.DateTime(timezone=True), nullable=False, server_default=sa.text("CURRENT_TIMESTAMP")),
+    sa.CheckConstraint("currency IN ('AUD', 'VND')", name="ck_money_wallets_currency"),
+    sa.CheckConstraint("opening_balance >= 0", name="ck_money_wallets_opening_balance"),
+)
+
+money_categories = sa.Table(
+    "money_categories",
+    metadata,
+    sa.Column("id", sa.Integer, primary_key=True),
+    sa.Column("name", sa.String(length=120), nullable=False),
+    sa.Column("category_type", sa.String(length=20), nullable=False),
+    sa.Column("parent_id", sa.Integer, sa.ForeignKey("money_categories.id", ondelete="RESTRICT")),
+    sa.Column("color", sa.String(length=20)),
+    sa.Column("icon", sa.String(length=40)),
+    sa.Column("is_system", sa.Boolean, nullable=False, server_default=sa.false()),
+    sa.Column("archived_at", sa.String(length=35)),
+    sa.Column("created_at", sa.DateTime(timezone=True), nullable=False, server_default=sa.text("CURRENT_TIMESTAMP")),
+    sa.Column("updated_at", sa.DateTime(timezone=True), nullable=False, server_default=sa.text("CURRENT_TIMESTAMP")),
+    sa.CheckConstraint("category_type IN ('income', 'expense')", name="ck_money_categories_type"),
+    sa.UniqueConstraint("category_type", "name", "parent_id", name="uq_money_categories_name_parent"),
+)
+
+money_transactions = sa.Table(
+    "money_transactions",
+    metadata,
+    sa.Column("id", sa.Integer, primary_key=True),
+    sa.Column("transaction_date", sa.String(length=10), nullable=False),
+    sa.Column("transaction_type", sa.String(length=20), nullable=False),
+    sa.Column("amount", sa.Numeric(14, 2), nullable=False),
+    sa.Column("currency", sa.String(length=3), nullable=False),
+    sa.Column("wallet_id", sa.Integer, sa.ForeignKey("money_wallets.id", ondelete="RESTRICT"), nullable=False),
+    sa.Column("to_wallet_id", sa.Integer, sa.ForeignKey("money_wallets.id", ondelete="RESTRICT")),
+    sa.Column("category_id", sa.Integer, sa.ForeignKey("money_categories.id", ondelete="RESTRICT")),
+    sa.Column("merchant", sa.String(length=160)),
+    sa.Column("note", sa.Text),
+    sa.Column("status", sa.String(length=20), nullable=False, server_default="cleared"),
+    sa.Column("source_type", sa.String(length=60)),
+    sa.Column("source_id", sa.String(length=80)),
+    sa.Column("created_at", sa.DateTime(timezone=True), nullable=False, server_default=sa.text("CURRENT_TIMESTAMP")),
+    sa.Column("updated_at", sa.DateTime(timezone=True), nullable=False, server_default=sa.text("CURRENT_TIMESTAMP")),
+    sa.CheckConstraint("transaction_type IN ('expense', 'income', 'transfer', 'adjustment')", name="ck_money_transactions_type"),
+    sa.CheckConstraint("status IN ('planned', 'cleared', 'reconciled')", name="ck_money_transactions_status"),
+    sa.CheckConstraint("amount >= 0", name="ck_money_transactions_amount"),
+    sa.CheckConstraint("currency IN ('AUD', 'VND')", name="ck_money_transactions_currency"),
+    sa.UniqueConstraint("source_type", "source_id", name="uq_money_transactions_source"),
+)
+
 people = sa.Table(
     "people",
     metadata,

@@ -1022,6 +1022,17 @@ h3 {
   margin: 18px 0;
 }
 
+.money-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; margin: 1rem 0; }
+.money-wallet-card, .money-category-row { display: flex; align-items: center; justify-content: space-between; gap: .75rem; padding: .85rem 0; border-bottom: 1px solid var(--line); }
+.money-wallet-card:last-child, .money-category-row:last-child { border-bottom: 0; }
+.money-wallet-card strong, .money-category-row strong { display: block; }
+.money-wallet-card p, .money-category-row p { margin: .2rem 0 0; color: var(--muted); font-size: .82rem; }
+.money-currency-badge { font-family: var(--mono); font-size: .75rem; color: var(--accent); }
+.money-category-children { margin: .45rem 0 0 1rem; padding-left: .75rem; border-left: 2px solid var(--line); }
+.money-category-child { color: var(--muted); font-size: .85rem; padding: .2rem 0; }
+.money-transactions-block { overflow: hidden; }
+@media (max-width: 800px) { .money-grid { grid-template-columns: 1fr; } }
+
 .shift-view-tabs {
   display: inline-grid;
   grid-template-columns: repeat(2, minmax(130px, 1fr));

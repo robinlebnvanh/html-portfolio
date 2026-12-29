@@ -270,6 +270,56 @@ CREATE TABLE IF NOT EXISTS weekly_payments (
     updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 
+CREATE TABLE IF NOT EXISTS money_wallets (
+    id INTEGER PRIMARY KEY,
+    name TEXT NOT NULL,
+    wallet_type TEXT NOT NULL DEFAULT 'bank',
+    currency TEXT NOT NULL CHECK (currency IN ('AUD', 'VND')),
+    opening_balance NUMERIC NOT NULL DEFAULT 0 CHECK (opening_balance >= 0),
+    is_tax_reserve INTEGER NOT NULL DEFAULT 0,
+    include_in_total INTEGER NOT NULL DEFAULT 1,
+    archived_at TEXT,
+    created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE IF NOT EXISTS money_categories (
+    id INTEGER PRIMARY KEY,
+    name TEXT NOT NULL,
+    category_type TEXT NOT NULL CHECK (category_type IN ('income', 'expense')),
+    parent_id INTEGER REFERENCES money_categories(id) ON DELETE RESTRICT,
+    color TEXT,
+    icon TEXT,
+    is_system INTEGER NOT NULL DEFAULT 0,
+    archived_at TEXT,
+    created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    UNIQUE (category_type, name, parent_id)
+);
+
+CREATE TABLE IF NOT EXISTS money_transactions (
+    id INTEGER PRIMARY KEY,
+    transaction_date TEXT NOT NULL,
+    transaction_type TEXT NOT NULL CHECK (transaction_type IN ('expense', 'income', 'transfer', 'adjustment')),
+    amount NUMERIC NOT NULL CHECK (amount >= 0),
+    currency TEXT NOT NULL CHECK (currency IN ('AUD', 'VND')),
+    wallet_id INTEGER NOT NULL REFERENCES money_wallets(id) ON DELETE RESTRICT,
+    to_wallet_id INTEGER REFERENCES money_wallets(id) ON DELETE RESTRICT,
+    category_id INTEGER REFERENCES money_categories(id) ON DELETE RESTRICT,
+    merchant TEXT,
+    note TEXT,
+    status TEXT NOT NULL DEFAULT 'cleared' CHECK (status IN ('planned', 'cleared', 'reconciled')),
+    source_type TEXT,
+    source_id TEXT,
+    created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    UNIQUE (source_type, source_id)
+);
+
+CREATE INDEX IF NOT EXISTS ix_money_transactions_date ON money_transactions(transaction_date DESC);
+CREATE INDEX IF NOT EXISTS ix_money_transactions_wallet ON money_transactions(wallet_id);
+CREATE INDEX IF NOT EXISTS ix_money_categories_parent ON money_categories(parent_id);
+
 CREATE TABLE IF NOT EXISTS people (
     id INTEGER PRIMARY KEY,
     full_name TEXT NOT NULL,

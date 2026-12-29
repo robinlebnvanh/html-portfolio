@@ -1,12 +1,12 @@
-const CACHE_NAME = 'robin-admin-shell-v4-relations';
+const CACHE_NAME = 'robin-admin-shell-v5-money';
 const APP_SHELL = [
   './',
   './index.html',
   './offline.html',
   './manifest.webmanifest',
-  './assets/css/admin.css?v=20261228-relations',
+  './assets/css/admin.css?v=20261229-money',
   './assets/js/config.js',
-  './assets/js/admin.js?v=20261228-relations',
+  './assets/js/admin.js?v=20261229-money',
   './assets/icons/admin-180.png',
   './assets/icons/admin-192.png',
   './assets/icons/admin-512.png',

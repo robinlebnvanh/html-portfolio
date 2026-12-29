@@ -1,0 +1,56 @@
+from sqlalchemy import create_engine
+from sqlalchemy.orm import Session
+
+from app.money_repository import (
+    create_category,
+    create_transaction,
+    create_wallet,
+    list_categories,
+    list_transactions,
+    list_wallets,
+    money_overview,
+)
+from app.sqlalchemy_tables import metadata
+
+
+def session() -> Session:
+    engine = create_engine("sqlite:///:memory:")
+    metadata.create_all(engine)
+    return Session(engine)
+
+
+def test_wallet_currency_and_balances_are_separate() -> None:
+    db = session()
+    aud = create_wallet(db, {"name": "Bank", "currency": "AUD", "opening_balance": 100})
+    vnd = create_wallet(db, {"name": "Vietnam cash", "currency": "VND", "opening_balance": 1000000})
+    assert aud["balance"] == 100
+    assert vnd["balance"] == 1000000
+    create_transaction(db, {"date": "2026-12-29", "type": "income", "amount": 50, "wallet_id": aud["id"]})
+    create_transaction(db, {"date": "2026-12-29", "type": "expense", "amount": 20, "wallet_id": vnd["id"]})
+    balances = {item["currency"]: item["balance"] for item in list_wallets(db)["wallets"]}
+    assert balances == {"AUD": 150, "VND": 999980}
+
+
+def test_category_is_one_level_and_transaction_type_matches() -> None:
+    db = session()
+    categories = list_categories(db)["categories"]
+    parent = next(item for item in categories if item["name"] == "Food & Dining")
+    child = create_category(db, {"name": "Coffee", "type": "expense", "parent_id": parent["id"]})
+    assert child["parent_id"] == parent["id"]
+    try:
+        create_category(db, {"name": "Too deep", "type": "expense", "parent_id": child["id"]})
+        assert False, "expected one-level validation"
+    except ValueError as error:
+        assert "one child" in str(error)
+
+
+def test_transaction_and_overview() -> None:
+    db = session()
+    wallet = create_wallet(db, {"name": "Bank", "currency": "AUD"})
+    category = next(item for item in list_categories(db)["categories"] if item["name"] == "Food & Dining")
+    create_transaction(db, {"date": "2026-12-29", "type": "expense", "amount": 25, "wallet_id": wallet["id"], "category_id": category["id"]})
+    result = list_transactions(db)
+    assert result["total"] == 1
+    overview = money_overview(db, "AUD")
+    assert overview["expense"] == 25
+    assert overview["net"] == -25
