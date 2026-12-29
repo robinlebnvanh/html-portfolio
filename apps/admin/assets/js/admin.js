@@ -511,6 +511,39 @@ function adminToken() {
   return sessionStorage.getItem(tokenKey) || '';
 }
 
+// Prevent rapid double-clicks (or repeated Enter presses) from creating
+// duplicate records while the first request is still in flight.
+function bindFormSubmit(form, handler) {
+  form.addEventListener('submit', async event => {
+    if (form.dataset.submitting === 'true') {
+      event.preventDefault();
+      return;
+    }
+
+    form.dataset.submitting = 'true';
+    form.setAttribute('aria-busy', 'true');
+    const submitter = event.submitter || form.querySelector('button[type="submit"]');
+    const originalLabel = submitter?.textContent;
+    if (submitter) {
+      submitter.disabled = true;
+      submitter.setAttribute('aria-disabled', 'true');
+      submitter.textContent = 'Đang lưu…';
+    }
+
+    try {
+      await handler(event);
+    } finally {
+      form.dataset.submitting = 'false';
+      form.removeAttribute('aria-busy');
+      if (submitter) {
+        submitter.disabled = false;
+        submitter.removeAttribute('aria-disabled');
+        if (originalLabel !== undefined) submitter.textContent = originalLabel;
+      }
+    }
+  });
+}
+
 function wait(milliseconds) {
   return new Promise(resolve => window.setTimeout(resolve, milliseconds));
 }
@@ -3254,7 +3287,7 @@ async function saveMoneyTransaction(event) {
   } catch (error) { setStatus($('money-status'), error.message, 'error'); }
 }
 
-loginForm.addEventListener('submit', async event => {
+bindFormSubmit(loginForm, async event => {
   event.preventDefault();
   const email = emailInput.value.trim();
   const password = passwordInput.value;
@@ -3295,9 +3328,9 @@ moneyCurrencyFilter.addEventListener('change', loadMoney);
 $('money-wallet-new').addEventListener('click', openMoneyWalletDialog);
 $('money-category-new').addEventListener('click', () => { syncMoneyCategoryParentOptions(); $('money-category-dialog').showModal(); });
 $('money-transaction-new').addEventListener('click', () => { $('money-transaction-form').reset(); $('money-transaction-date').value = localDateIso(); syncMoneyTransactionOptions(); $('money-transaction-dialog').showModal(); });
-$('money-wallet-form').addEventListener('submit', saveMoneyWallet);
-$('money-category-form').addEventListener('submit', saveMoneyCategory);
-$('money-transaction-form').addEventListener('submit', saveMoneyTransaction);
+bindFormSubmit($('money-wallet-form'), saveMoneyWallet);
+bindFormSubmit($('money-category-form'), saveMoneyCategory);
+bindFormSubmit($('money-transaction-form'), saveMoneyTransaction);
 $('money-category-type').addEventListener('change', syncMoneyCategoryParentOptions);
 $('money-transaction-type').addEventListener('change', () => { $('money-transaction-to-wrap').hidden = $('money-transaction-type').value !== 'transfer'; $('money-transaction-category').disabled = $('money-transaction-type').value === 'transfer'; syncMoneyTransactionOptions(); });
 document.querySelectorAll('[data-money-close]').forEach(button => button.addEventListener('click', () => $(button.dataset.moneyClose).close()));
@@ -3306,8 +3339,8 @@ $('person-new').addEventListener('click', () => openPersonDialog());
 $('people-add-field').addEventListener('click', () => $('people-field-dialog').showModal());
 $('person-dialog-close').addEventListener('click', () => $('person-dialog').close());
 $('people-field-close').addEventListener('click', () => $('people-field-dialog').close());
-$('person-form').addEventListener('submit', savePerson);
-$('people-field-form').addEventListener('submit', createPeopleField);
+bindFormSubmit($('person-form'), savePerson);
+bindFormSubmit($('people-field-form'), createPeopleField);
 $('person-archive').addEventListener('click', archiveCurrentPerson);
 $('people-search').addEventListener('input', renderPeopleList);
 $('people-field-type').addEventListener('change', () => {
@@ -3336,8 +3369,8 @@ $('company-new').addEventListener('click', () => openCompanyDialog());
 $('company-add-field').addEventListener('click', () => $('company-field-dialog').showModal());
 $('company-dialog-close').addEventListener('click', () => $('company-dialog').close());
 $('company-field-close').addEventListener('click', () => $('company-field-dialog').close());
-$('company-form').addEventListener('submit', saveCompany);
-$('company-field-form').addEventListener('submit', event => saveEntityField(event, 'company'));
+bindFormSubmit($('company-form'), saveCompany);
+bindFormSubmit($('company-field-form'), event => saveEntityField(event, 'company'));
 $('company-archive').addEventListener('click', () => archiveDirectoryEntity('company'));
 $('companies').addEventListener('click', async event => {
   const select = event.target.closest('[data-company-select]'); const edit = event.target.closest('[data-company-edit]'); const person = event.target.closest('[data-person-open]'); const project = event.target.closest('[data-project-open]');
@@ -3352,8 +3385,8 @@ $('project-new').addEventListener('click', () => openProjectDialog());
 $('project-add-field').addEventListener('click', () => $('project-field-dialog').showModal());
 $('project-dialog-close').addEventListener('click', () => $('project-dialog').close());
 $('project-field-close').addEventListener('click', () => $('project-field-dialog').close());
-$('project-form').addEventListener('submit', saveProject);
-$('project-field-form').addEventListener('submit', event => saveEntityField(event, 'project'));
+bindFormSubmit($('project-form'), saveProject);
+bindFormSubmit($('project-field-form'), event => saveEntityField(event, 'project'));
 $('project-archive').addEventListener('click', () => archiveDirectoryEntity('project'));
 $('projects').addEventListener('click', async event => {
   const select = event.target.closest('[data-project-select]'); const edit = event.target.closest('[data-project-edit]'); const person = event.target.closest('[data-person-open]'); const task = event.target.closest('[data-related-task-open]');
@@ -3367,8 +3400,8 @@ $('task-new').addEventListener('click', () => openTaskDialog());
 $('task-add-column').addEventListener('click', () => $('task-field-dialog').showModal());
 $('task-dialog-close').addEventListener('click', () => $('task-dialog').close());
 $('task-field-close').addEventListener('click', () => $('task-field-dialog').close());
-$('task-form').addEventListener('submit', saveTask);
-$('task-field-form').addEventListener('submit', createTaskField);
+bindFormSubmit($('task-form'), saveTask);
+bindFormSubmit($('task-field-form'), createTaskField);
 $('task-archive').addEventListener('click', archiveCurrentTask);
 $('task-status').addEventListener('change', toggleBlockedReason);
 $('task-checklist-add').addEventListener('click', addChecklistItem);
@@ -3427,7 +3460,7 @@ stockTabs.forEach(tab => {
 });
 
 $('blog-load').addEventListener('click', loadBlogPosts);
-$('blog-form').addEventListener('submit', saveBlogPost);
+bindFormSubmit($('blog-form'), saveBlogPost);
 $('blog-new').addEventListener('click', () => fillBlogForm(null));
 $('blog-delete').addEventListener('click', deleteBlogPost);
 $('blog-upload-cover').addEventListener('click', () => {
@@ -3457,7 +3490,7 @@ $('stock-clear-filters').addEventListener('click', () => {
   $('stock-filter-to').value = '';
   renderStockViews();
 });
-$('holding-form').addEventListener('submit', saveHolding);
+bindFormSubmit($('holding-form'), saveHolding);
 $('holding-cancel').addEventListener('click', resetHoldingForm);
 $('holdings-body').addEventListener('click', event => {
   const editButton = event.target.closest('[data-holding-edit]');
@@ -3469,13 +3502,13 @@ $('holdings-body').addEventListener('click', event => {
   if (deleteButton) deleteHolding(Number(deleteButton.dataset.holdingDelete));
 });
 
-$('watchlist-form').addEventListener('submit', saveWatchlistItem);
+bindFormSubmit($('watchlist-form'), saveWatchlistItem);
 $('watchlist-list').addEventListener('click', event => {
   const button = event.target.closest('[data-watch-delete]');
   if (button) deleteWatchlistItem(button.dataset.watchDelete);
 });
 
-$('journal-form').addEventListener('submit', saveJournal);
+bindFormSubmit($('journal-form'), saveJournal);
 $('journal-delete').addEventListener('click', () => deleteJournal());
 $('journals-body').addEventListener('click', event => {
   const editButton = event.target.closest('[data-journal-edit]');
@@ -3484,7 +3517,7 @@ $('journals-body').addEventListener('click', event => {
   if (deleteButton) deleteJournal(deleteButton.dataset.journalDelete);
 });
 
-$('trade-form').addEventListener('submit', saveTrade);
+bindFormSubmit($('trade-form'), saveTrade);
 $('trade-cancel').addEventListener('click', resetTradeForm);
 $('trades-body').addEventListener('click', event => {
   const editButton = event.target.closest('[data-trade-edit]');
@@ -3494,7 +3527,7 @@ $('trades-body').addEventListener('click', event => {
 });
 
 $('portfolio-load').addEventListener('click', loadPortfolioContent);
-$('portfolio-form').addEventListener('submit', savePortfolioContent);
+bindFormSubmit($('portfolio-form'), savePortfolioContent);
 $('portfolio-form').addEventListener('input', () => {
   setPortfolioDirty(true);
   savePortfolioDraft();
@@ -3617,7 +3650,7 @@ $('shift-page-next').addEventListener('click', () => {
   shiftCurrentPage += 1;
   renderShiftDashboard();
 });
-shiftForm.addEventListener('submit', saveCleaningShift);
+bindFormSubmit(shiftForm, saveCleaningShift);
 $('shift-cancel').addEventListener('click', resetShiftForm);
 ['shift-start', 'shift-end', 'shift-break', 'shift-rate'].forEach(id => {
   $(id).addEventListener('input', previewShiftCalculation);
@@ -3663,7 +3696,7 @@ shiftViewTabs.forEach(tab => {
     document.querySelector(`[data-shift-view="${nextView}"]`).focus();
   });
 });
-$('weekly-payment-form').addEventListener('submit', saveWeeklyPayment);
+bindFormSubmit($('weekly-payment-form'), saveWeeklyPayment);
 $('weekly-payment-amount').addEventListener('input', updateWeeklyPaymentDifference);
 $('weekly-payment-delete').addEventListener('click', deleteWeeklyPayment);
 ['weekly-payment-close', 'weekly-payment-cancel'].forEach(id => {
@@ -3684,7 +3717,7 @@ document.addEventListener('keydown', event => {
 });
 
 $('leads-load').addEventListener('click', loadLeads);
-$('manual-lead-form').addEventListener('submit', createManualLead);
+bindFormSubmit($('manual-lead-form'), createManualLead);
 $('lead-status-filter').addEventListener('change', loadLeads);
 $('lead-channel-filter').addEventListener('change', () => renderLeads(filteredLeads()));
 $('lead-search').addEventListener('input', () => {

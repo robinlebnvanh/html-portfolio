@@ -1,12 +1,12 @@
-const CACHE_NAME = 'robin-admin-shell-v5-money';
+const CACHE_NAME = 'robin-admin-shell-v6-submit-lock';
 const APP_SHELL = [
   './',
   './index.html',
   './offline.html',
   './manifest.webmanifest',
-  './assets/css/admin.css?v=20261229-money',
+  './assets/css/admin.css?v=20261229-submit-lock',
   './assets/js/config.js',
-  './assets/js/admin.js?v=20261229-money',
+  './assets/js/admin.js?v=20261229-submit-lock',
   './assets/icons/admin-180.png',
   './assets/icons/admin-192.png',
   './assets/icons/admin-512.png',
