@@ -1,6 +1,7 @@
 const config = window.PRJ008_ADMIN_CONFIG || {};
 const apiBaseUrl = config.apiBaseUrl || 'http://localhost:8001';
 const tokenKey = 'prj008AdminToken';
+let apiReadyAfterLogin = false;
 const shiftPageSize = 20;
 
 const $ = id => document.getElementById(id);
@@ -780,6 +781,7 @@ async function loginAdmin(email, password) {
     const body = await response.json().catch(() => ({}));
     throw apiError(response, body);
   }
+  apiReadyAfterLogin = true;
   return response.json();
 }
 
@@ -789,7 +791,10 @@ async function validateSession() {
 
 async function loadDashboard() {
   apiBaseUrlValue.textContent = apiBaseUrl;
-  await Promise.all([checkHealth(), loadAdminSummary()]);
+  const healthCheck = apiReadyAfterLogin
+    ? Promise.resolve(setStatus(apiStatusValue, 'Online', 'success'))
+    : checkHealth();
+  await Promise.all([healthCheck, loadAdminSummary()]);
 }
 
 async function loadAdminSummary() {
@@ -3309,14 +3314,9 @@ async function loadMoney() {
   setStatus($('money-status'), 'Đang tải dữ liệu tài chính…');
   try {
     const currency = moneyCurrencyFilter.value === 'all' ? '' : `?currency=${moneyCurrencyFilter.value}`;
-    const [overview, wallets, categories, transactions] = await Promise.all([
-      adminRequest(`/api/v1/admin/money/overview${currency}`),
-      adminRequest('/api/v1/admin/money/wallets'),
-      adminRequest('/api/v1/admin/money/categories'),
-      adminRequest('/api/v1/admin/money/transactions'),
-    ]);
-    moneyState.wallets = wallets.wallets || []; moneyState.categories = categories.categories || []; moneyState.transactions = transactions.transactions || []; moneyState.loaded = true;
-    renderMoneyMetrics(overview); renderMoneyWallets(); renderMoneyCategories(); renderMoneyTransactions(); syncMoneyTransactionOptions();
+    const payload = await adminRequest(`/api/v1/admin/money/dashboard${currency}`);
+    moneyState.wallets = payload.wallets?.wallets || []; moneyState.categories = payload.categories?.categories || []; moneyState.transactions = payload.transactions?.transactions || []; moneyState.loaded = true;
+    renderMoneyMetrics(payload.overview); renderMoneyWallets(); renderMoneyCategories(); renderMoneyTransactions(); syncMoneyTransactionOptions();
     setStatus($('money-status'), `Đã tải ${moneyState.wallets.length} ví và ${moneyState.transactions.length} giao dịch.`, 'success');
   } catch (error) { setStatus($('money-status'), error.message, 'error'); }
 }

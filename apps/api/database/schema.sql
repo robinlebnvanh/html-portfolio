@@ -319,6 +319,11 @@ CREATE TABLE IF NOT EXISTS money_transactions (
 CREATE INDEX IF NOT EXISTS ix_money_transactions_date ON money_transactions(transaction_date DESC);
 CREATE INDEX IF NOT EXISTS ix_money_transactions_wallet ON money_transactions(wallet_id);
 CREATE INDEX IF NOT EXISTS ix_money_categories_parent ON money_categories(parent_id);
+CREATE INDEX IF NOT EXISTS ix_money_transactions_currency_date ON money_transactions(currency, transaction_date);
+CREATE INDEX IF NOT EXISTS ix_money_transactions_category ON money_transactions(category_id);
+CREATE INDEX IF NOT EXISTS ix_money_transactions_to_wallet ON money_transactions(to_wallet_id);
+CREATE INDEX IF NOT EXISTS ix_money_wallets_currency ON money_wallets(currency);
+CREATE INDEX IF NOT EXISTS ix_money_categories_type_archived ON money_categories(category_type, archived_at);
 
 CREATE TABLE IF NOT EXISTS people (
     id INTEGER PRIMARY KEY,

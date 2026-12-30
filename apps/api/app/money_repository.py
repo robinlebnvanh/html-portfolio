@@ -171,7 +171,6 @@ def delete_wallet(session: Session, wallet_id: int) -> bool:
 
 
 def list_categories(session: Session, include_archived: bool = False) -> dict[str, Any]:
-    seed_default_categories(session)
     query = select(money_categories)
     if not include_archived:
         query = query.where(money_categories.c.archived_at.is_(None))
@@ -367,14 +366,17 @@ def delete_transaction(session: Session, transaction_id: int) -> bool:
     return True
 
 
-def money_overview(session: Session, currency: str | None = None) -> dict[str, Any]:
+def _money_overview_from_data(
+    wallets: list[dict[str, Any]],
+    transactions: list[dict[str, Any]],
+    currency: str | None = None,
+) -> dict[str, Any]:
     if currency and str(currency).upper() not in SUPPORTED_CURRENCIES:
         raise ValueError("currency must be AUD or VND")
     currency = str(currency).upper() if currency else None
-    wallets = list_wallets(session)["wallets"]
     if currency:
         wallets = [wallet for wallet in wallets if wallet["currency"] == currency]
-    transactions = list_transactions(session, currency=currency)["transactions"]
+        transactions = [item for item in transactions if item["currency"] == currency]
     currencies = sorted({wallet["currency"] for wallet in wallets} | {item["currency"] for item in transactions})
     totals = {}
     for code in currencies:
@@ -384,6 +386,22 @@ def money_overview(session: Session, currency: str | None = None) -> dict[str, A
     selected = currency
     values = totals.get(selected, {"income": 0, "expense": 0, "net": 0}) if selected else {"income": None, "expense": None, "net": None}
     return {"currency": selected or "all", "wallets": wallets, **values, "totals": totals, "transaction_count": len(transactions), "balances": {code: round(sum(wallet["balance"] for wallet in wallets if wallet["currency"] == code and wallet["include_in_total"]), 2) for code in sorted({wallet["currency"] for wallet in wallets})}}
+
+
+def money_overview(session: Session, currency: str | None = None) -> dict[str, Any]:
+    wallets = list_wallets(session)["wallets"]
+    transactions = list_transactions(session)["transactions"]
+    return _money_overview_from_data(wallets, transactions, currency)
+
+
+def money_dashboard(session: Session, currency: str | None = None) -> dict[str, Any]:
+    """Return the Money workspace payload using one database session."""
+
+    wallets = list_wallets(session)
+    categories = list_categories(session)
+    transactions = list_transactions(session)
+    overview = _money_overview_from_data(wallets["wallets"], transactions["transactions"], currency)
+    return {"overview": overview, "wallets": wallets, "categories": categories, "transactions": transactions}
 
 
 def create_cleaning_payment_transaction(session: Session, payment_id: int, wallet_id: int, category_id: int | None = None) -> dict[str, Any]:

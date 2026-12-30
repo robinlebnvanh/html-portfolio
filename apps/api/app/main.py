@@ -55,7 +55,9 @@ from app.money_repository import (
     list_categories,
     list_transactions,
     list_wallets,
+    money_dashboard,
     money_overview,
+    seed_default_categories,
     update_category,
     update_transaction,
     update_wallet,
@@ -732,6 +734,7 @@ with get_session() as startup_session:
     seed_default_blog_posts(startup_session)
     seed_default_portfolio_content(startup_session)
     sync_default_portfolio_projects(startup_session)
+    seed_default_categories(startup_session)
     ensure_bootstrap_admin_user(startup_session)
 
 
@@ -1094,6 +1097,15 @@ def admin_money_overview(currency: str | None = None) -> dict[str, Any]:
     try:
         with get_session() as session:
             return money_overview(session, currency)
+    except ValueError as error:
+        raise HTTPException(status_code=422, detail=str(error)) from error
+
+
+@app.get("/api/v1/admin/money/dashboard", tags=["money-admin"], dependencies=[Depends(require_admin_token)])
+def admin_money_dashboard(currency: str | None = None) -> dict[str, Any]:
+    try:
+        with get_session() as session:
+            return money_dashboard(session, currency)
     except ValueError as error:
         raise HTTPException(status_code=422, detail=str(error)) from error
 
