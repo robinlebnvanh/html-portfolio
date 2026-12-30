@@ -442,16 +442,18 @@ kbd {
   border: 0;
   border-radius: 6px;
   padding: 0 14px;
-  background: transparent;
+  background: rgba(255, 255, 255, .38);
   color: var(--muted);
   cursor: pointer;
   font-weight: 800;
   white-space: nowrap;
+  transition: background .16s ease, color .16s ease, box-shadow .16s ease, transform .16s ease;
 }
 
 .subnav-item.active {
-  background: var(--accent);
+  background: linear-gradient(135deg, #0f766e, #138971);
   color: #fff;
+  box-shadow: 0 5px 12px rgba(15, 118, 110, .22);
 }
 
 .subnav-item:hover:not(.active),
@@ -1125,9 +1127,11 @@ kbd {
 .money-hero select option { background: #fff; color: var(--text); }
 .money-section .status-text { margin: -10px 0 -4px; }
 .money-tabs { display: inline-flex; width: fit-content; gap: 4px; border: 1px solid var(--line); border-radius: 12px; padding: 4px; background: var(--surface-muted); }
-.money-tab { min-height: 38px; border: 0; border-radius: 9px; padding: 0 17px; background: transparent; color: var(--muted); cursor: pointer; font-size: .82rem; font-weight: 800; }
+.money-tab { min-height: 38px; border: 0; border-radius: 9px; padding: 0 17px; background: rgba(255, 255, 255, .38); color: var(--muted); cursor: pointer; font-size: .82rem; font-weight: 800; transition: background .16s ease, color .16s ease, box-shadow .16s ease, transform .16s ease; }
 .money-tab:hover { color: var(--text); background: #fff; }
-.money-tab.is-active { background: var(--surface-strong); color: #fff; box-shadow: 0 4px 10px rgba(17, 24, 39, .16); }
+.money-tab.is-active { color: #fff; box-shadow: 0 5px 12px rgba(15, 118, 110, .2); transform: translateY(-1px); }
+.money-tab[data-money-view="overview"].is-active { background: linear-gradient(135deg, #0f766e, #138971); }
+.money-tab[data-money-view="categories"].is-active { background: linear-gradient(135deg, #4f46a5, #6366c7); box-shadow: 0 5px 12px rgba(79, 70, 165, .2); }
 .money-view-panel { display: grid; gap: 16px; }
 .money-section .shift-metrics { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; margin: 0; }
 .money-metric-card { position: relative; overflow: hidden; min-height: 148px; border: 0; border-radius: 16px; padding: 19px 20px; box-shadow: 0 12px 30px rgba(23, 32, 51, .07); }
@@ -1249,12 +1253,13 @@ kbd {
   border: 0;
   border-radius: 6px;
   padding: 8px 18px;
-  background: transparent;
+  background: rgba(255, 255, 255, .38);
   color: var(--muted);
   cursor: pointer;
   font: inherit;
   font-size: 0.9rem;
   font-weight: 800;
+  transition: background .16s ease, color .16s ease, box-shadow .16s ease, transform .16s ease;
 }
 
 .shift-view-tab:hover {
@@ -1262,10 +1267,15 @@ kbd {
 }
 
 .shift-view-tab.is-active {
-  background: var(--surface);
-  color: var(--accent-strong);
-  box-shadow: 0 2px 8px rgba(23, 32, 51, 0.08);
+  color: #fff;
+  box-shadow: 0 5px 12px rgba(15, 118, 110, .22);
+  transform: translateY(-1px);
 }
+
+.shift-view-tab[data-shift-view="payroll"] { color: #0f766e; }
+.shift-view-tab[data-shift-view="payroll"].is-active { background: linear-gradient(135deg, #0f766e, #138971); color: #fff; }
+.shift-view-tab[data-shift-view="history"] { color: #3157a5; }
+.shift-view-tab[data-shift-view="history"].is-active { background: linear-gradient(135deg, #3157a5, #4774c4); color: #fff; box-shadow: 0 5px 12px rgba(49, 87, 165, .22); }
 
 .shift-view-tab:focus-visible,
 .weekly-payroll-toggle:focus-visible,
@@ -2428,9 +2438,10 @@ kbd {
   font-size: .82rem;
   font-weight: 700;
   padding: 8px 11px;
+  transition: background .16s ease, color .16s ease, box-shadow .16s ease, transform .16s ease;
 }
-.task-filter.active,
-.task-view.active { background: #fff; box-shadow: 0 1px 4px rgb(15 23 42 / 10%); color: #111827; }
+.task-filter.active { background: #fff; box-shadow: 0 1px 4px rgb(15 23 42 / 10%); color: #111827; }
+.task-view.active { background: linear-gradient(135deg, #0f766e, #138971); box-shadow: 0 5px 12px rgba(15, 118, 110, .2); color: #fff; transform: translateY(-1px); }
 .task-search { flex: 1; min-width: 190px; }
 .task-search input,
 #task-owner-filter { border: 1px solid #d7dee8; border-radius: 10px; min-height: 40px; padding: 0 12px; width: 100%; }
