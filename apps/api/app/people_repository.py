@@ -26,7 +26,7 @@ VALID_FIELD_TYPES = {"text", "number", "date", "datetime", "checkbox", "select",
 PERSON_FIELDS = {
     "full_name", "preferred_name", "first_name", "last_name", "email", "phone",
     "birthday", "pronouns", "relationship", "organization", "job_title", "address",
-    "avatar_url", "website_url", "notes", "tags", "custom_values",
+    "avatar_url", "website_url", "notes", "page_content", "tags", "custom_values",
 }
 
 
@@ -81,6 +81,7 @@ def _normalize(values: dict[str, Any], existing: dict[str, Any] | None = None) -
         "avatar_url": _optional(merged.get("avatar_url")),
         "website_url": _optional(merged.get("website_url")),
         "notes": _optional(merged.get("notes")),
+        "page_content_json": json.dumps(merged.get("page_content") or [], ensure_ascii=False),
         "tags_json": json.dumps([str(tag).strip() for tag in tags if str(tag).strip()], ensure_ascii=False),
     }
 
@@ -151,6 +152,7 @@ def _serialize(session: Session, rows: list[dict[str, Any]], include_related: bo
         item = dict(row)
         item["display_name"] = item["preferred_name"] or item["full_name"]
         item["tags"] = _json_load(item.pop("tags_json"), [])
+        item["page_content"] = _json_load(item.pop("page_content_json"), [])
         item["custom_values"] = customs.get(item["id"], {})
         item["related_count"] = int(counts.get(item["id"], 0))
         item["created_at"] = _iso(item["created_at"])

@@ -75,7 +75,7 @@ let payrollExpanded = false;
 let expandedPayrollWeek = null;
 let taskState = { tasks: [], fields: [], loaded: false, filter: 'today', view: 'table' };
 let draggedTaskId = null;
-let peopleState = { people: [], fields: [], selectedId: null, loaded: false };
+let peopleState = { people: [], fields: [], selectedId: null, loaded: false, pageBlocks: [] };
 let companyState = { companies: [], fields: [], selectedId: null, loaded: false };
 let projectState = { projects: [], fields: [], selectedId: null, loaded: false };
 let moneyState = { wallets: [], categories: [], transactions: [], loaded: false };
@@ -3021,7 +3021,70 @@ function showPeopleIndex() {
   $('people-index-view').hidden = false;
   $('person-record-view').hidden = true;
   peopleState.selectedId = null;
+  peopleState.pageBlocks = [];
   renderPeopleList();
+}
+
+const personPageBlockLabels = {
+  paragraph: 'Text',
+  heading: 'Heading',
+  bulleted_list: 'Bulleted list',
+  todo: 'To-do',
+  divider: 'Divider',
+  link: 'Link',
+};
+
+function normalizedPersonPageBlocks(person) {
+  if (Array.isArray(person.page_content) && person.page_content.length) return person.page_content;
+  if (person.notes) return [{ type: 'paragraph', text: person.notes }];
+  return [{ type: 'paragraph', text: '' }];
+}
+
+function personPageBlockEditor(block, index) {
+  const type = personPageBlockLabels[block.type] ? block.type : 'paragraph';
+  const text = escapeHtml(block.text || '');
+  const label = escapeHtml(block.label || '');
+  const url = escapeHtml(block.url || '');
+  const content = type === 'divider'
+    ? '<span class="person-page-divider-preview" aria-hidden="true"></span>'
+    : type === 'link'
+      ? `<div class="person-page-link-fields"><input data-page-block-field="label" value="${label}" placeholder="Link text"><input data-page-block-field="url" type="url" value="${url}" placeholder="https://…"></div>`
+      : type === 'todo'
+        ? `<label class="person-page-todo-field"><input data-page-block-field="checked" type="checkbox" ${block.checked ? 'checked' : ''}><input data-page-block-field="text" value="${text}" placeholder="To-do item"></label>`
+        : type === 'heading'
+          ? `<input class="person-page-heading-input" data-page-block-field="text" value="${text}" placeholder="Heading">`
+          : `<textarea data-page-block-field="text" rows="2" placeholder="Type something…">${text}</textarea>`;
+  return `<article class="person-page-block" data-page-block-index="${index}"><div class="person-page-block-toolbar"><select data-page-block-type aria-label="Block type">${Object.entries(personPageBlockLabels).map(([key, value]) => `<option value="${key}" ${key === type ? 'selected' : ''}>${value}</option>`).join('')}</select><div class="person-page-block-actions"><button type="button" class="module-action compact-action" data-person-page-move="up" aria-label="Move block up">↑</button><button type="button" class="module-action compact-action" data-person-page-move="down" aria-label="Move block down">↓</button><button type="button" class="module-action compact-action" data-person-page-remove aria-label="Remove block">×</button></div></div><div class="person-page-block-content">${content}</div></article>`;
+}
+
+function renderPersonPageEditor() {
+  const editor = $('person-page-editor');
+  if (!editor) return;
+  editor.innerHTML = `<div class="person-page-editor-heading"><div><p class="eyebrow">Page content</p><h5>Thêm nội dung vào hồ sơ</h5></div><button type="button" class="primary-button compact-action" data-person-page-save>Lưu page</button></div><div class="person-page-block-toolbar-add"><span>Chèn</span>${Object.entries(personPageBlockLabels).map(([key, value]) => `<button type="button" class="module-action compact-action" data-person-page-add="${key}">+ ${value}</button>`).join('')}</div><div class="person-page-blocks">${peopleState.pageBlocks.map(personPageBlockEditor).join('')}</div>`;
+}
+
+function readPersonPageBlocks() {
+  return [...document.querySelectorAll('#person-page-editor .person-page-block')].map(row => {
+    const type = row.querySelector('[data-page-block-type]')?.value || 'paragraph';
+    const block = { type };
+    row.querySelectorAll('[data-page-block-field]').forEach(field => {
+      const key = field.dataset.pageBlockField;
+      block[key] = field.type === 'checkbox' ? field.checked : field.value.trim();
+    });
+    return block;
+  }).filter(block => block.type === 'divider' || block.text || block.label || block.url);
+}
+
+async function savePersonPage(personId) {
+  const blocks = readPersonPageBlocks();
+  try {
+    setStatus($('people-status'), 'Đang lưu page…');
+    const payload = await adminRequest(`/api/v1/admin/people/${personId}`, { method: 'PATCH', body: JSON.stringify({ page_content: blocks }) });
+    const index = peopleState.people.findIndex(person => person.id === Number(personId));
+    if (index >= 0) peopleState.people[index] = { ...peopleState.people[index], ...payload.person };
+    renderPersonDetail(payload.person);
+    setStatus($('people-status'), 'Đã lưu nội dung page.', 'success');
+  } catch (error) { setStatus($('people-status'), error.message, 'error'); }
 }
 
 function personProfileItem(label, value, href = '') {
@@ -3039,11 +3102,13 @@ function renderPersonRelated(person) {
 
 function renderPersonDetail(person) {
   peopleState.selectedId = person.id;
+  peopleState.pageBlocks = normalizedPersonPageBlocks(person);
   $('people').classList.add('is-record-view');
   $('people-index-view').hidden = true;
   $('person-record-view').hidden = false;
   const customItems = peopleState.fields.map(field => personProfileItem(field.name, Array.isArray(person.custom_values?.[field.field_key]) ? person.custom_values[field.field_key].join(', ') : person.custom_values?.[field.field_key])).join('');
-  $('person-detail').innerHTML = `<div class="person-detail-header"><div class="person-detail-identity">${personAvatar(person, true)}<div><p class="eyebrow">People profile</p><h4>${escapeHtml(person.display_name)}</h4><p>${escapeHtml([person.job_title, person.organization].filter(Boolean).join(' · ') || person.relationship || 'People profile')}</p></div></div><button class="module-action" type="button" data-person-edit="${person.id}">Chỉnh sửa</button></div><div class="person-profile-grid">${personProfileItem('Họ tên đầy đủ', person.full_name)}${personProfileItem('Email', person.email, person.email ? `mailto:${person.email}` : '')}${personProfileItem('Điện thoại', person.phone, person.phone ? `tel:${person.phone}` : '')}${personProfileItem('Ngày sinh', person.birthday)}${personProfileItem('Đại từ', person.pronouns)}${personProfileItem('Mối quan hệ', person.relationship)}${personProfileItem('Tổ chức', person.organization)}${personProfileItem('Chức danh', person.job_title)}${personProfileItem('Địa chỉ', person.address)}${personProfileItem('Website', person.website_url, person.website_url)}${personProfileItem('Tags', (person.tags || []).join(', '))}${customItems}</div>${person.notes ? `<section class="person-page-section"><h5>Ghi chú</h5><div class="person-notes">${escapeHtml(person.notes)}</div></section>` : ''}${renderPersonRelated(person)}`;
+  $('person-detail').innerHTML = `<div class="person-detail-header"><div class="person-detail-identity">${personAvatar(person, true)}<div><p class="eyebrow">People profile</p><h4>${escapeHtml(person.display_name)}</h4><p>${escapeHtml([person.job_title, person.organization].filter(Boolean).join(' · ') || person.relationship || 'People profile')}</p></div></div><button class="module-action" type="button" data-person-edit="${person.id}">Chỉnh sửa properties</button></div><div class="person-profile-grid">${personProfileItem('Họ tên đầy đủ', person.full_name)}${personProfileItem('Email', person.email, person.email ? `mailto:${person.email}` : '')}${personProfileItem('Điện thoại', person.phone, person.phone ? `tel:${person.phone}` : '')}${personProfileItem('Ngày sinh', person.birthday)}${personProfileItem('Đại từ', person.pronouns)}${personProfileItem('Mối quan hệ', person.relationship)}${personProfileItem('Tổ chức', person.organization)}${personProfileItem('Chức danh', person.job_title)}${personProfileItem('Địa chỉ', person.address)}${personProfileItem('Website', person.website_url, person.website_url)}${personProfileItem('Tags', (person.tags || []).join(', '))}${customItems}</div><section id="person-page-editor" class="person-page-section person-page-editor"></section>${renderPersonRelated(person)}`;
+  renderPersonPageEditor();
   renderPeopleList();
 }
 
@@ -3723,6 +3788,33 @@ $('people').addEventListener('click', async event => {
     showPeopleIndex();
     return;
   }
+  const pageAdd = event.target.closest('[data-person-page-add]');
+  const pageRemove = event.target.closest('[data-person-page-remove]');
+  const pageMove = event.target.closest('[data-person-page-move]');
+  const pageSave = event.target.closest('[data-person-page-save]');
+  if (pageAdd) {
+    peopleState.pageBlocks = readPersonPageBlocks();
+    peopleState.pageBlocks.push({ type: pageAdd.dataset.personPageAdd, text: '' });
+    renderPersonPageEditor();
+    return;
+  }
+  if (pageRemove || pageMove) {
+    peopleState.pageBlocks = readPersonPageBlocks();
+    const row = event.target.closest('[data-page-block-index]');
+    const index = Number(row?.dataset.pageBlockIndex);
+    if (pageRemove) peopleState.pageBlocks.splice(index, 1);
+    if (pageMove) {
+      const next = pageMove.dataset.personPageMove === 'up' ? index - 1 : index + 1;
+      if (next >= 0 && next < peopleState.pageBlocks.length) [peopleState.pageBlocks[index], peopleState.pageBlocks[next]] = [peopleState.pageBlocks[next], peopleState.pageBlocks[index]];
+    }
+    if (!peopleState.pageBlocks.length) peopleState.pageBlocks.push({ type: 'paragraph', text: '' });
+    renderPersonPageEditor();
+    return;
+  }
+  if (pageSave) {
+    await savePersonPage(peopleState.selectedId);
+    return;
+  }
   const selectTarget = event.target.closest('[data-person-select]');
   const editTarget = event.target.closest('[data-person-edit]');
   const taskTarget = event.target.closest('[data-related-task-open]');
@@ -3738,6 +3830,11 @@ $('people').addEventListener('click', async event => {
   }
   if (projectTarget) { window.location.hash = '#projects'; if (!projectState.loaded) await loadProjects(Number(projectTarget.dataset.projectOpen)); else await selectProject(Number(projectTarget.dataset.projectOpen)); }
   if (companyTarget) { window.location.hash = '#companies'; if (!companyState.loaded) await loadCompanies(Number(companyTarget.dataset.companyOpen)); else await selectCompany(Number(companyTarget.dataset.companyOpen)); }
+});
+$('people').addEventListener('change', event => {
+  if (!event.target.closest('[data-page-block-type]')) return;
+  peopleState.pageBlocks = readPersonPageBlocks();
+  renderPersonPageEditor();
 });
 $('companies-load').addEventListener('click', () => loadCompanies(companyState.selectedId));
 $('companies-search').addEventListener('input', renderCompanyList);

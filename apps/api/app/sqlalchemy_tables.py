@@ -457,6 +457,7 @@ people = sa.Table(
     sa.Column("avatar_url", sa.String(length=1000)),
     sa.Column("website_url", sa.String(length=1000)),
     sa.Column("notes", sa.Text),
+    sa.Column("page_content_json", sa.Text, nullable=False, server_default="[]"),
     sa.Column("tags_json", sa.Text, nullable=False, server_default="[]"),
     sa.Column("archived_at", sa.String(length=35)),
     sa.Column("created_at", sa.DateTime(timezone=True), nullable=False, server_default=sa.text("CURRENT_TIMESTAMP")),

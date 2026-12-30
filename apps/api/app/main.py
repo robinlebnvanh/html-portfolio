@@ -597,6 +597,7 @@ class PersonCreate(BaseModel):
     avatar_url: str | None = Field(default=None, max_length=1000)
     website_url: str | None = Field(default=None, max_length=1000)
     notes: str | None = Field(default=None, max_length=10000)
+    page_content: list[dict[str, Any]] = Field(default_factory=list, max_length=100)
     tags: list[str] = Field(default_factory=list, max_length=50)
     custom_values: dict[str, Any] = Field(default_factory=dict)
 
@@ -617,6 +618,7 @@ class PersonUpdate(BaseModel):
     avatar_url: str | None = Field(default=None, max_length=1000)
     website_url: str | None = Field(default=None, max_length=1000)
     notes: str | None = Field(default=None, max_length=10000)
+    page_content: list[dict[str, Any]] | None = Field(default=None, max_length=100)
     tags: list[str] | None = Field(default=None, max_length=50)
     custom_values: dict[str, Any] | None = None
 

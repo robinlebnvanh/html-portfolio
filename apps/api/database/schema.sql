@@ -342,6 +342,7 @@ CREATE TABLE IF NOT EXISTS people (
     avatar_url TEXT,
     website_url TEXT,
     notes TEXT,
+    page_content_json TEXT NOT NULL DEFAULT '[]',
     tags_json TEXT NOT NULL DEFAULT '[]',
     archived_at TEXT,
     created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
