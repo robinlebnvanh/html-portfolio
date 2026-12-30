@@ -3562,10 +3562,10 @@ function renderMoneyWallets() {
 }
 
 function setMoneyView(view) {
-  moneyActiveView = view === 'categories' ? 'categories' : 'overview';
-  const isCategories = moneyActiveView === 'categories';
-  $('money-overview-panel').hidden = isCategories;
-  $('money-categories-panel').hidden = !isCategories;
+  moneyActiveView = ['overview', 'transactions', 'categories'].includes(view) ? view : 'overview';
+  ['overview', 'transactions', 'categories'].forEach(panel => {
+    $(`money-${panel}-panel`).hidden = panel !== moneyActiveView;
+  });
   document.querySelectorAll('[data-money-view]').forEach(button => {
     const active = button.dataset.moneyView === moneyActiveView;
     button.classList.toggle('is-active', active);

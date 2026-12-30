@@ -231,6 +231,7 @@
           <div id="money-metrics" class="shift-metrics" aria-label="Tổng quan tài chính"></div>
           <div class="money-tabs" role="tablist" aria-label="Các phần Money">
             <button id="money-tab-overview" class="money-tab is-active" type="button" role="tab" aria-selected="true" aria-controls="money-overview-panel" data-money-view="overview">Tổng quan</button>
+            <button id="money-tab-transactions" class="money-tab" type="button" role="tab" aria-selected="false" aria-controls="money-transactions-panel" data-money-view="transactions">Giao dịch</button>
             <button id="money-tab-categories" class="money-tab" type="button" role="tab" aria-selected="false" aria-controls="money-categories-panel" data-money-view="categories">Danh mục</button>
           </div>
           <div id="money-overview-panel" class="money-view-panel" role="tabpanel" aria-labelledby="money-tab-overview">
@@ -238,8 +239,10 @@
               <div class="block-heading"><div><p class="eyebrow">Wallets</p><h4>Ví tiền</h4><p class="block-subtitle">Số dư và nơi lưu tiền</p></div><button id="money-wallet-new" class="primary-button compact-action" type="button"><span aria-hidden="true">＋</span> Thêm ví</button></div>
               <div id="money-wallets" class="item-list"><p class="empty-cell">Đang tải ví…</p></div>
             </div>
+          </div>
+          <div id="money-transactions-panel" class="money-view-panel" role="tabpanel" aria-labelledby="money-tab-transactions" hidden>
             <div class="admin-block money-transactions-block">
-              <div class="block-heading"><div><p class="eyebrow">Ledger</p><h4>Giao dịch</h4><p class="block-subtitle">Dòng tiền gần đây</p></div><button id="money-transaction-new" class="primary-button compact-action" type="button"><span aria-hidden="true">＋</span> Thêm giao dịch</button></div>
+              <div class="block-heading"><div><p class="eyebrow">Ledger</p><h4>Giao dịch</h4><p class="block-subtitle">Lịch sử dòng tiền</p></div><button id="money-transaction-new" class="primary-button compact-action" type="button"><span aria-hidden="true">＋</span> Thêm giao dịch</button></div>
               <div class="money-transaction-toolbar" aria-label="Tìm kiếm và lọc giao dịch">
                 <label class="money-transaction-search"><span class="sr-only">Tìm giao dịch</span><span aria-hidden="true">⌕</span><input id="money-transaction-search" type="search" placeholder="Tìm mô tả, ghi chú, ví…" autocomplete="off" aria-label="Tìm giao dịch"></label>
                 <label class="money-transaction-filter"><span class="sr-only">Lọc loại giao dịch</span><select id="money-transaction-type-filter" aria-label="Lọc loại giao dịch"><option value="all">Tất cả loại</option><option value="income">Thu nhập</option><option value="expense">Chi tiêu</option><option value="transfer">Chuyển ví</option><option value="adjustment">Điều chỉnh</option></select></label>
