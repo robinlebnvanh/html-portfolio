@@ -4262,6 +4262,18 @@ document.addEventListener('keydown', event => {
   const isTyping = target instanceof HTMLElement
     && (target.matches('input, textarea, select') || target.isContentEditable);
   const opensSearch = event.key === '/' || ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k');
+  const isPersonRecordView = currentHashSection() === 'people' && $('people')?.classList.contains('is-record-view');
+  const isInsidePersonEditor = target instanceof HTMLElement && target.closest('#person-page-editor');
+  if (event.key === '/' && isPersonRecordView && !isInsidePersonEditor && !globalSearchDialog.open && !dashboardView.hidden) {
+    const field = $('person-page-editor')?.querySelector('[data-page-block-field="text"]');
+    if (field) {
+      event.preventDefault();
+      field.focus();
+      field.value = `${field.value}/`;
+      field.dispatchEvent(new Event('input', { bubbles: true }));
+      return;
+    }
+  }
   if (opensSearch && !isTyping && !globalSearchDialog.open && !dashboardView.hidden) {
     event.preventDefault();
     openGlobalSearch();
