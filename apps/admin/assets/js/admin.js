@@ -4095,7 +4095,6 @@ $('projects').addEventListener('click', async event => {
   if (newTask) {
     taskState.returnProjectId = Number(newTask.dataset.projectTaskNew);
     openTaskDialog(null, taskState.returnProjectId);
-    if (!taskState.loaded) loadTasks();
   }
 });
 $('tasks-load').addEventListener('click', loadTasks);
