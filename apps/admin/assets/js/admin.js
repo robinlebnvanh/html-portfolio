@@ -24,6 +24,12 @@ const leadCountDetail = $('lead-count-detail');
 const siteCountValue = $('site-count-value');
 const siteCountDetail = $('site-count-detail');
 const apiBaseUrlValue = $('api-base-url');
+const globalSearchTrigger = $('global-search-trigger');
+const globalSearchDialog = $('global-search-dialog');
+const globalSearchClose = $('global-search-close');
+const globalSearchInput = $('global-search-input');
+const globalSearchResults = $('global-search-results');
+const globalSearchStatus = $('global-search-status');
 const sections = [...document.querySelectorAll('[data-section]')];
 const navItems = [...document.querySelectorAll('.nav-item')];
 const stockTabs = [...document.querySelectorAll('[data-stock-tab]')];
@@ -77,6 +83,10 @@ const moneyExpandedCategories = new Set();
 let moneyPendingCleaningPaymentId = null;
 let moneyActiveView = 'overview';
 let moneyCategorySearch = '';
+let globalSearchIndex = [];
+let globalSearchLoaded = false;
+let globalSearchLoading = null;
+let globalSearchActiveIndex = 0;
 
 const leadStatuses = ['new', 'contacted', 'proposal_sent', 'booked', 'closed'];
 const jobStages = ['awaiting_files', 'editing', 'review', 'revision', 'delivered', 'paid'];
@@ -2217,6 +2227,116 @@ function normalizedSearchValue(value) {
     .toLocaleLowerCase('vi');
 }
 
+function globalSearchRecord({ type, section, id, title, subtitle = '', detail = '', action = null }) {
+  return {
+    type,
+    section,
+    id: id == null ? '' : String(id),
+    title: String(title || '').trim(),
+    subtitle: String(subtitle || '').trim(),
+    detail: String(detail || '').trim(),
+    action,
+  };
+}
+
+function globalSearchRecordsFromData() {
+  const records = [];
+  const add = record => { if (record.title) records.push(record); };
+  siteRegistry.forEach(site => add(globalSearchRecord({ type: 'Sites', section: 'sites', id: site.route, title: site.name, subtitle: site.category, detail: `${site.route} · ${site.description}`, action: 'site' })));
+  blogPosts.forEach(post => add(globalSearchRecord({ type: 'Blog', section: 'blog', id: post.id, title: post.title, subtitle: `${post.status || 'draft'} · ${post.category || 'post'}`, detail: post.summary || post.slug, action: 'blog' })));
+  serviceLeads.forEach(lead => add(globalSearchRecord({ type: 'Leads', section: 'leads', id: lead.id, title: lead.customer_name || lead.business_name || `Lead #${lead.id}`, subtitle: `${lead.status || 'new'} · ${lead.package_name || 'Inquiry'}`, detail: [lead.email, lead.message].filter(Boolean).join(' · '), action: 'lead' })));
+  cleaningShifts.forEach(shift => add(globalSearchRecord({ type: 'Giờ làm', section: 'shifts', id: shift.id, title: shift.address || shift.date || `Shift #${shift.id}`, subtitle: `${shift.date || ''} · ${shift.start || ''}–${shift.end || ''}`, detail: shift.notes || '', action: 'shift' })));
+  peopleState.people.forEach(person => add(globalSearchRecord({ type: 'People', section: 'people', id: person.id, title: person.display_name || person.full_name, subtitle: [person.job_title, person.organization].filter(Boolean).join(' · '), detail: [person.email, person.relationship].filter(Boolean).join(' · '), action: 'person' })));
+  companyState.companies.forEach(company => add(globalSearchRecord({ type: 'Companies', section: 'companies', id: company.id, title: company.name, subtitle: [company.industry, company.country].filter(Boolean).join(' · '), detail: company.description || company.email || '', action: 'company' })));
+  projectState.projects.forEach(project => add(globalSearchRecord({ type: 'Projects', section: 'projects', id: project.id, title: project.name, subtitle: [project.code, project.status].filter(Boolean).join(' · '), detail: project.description || project.company?.name || '', action: 'project' })));
+  taskState.tasks.forEach(task => add(globalSearchRecord({ type: 'Công việc', section: 'tasks', id: task.id, title: task.title, subtitle: [task.status, task.planned_date].filter(Boolean).join(' · '), detail: [task.owner, task.project, task.description].filter(Boolean).join(' · '), action: 'task' })));
+  moneyState.wallets.forEach(wallet => add(globalSearchRecord({ type: 'Money · Ví', section: 'money', id: wallet.id, title: wallet.name, subtitle: `${wallet.currency} · Wallet`, detail: wallet.balance == null ? '' : `${wallet.currency} ${Number(wallet.balance).toLocaleString()}`, action: 'wallet' })));
+  moneyState.categories.forEach(category => add(globalSearchRecord({ type: 'Money · Danh mục', section: 'money', id: category.id, title: category.name, subtitle: `${category.type || 'category'} · Category`, detail: category.parent?.name || '', action: 'category' })));
+  moneyState.transactions.forEach(transaction => add(globalSearchRecord({ type: 'Money · Giao dịch', section: 'money', id: transaction.id, title: transaction.merchant || transaction.note || `Transaction #${transaction.id}`, subtitle: `${transaction.date || ''} · ${transaction.type || ''}`, detail: [transaction.wallet?.name, transaction.category?.name, transaction.amount && `${transaction.currency || ''} ${transaction.amount}`].filter(Boolean).join(' · '), action: 'transaction' })));
+  return records;
+}
+
+async function ensureGlobalSearchData() {
+  if (globalSearchLoaded) return;
+  if (globalSearchLoading) return globalSearchLoading;
+  globalSearchLoading = Promise.allSettled([
+    adminRequest('/api/v1/admin/blog/posts').then(payload => { blogPosts = payload.posts || []; }),
+    adminRequest('/api/v1/admin/leads?status_filter=all').then(payload => { serviceLeads = payload.leads || []; }),
+    adminRequest('/api/v1/admin/shifts').then(payload => { cleaningShifts = payload.shifts || []; }),
+    adminRequest('/api/v1/admin/people').then(payload => { peopleState.people = payload.people || []; peopleState.loaded = true; }),
+    adminRequest('/api/v1/admin/companies').then(payload => { companyState.companies = payload.companies || []; companyState.loaded = true; }),
+    adminRequest('/api/v1/admin/projects').then(payload => { projectState.projects = payload.projects || []; projectState.loaded = true; }),
+    adminRequest('/api/v1/admin/tasks').then(payload => { taskState.tasks = payload.tasks || []; taskState.loaded = true; }),
+    adminRequest('/api/v1/admin/money/dashboard').then(payload => { moneyState.wallets = payload.wallets?.wallets || []; moneyState.categories = payload.categories?.categories || []; moneyState.transactions = payload.transactions?.transactions || []; moneyState.loaded = true; }),
+  ]).then(results => {
+    globalSearchIndex = globalSearchRecordsFromData();
+    globalSearchLoaded = true;
+    const failed = results.filter(result => result.status === 'rejected').length;
+    return failed ? { partial: true, failed } : { partial: false, failed: 0 };
+  }).finally(() => { globalSearchLoading = null; });
+  return globalSearchLoading;
+}
+
+function globalSearchMatches(query) {
+  const normalizedQuery = normalizedSearchValue(query);
+  if (!normalizedQuery) return [];
+  return globalSearchIndex
+    .map(record => ({ record, haystack: normalizedSearchValue([record.title, record.subtitle, record.detail, record.type].join(' ')) }))
+    .filter(item => item.haystack.includes(normalizedQuery))
+    .sort((a, b) => {
+      const aTitle = normalizedSearchValue(a.record.title);
+      const bTitle = normalizedSearchValue(b.record.title);
+      return Number(!aTitle.startsWith(normalizedQuery)) - Number(!bTitle.startsWith(normalizedQuery)) || a.record.title.localeCompare(b.record.title);
+    })
+    .map(item => item.record)
+    .slice(0, 30);
+}
+
+function renderGlobalSearchResults(records) {
+  globalSearchActiveIndex = Math.max(0, Math.min(globalSearchActiveIndex, records.length - 1));
+  if (!records.length) {
+    globalSearchResults.innerHTML = '<div class="global-search-empty">Không tìm thấy nội dung phù hợp.</div>';
+    return;
+  }
+  globalSearchResults.innerHTML = records.map((record, index) => `
+    <button class="global-search-result ${index === globalSearchActiveIndex ? 'is-active' : ''}" type="button" role="option" aria-selected="${index === globalSearchActiveIndex}" data-global-search-index="${index}">
+      <span class="global-search-result-icon" aria-hidden="true">${escapeHtml(record.type.slice(0, 1))}</span>
+      <span class="global-search-result-copy"><strong>${escapeHtml(record.title)}</strong><span>${escapeHtml(record.subtitle || record.type)}</span><small>${escapeHtml(record.detail)}</small></span>
+      <span class="global-search-result-type">${escapeHtml(record.type)}</span>
+    </button>`).join('');
+}
+
+async function openGlobalSearch() {
+  if (!adminToken()) { showLogin('Please sign in before searching admin content.'); return; }
+  globalSearchDialog.showModal();
+  globalSearchInput.value = '';
+  globalSearchResults.innerHTML = '<div class="global-search-loading">Đang lập chỉ mục dữ liệu…</div>';
+  globalSearchStatus.textContent = 'Đang tải dữ liệu từ các module…';
+  globalSearchInput.focus();
+  const result = await ensureGlobalSearchData();
+  globalSearchStatus.textContent = result.partial ? 'Một số module chưa tải được; đang hiển thị phần dữ liệu khả dụng.' : 'Tìm kiếm trên các module admin.';
+  renderGlobalSearchResults([]);
+}
+
+function closeGlobalSearch() { if (globalSearchDialog.open) globalSearchDialog.close(); }
+
+function openGlobalSearchResult(record) {
+  closeGlobalSearch();
+  window.location.hash = record.section;
+  showSection(record.section);
+  const id = Number(record.id);
+  if (record.action === 'person') selectPerson(id);
+  if (record.action === 'company') selectCompany(id);
+  if (record.action === 'project') selectProject(id);
+  if (record.action === 'task') openTaskDialog(id);
+  if (record.action === 'lead') openLeadDetail(id);
+  if (record.action === 'blog') fillBlogForm(blogPosts.find(post => post.id === id) || null);
+  if (record.action === 'shift') editCleaningShift(id);
+  if (record.action === 'wallet') openMoneyWalletDialog(moneyState.wallets.find(wallet => wallet.id === id) || null);
+  if (record.action === 'category') openMoneyCategoryDialog(moneyState.categories.find(category => category.id === id) || null);
+  if (record.action === 'transaction') openMoneyTransactionDialog(moneyState.transactions.find(transaction => transaction.id === id) || null);
+}
+
 function shiftDateTimeValue(shift) {
   return `${shift.date || ''}T${shift.start || '00:00'}`;
 }
@@ -3940,10 +4060,50 @@ document.addEventListener('keydown', event => {
   const isTyping = target instanceof HTMLElement
     && (target.matches('input, textarea, select') || target.isContentEditable);
   const opensSearch = event.key === '/' || ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k');
+  if (opensSearch && !isTyping && !globalSearchDialog.open && !dashboardView.hidden) {
+    event.preventDefault();
+    openGlobalSearch();
+    return;
+  }
   if (opensSearch && !isTyping && currentHashSection() === 'shifts' && shiftActiveView === 'history') {
     event.preventDefault();
     shiftSearch.focus();
   }
+});
+
+globalSearchTrigger.addEventListener('click', openGlobalSearch);
+globalSearchClose.addEventListener('click', closeGlobalSearch);
+globalSearchDialog.addEventListener('click', event => {
+  if (event.target === globalSearchDialog) closeGlobalSearch();
+});
+globalSearchInput.addEventListener('input', () => {
+  const records = globalSearchMatches(globalSearchInput.value);
+  globalSearchActiveIndex = 0;
+  globalSearchStatus.textContent = globalSearchInput.value.trim()
+    ? `${records.length} kết quả${records.length === 30 ? '+' : ''}`
+    : 'Nhập từ khóa để tìm trong các module admin.';
+  renderGlobalSearchResults(records);
+});
+globalSearchInput.addEventListener('keydown', event => {
+  const records = globalSearchMatches(globalSearchInput.value);
+  if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+    event.preventDefault();
+    if (!records.length) return;
+    globalSearchActiveIndex = (globalSearchActiveIndex + (event.key === 'ArrowDown' ? 1 : -1) + records.length) % records.length;
+    renderGlobalSearchResults(records);
+  }
+  if (event.key === 'Enter' && records[globalSearchActiveIndex]) {
+    event.preventDefault();
+    openGlobalSearchResult(records[globalSearchActiveIndex]);
+  }
+  if (event.key === 'Escape') closeGlobalSearch();
+});
+globalSearchResults.addEventListener('click', event => {
+  const button = event.target.closest('[data-global-search-index]');
+  if (!button) return;
+  const records = globalSearchMatches(globalSearchInput.value);
+  const record = records[Number(button.dataset.globalSearchIndex)];
+  if (record) openGlobalSearchResult(record);
 });
 
 $('leads-load').addEventListener('click', loadLeads);

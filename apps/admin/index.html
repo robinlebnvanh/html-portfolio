@@ -16,7 +16,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="assets/css/admin.css?v=20261230-money-category-search-v1">
+  <link rel="stylesheet" href="assets/css/admin.css?v=20261230-global-search-v1">
   <script src="assets/js/config.js"></script>
 </head>
 <body>
@@ -74,9 +74,31 @@
             <h2>Operator overview</h2>
           </div>
           <div class="header-actions">
+            <button id="global-search-trigger" class="global-search-trigger" type="button" aria-haspopup="dialog" aria-controls="global-search-dialog"><span aria-hidden="true">⌕</span><span>Search everything</span><kbd>⌘ K</kbd></button>
             <a class="text-link" href="../personal-site/" target="_blank" rel="noreferrer">Public site</a>
           </div>
         </header>
+
+        <dialog id="global-search-dialog" class="global-search-dialog" aria-labelledby="global-search-title">
+          <div class="global-search-shell">
+            <div class="global-search-heading">
+              <div>
+                <p class="eyebrow">Workspace search</p>
+                <h3 id="global-search-title">Search everything</h3>
+              </div>
+              <button id="global-search-close" class="module-action compact-action" type="button" aria-label="Close search">×</button>
+            </div>
+            <label class="global-search-input-wrap">
+              <span aria-hidden="true">⌕</span>
+              <span class="sr-only">Search all admin content</span>
+              <input id="global-search-input" type="search" autocomplete="off" placeholder="Search pages, people, projects, money…" aria-controls="global-search-results">
+              <kbd>Esc</kbd>
+            </label>
+            <p id="global-search-status" class="global-search-status" role="status" aria-live="polite">Type to search across the workspace.</p>
+            <div id="global-search-results" class="global-search-results" role="listbox" aria-label="Search results"></div>
+            <div class="global-search-footer"><span>↑ ↓ to navigate</span><span>Enter to open</span><span>Esc to close</span></div>
+          </div>
+        </dialog>
 
         <section id="overview" class="admin-section is-active" aria-label="Admin overview" data-section="overview">
           <div class="command-center">
@@ -997,6 +1019,6 @@
     </section>
   </main>
 
-  <script src="assets/js/admin.js?v=20261230-money-category-search-v1"></script>
+  <script src="assets/js/admin.js?v=20261230-global-search-v1"></script>
 </body>
 </html>
