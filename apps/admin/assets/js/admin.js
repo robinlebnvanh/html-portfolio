@@ -51,6 +51,13 @@ const shiftPaymentFilter = $('shift-payment-filter');
 const shiftViewTabs = [...document.querySelectorAll('[data-shift-view]')];
 const shiftViewPanels = [...document.querySelectorAll('[data-shift-view-panel]')];
 const moneyCurrencyFilter = $('money-currency-filter');
+const moneyTransactionSearchInput = $('money-transaction-search');
+const moneyTransactionTypeFilter = $('money-transaction-type-filter');
+const moneyTransactionWalletFilter = $('money-transaction-wallet-filter');
+const moneyTransactionCategoryFilter = $('money-transaction-category-filter');
+const moneyTransactionSort = $('money-transaction-sort');
+const moneyTransactionReset = $('money-transaction-reset');
+const moneyTransactionCount = $('money-transaction-count');
 const portfolioDraftKey = 'prj008PortfolioDraft';
 const portfolioVersionsKey = 'prj008PortfolioVersions';
 
@@ -83,6 +90,12 @@ const moneyExpandedCategories = new Set();
 let moneyPendingCleaningPaymentId = null;
 let moneyActiveView = 'overview';
 let moneyCategorySearch = '';
+let moneyTransactionSearch = '';
+let moneyTransactionType = 'all';
+let moneyTransactionWallet = 'all';
+let moneyTransactionCategory = 'all';
+let moneyTransactionSortOrder = 'date_desc';
+let moneyTransactionPage = 1;
 let globalSearchIndex = [];
 let globalSearchLoaded = false;
 let globalSearchLoading = null;
@@ -3587,17 +3600,67 @@ function renderMoneyCategories() {
 
 function renderMoneyTransactions() {
   const currency = moneyCurrencyFilter.value === 'all' ? null : moneyCurrencyFilter.value;
-  const rows = moneyState.transactions.filter(transaction => !currency || transaction.currency === currency);
   const labels = { income: 'Thu nhập', expense: 'Chi tiêu', transfer: 'Chuyển ví', adjustment: 'Điều chỉnh' };
   const walletName = id => moneyState.wallets.find(wallet => wallet.id === id)?.name || 'Ví đã ẩn';
-  $('money-transactions').innerHTML = rows.length ? `<table class="admin-table money-transaction-table"><thead><tr><th scope="col">Ngày</th><th scope="col">Loại</th><th scope="col">Mô tả</th><th scope="col">Ví</th><th scope="col">Danh mục</th><th scope="col" class="money-table-amount-heading">Số tiền</th><th scope="col" class="money-table-actions-heading">Thao tác</th></tr></thead><tbody>${rows.map(transaction => {
+  const normalized = value => String(value || '').toLocaleLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+  const query = normalized(moneyTransactionSearch.trim());
+  const filtered = moneyState.transactions.filter(transaction => {
+    if (currency && transaction.currency !== currency) return false;
+    if (moneyTransactionType !== 'all' && transaction.type !== moneyTransactionType) return false;
+    if (moneyTransactionWallet !== 'all' && ![transaction.wallet_id, transaction.to_wallet_id].map(Number).includes(Number(moneyTransactionWallet))) return false;
+    if (moneyTransactionCategory !== 'all' && String(transaction.category_id || '') !== moneyTransactionCategory) return false;
+    if (query) {
+      const haystack = normalized([transaction.date, labels[transaction.type], transaction.merchant, transaction.note, transaction.currency, transaction.wallet_name, transaction.category_name, walletName(transaction.wallet_id), walletName(transaction.to_wallet_id)].filter(Boolean).join(' '));
+      if (!haystack.includes(query)) return false;
+    }
+    return true;
+  });
+  const rows = [...filtered].sort((first, second) => {
+    if (moneyTransactionSortOrder === 'amount_desc' || moneyTransactionSortOrder === 'amount_asc') {
+      const difference = Number(first.amount || 0) - Number(second.amount || 0);
+      return moneyTransactionSortOrder === 'amount_desc' ? -difference : difference;
+    }
+    const difference = String(first.date || '').localeCompare(String(second.date || '')) || Number(first.id || 0) - Number(second.id || 0);
+    return moneyTransactionSortOrder === 'date_desc' ? -difference : difference;
+  });
+  const pageSize = 15;
+  const pageCount = Math.max(1, Math.ceil(rows.length / pageSize));
+  moneyTransactionPage = Math.min(moneyTransactionPage, pageCount);
+  const pageRows = rows.slice((moneyTransactionPage - 1) * pageSize, moneyTransactionPage * pageSize);
+  moneyTransactionCount.textContent = `${filtered.length} giao dịch${filtered.length !== moneyState.transactions.length ? ` / ${moneyState.transactions.length}` : ''}`;
+  $('money-transactions').innerHTML = pageRows.length ? `<table class="admin-table money-transaction-table"><thead><tr><th scope="col">Ngày</th><th scope="col">Loại</th><th scope="col">Mô tả</th><th scope="col">Ví</th><th scope="col">Danh mục</th><th scope="col" class="money-table-amount-heading">Số tiền</th><th scope="col" class="money-table-actions-heading">Thao tác</th></tr></thead><tbody>${pageRows.map(transaction => {
     const isIncome = transaction.type === 'income' || transaction.type === 'adjustment';
     const signedAmount = transaction.type === 'expense' ? `− ${moneyFormat(transaction.amount, transaction.currency)}` : `${isIncome ? '+' : '↔'} ${moneyFormat(transaction.amount, transaction.currency)}`;
     const wallet = transaction.type === 'transfer' ? `${escapeHtml(walletName(transaction.wallet_id))} → ${escapeHtml(walletName(transaction.to_wallet_id))}` : escapeHtml(transaction.wallet_name || walletName(transaction.wallet_id));
     const category = transaction.type === 'transfer' ? '—' : escapeHtml(transaction.category_name || 'Chưa phân loại');
     const note = transaction.note ? `<small class="money-transaction-note">${escapeHtml(transaction.note)}</small>` : '';
     return `<tr><td data-label="Ngày"><time class="money-transaction-date" datetime="${escapeHtml(transaction.date)}">${escapeHtml(transaction.date)}</time></td><td data-label="Loại"><span class="money-transaction-type"><span class="money-transaction-icon ${transaction.type}" aria-hidden="true">${moneyIcon(transaction.type)}</span>${escapeHtml(labels[transaction.type] || transaction.type)}</span></td><td data-label="Mô tả"><div class="money-transaction-info"><strong>${escapeHtml(transaction.merchant || labels[transaction.type] || transaction.type)}</strong>${note}</div></td><td data-label="Ví">${wallet}</td><td data-label="Danh mục">${category}</td><td data-label="Số tiền" class="money-transaction-amount ${transaction.type}">${signedAmount}</td><td data-label="Thao tác"><div class="money-row-actions money-transaction-actions"><button type="button" class="text-button" data-money-transaction-edit="${transaction.id}">Sửa</button><button type="button" class="text-button danger-link" data-money-transaction-delete="${transaction.id}">Xóa</button></div></td></tr>`;
-  }).join('')}</tbody></table>` : '<div class="money-empty-state">Chưa có giao dịch trong bộ lọc này.</div>';
+  }).join('')}</tbody></table>${pageCount > 1 ? `<div class="money-transaction-pagination"><button type="button" class="module-action compact-action" data-money-transaction-page="prev" ${moneyTransactionPage === 1 ? 'disabled' : ''}>← Trước</button><span>Trang ${moneyTransactionPage}/${pageCount}</span><button type="button" class="module-action compact-action" data-money-transaction-page="next" ${moneyTransactionPage === pageCount ? 'disabled' : ''}>Sau →</button></div>` : ''}` : '<div class="money-empty-state">Chưa có giao dịch trong bộ lọc này.</div>';
+}
+
+function syncMoneyTransactionFilters() {
+  const selectedWallet = moneyTransactionWallet;
+  const selectedCategory = moneyTransactionCategory;
+  moneyTransactionWalletFilter.innerHTML = '<option value="all">Tất cả ví</option>' + moneyState.wallets.map(wallet => `<option value="${wallet.id}">${escapeHtml(wallet.name)} (${wallet.currency})</option>`).join('');
+  moneyTransactionCategoryFilter.innerHTML = '<option value="all">Tất cả danh mục</option>' + moneyState.categories.map(category => `<option value="${category.id}">${category.parent_id ? '↳ ' : ''}${escapeHtml(category.name)}</option>`).join('');
+  moneyTransactionWallet = moneyState.wallets.some(wallet => String(wallet.id) === selectedWallet) ? selectedWallet : 'all';
+  moneyTransactionCategory = moneyState.categories.some(category => String(category.id) === selectedCategory) ? selectedCategory : 'all';
+  moneyTransactionWalletFilter.value = moneyTransactionWallet;
+  moneyTransactionCategoryFilter.value = moneyTransactionCategory;
+  moneyTransactionTypeFilter.value = moneyTransactionType;
+  moneyTransactionSort.value = moneyTransactionSortOrder;
+}
+
+function resetMoneyTransactionFilters() {
+  moneyTransactionSearch = '';
+  moneyTransactionType = 'all';
+  moneyTransactionWallet = 'all';
+  moneyTransactionCategory = 'all';
+  moneyTransactionSortOrder = 'date_desc';
+  moneyTransactionPage = 1;
+  moneyTransactionSearchInput.value = '';
+  syncMoneyTransactionFilters();
+  renderMoneyTransactions();
 }
 
 function syncMoneyCategoryParentOptions(excludeId = null) {
@@ -3619,7 +3682,7 @@ async function loadMoney() {
     const currency = moneyCurrencyFilter.value === 'all' ? '' : `?currency=${moneyCurrencyFilter.value}`;
     const payload = await adminRequest(`/api/v1/admin/money/dashboard${currency}`);
     moneyState.wallets = payload.wallets?.wallets || []; moneyState.categories = payload.categories?.categories || []; moneyState.transactions = payload.transactions?.transactions || []; moneyState.loaded = true;
-    renderMoneyMetrics(payload.overview); renderMoneyWallets(); renderMoneyCategories(); renderMoneyTransactions(); syncMoneyTransactionOptions();
+    renderMoneyMetrics(payload.overview); renderMoneyWallets(); renderMoneyCategories(); syncMoneyTransactionOptions(); syncMoneyTransactionFilters(); renderMoneyTransactions();
     setStatus($('money-status'), `Đã tải ${moneyState.wallets.length} ví và ${moneyState.transactions.length} giao dịch.`, 'success');
   } catch (error) { setStatus($('money-status'), error.message, 'error'); }
 }
@@ -3785,6 +3848,12 @@ window.addEventListener('hashchange', () => showSection(currentHashSection()));
 refreshStatusButton.addEventListener('click', loadDashboard);
 $('money-refresh').addEventListener('click', loadMoney);
 moneyCurrencyFilter.addEventListener('change', loadMoney);
+moneyTransactionSearchInput.addEventListener('input', event => { moneyTransactionSearch = event.target.value; moneyTransactionPage = 1; renderMoneyTransactions(); });
+moneyTransactionTypeFilter.addEventListener('change', event => { moneyTransactionType = event.target.value; moneyTransactionPage = 1; renderMoneyTransactions(); });
+moneyTransactionWalletFilter.addEventListener('change', event => { moneyTransactionWallet = event.target.value; moneyTransactionPage = 1; renderMoneyTransactions(); });
+moneyTransactionCategoryFilter.addEventListener('change', event => { moneyTransactionCategory = event.target.value; moneyTransactionPage = 1; renderMoneyTransactions(); });
+moneyTransactionSort.addEventListener('change', event => { moneyTransactionSortOrder = event.target.value; moneyTransactionPage = 1; renderMoneyTransactions(); });
+moneyTransactionReset.addEventListener('click', resetMoneyTransactionFilters);
 $('money-category-search').addEventListener('input', event => {
   moneyCategorySearch = event.target.value;
   renderMoneyCategories();
@@ -3822,6 +3891,11 @@ $('money-transactions').addEventListener('click', event => {
   const remove = event.target.closest('[data-money-transaction-delete]');
   if (edit) openMoneyTransactionDialog(moneyState.transactions.find(transaction => transaction.id === Number(edit.dataset.moneyTransactionEdit)));
   if (remove) deleteMoneyTransaction(Number(remove.dataset.moneyTransactionDelete));
+  const pageButton = event.target.closest('[data-money-transaction-page]');
+  if (pageButton) {
+    moneyTransactionPage += pageButton.dataset.moneyTransactionPage === 'next' ? 1 : -1;
+    renderMoneyTransactions();
+  }
 });
 bindFormSubmit($('money-wallet-form'), saveMoneyWallet);
 bindFormSubmit($('money-category-form'), saveMoneyCategory);

@@ -1194,6 +1194,17 @@ kbd {
 .money-type-badge.expense { background: #fff0ef; color: #b53a32; }
 .money-type-badge.income { background: #eaf8ef; color: #24754a; }
 .money-transaction-table { min-width: 900px; margin-top: 4px; }
+.money-transaction-toolbar { display: flex; align-items: center; gap: .55rem; flex-wrap: wrap; margin: 12px 0 4px; border-top: 1px solid var(--line); padding-top: 12px; }
+.money-transaction-search, .money-transaction-filter { display: flex; min-height: 36px; align-items: center; border: 1px solid var(--line); border-radius: 10px; background: var(--surface-muted); color: var(--muted); }
+.money-transaction-search { min-width: min(280px, 100%); flex: 1 1 220px; gap: .45rem; padding: 0 .7rem; }
+.money-transaction-search:focus-within, .money-transaction-filter:focus-within { border-color: var(--accent); background: #fff; box-shadow: 0 0 0 3px rgba(19, 137, 113, .1); }
+.money-transaction-search input, .money-transaction-filter select { width: 100%; min-width: 0; border: 0; outline: 0; background: transparent; color: var(--text); font: inherit; font-size: .76rem; }
+.money-transaction-search input { padding: 0; }
+.money-transaction-search input::placeholder { color: var(--muted); }
+.money-transaction-filter { flex: 0 1 155px; padding: 0 .55rem; }
+.money-transaction-pagination { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 14px; border-top: 1px solid var(--line); padding-top: 12px; }
+.money-transaction-pagination span { color: var(--muted); font-size: .78rem; font-weight: 800; }
+.money-transaction-pagination button:disabled { cursor: not-allowed; opacity: .45; }
 .money-transaction-table th, .money-transaction-table td { padding: 14px 12px; vertical-align: middle; }
 .money-transaction-table th { border-top: 0; }
 .money-transaction-table th:first-child, .money-transaction-table td:first-child { padding-left: 0; }
@@ -1220,6 +1231,7 @@ kbd {
 @media (max-width: 800px) { .money-hero { min-height: 0; padding: 24px; align-items: start; } .money-hero .form-actions { justify-content: flex-start; margin-top: 8px; } .money-tabs { width: 100%; } .money-tab { flex: 1; } }
 @media (max-width: 560px) { .money-section .shift-metrics { grid-template-columns: 1fr 1fr; gap: 9px; } .money-metric-card { min-height: 132px; padding: 15px; } .money-metric-card strong { font-size: .98rem; } .money-metric-label { margin-bottom: 12px !important; } .money-metric-label i { width: 26px; height: 26px; } }
 @media (max-width: 560px) { .money-category-toolbar { width: 100%; justify-content: stretch; } .money-category-search { flex: 1 1 150px; min-width: 0; } .money-category-toolbar .compact-action { flex: 0 0 auto; } }
+@media (max-width: 560px) { .money-transaction-toolbar { align-items: stretch; } .money-transaction-search, .money-transaction-filter { flex: 1 1 100%; } .money-transaction-toolbar .compact-action { flex: 0 0 auto; } .money-transaction-count { align-self: center; } }
 
 .shift-view-tabs {
   display: inline-grid;

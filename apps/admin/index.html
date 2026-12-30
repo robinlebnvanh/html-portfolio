@@ -240,6 +240,15 @@
             </div>
             <div class="admin-block money-transactions-block">
               <div class="block-heading"><div><p class="eyebrow">Ledger</p><h4>Giao dịch</h4><p class="block-subtitle">Dòng tiền gần đây</p></div><button id="money-transaction-new" class="primary-button compact-action" type="button"><span aria-hidden="true">＋</span> Thêm giao dịch</button></div>
+              <div class="money-transaction-toolbar" aria-label="Tìm kiếm và lọc giao dịch">
+                <label class="money-transaction-search"><span class="sr-only">Tìm giao dịch</span><span aria-hidden="true">⌕</span><input id="money-transaction-search" type="search" placeholder="Tìm mô tả, ghi chú, ví…" autocomplete="off" aria-label="Tìm giao dịch"></label>
+                <label class="money-transaction-filter"><span class="sr-only">Lọc loại giao dịch</span><select id="money-transaction-type-filter" aria-label="Lọc loại giao dịch"><option value="all">Tất cả loại</option><option value="income">Thu nhập</option><option value="expense">Chi tiêu</option><option value="transfer">Chuyển ví</option><option value="adjustment">Điều chỉnh</option></select></label>
+                <label class="money-transaction-filter"><span class="sr-only">Lọc ví</span><select id="money-transaction-wallet-filter" aria-label="Lọc ví"><option value="all">Tất cả ví</option></select></label>
+                <label class="money-transaction-filter"><span class="sr-only">Lọc danh mục</span><select id="money-transaction-category-filter" aria-label="Lọc danh mục"><option value="all">Tất cả danh mục</option></select></label>
+                <label class="money-transaction-filter"><span class="sr-only">Sắp xếp giao dịch</span><select id="money-transaction-sort" aria-label="Sắp xếp giao dịch"><option value="date_desc">Mới nhất</option><option value="date_asc">Cũ nhất</option><option value="amount_desc">Số tiền cao → thấp</option><option value="amount_asc">Số tiền thấp → cao</option></select></label>
+                <button id="money-transaction-reset" class="module-action compact-action" type="button">Đặt lại</button>
+                <span id="money-transaction-count" class="panel-note" aria-live="polite">0 giao dịch</span>
+              </div>
               <div id="money-transactions" class="table-wrap"><p class="empty-cell">Đang tải giao dịch…</p></div>
             </div>
           </div>
