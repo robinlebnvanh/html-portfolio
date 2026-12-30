@@ -80,7 +80,7 @@ let shiftActiveView = 'payroll';
 let payrollStatusFilter = 'needs_attention';
 let payrollExpanded = false;
 let expandedPayrollWeek = null;
-let taskState = { tasks: [], fields: [], loaded: false, filter: 'today', view: 'table' };
+let taskState = { tasks: [], fields: [], loaded: false, filter: 'today', view: 'table', returnProjectId: null };
 let draggedTaskId = null;
 let peopleState = { people: [], fields: [], selectedId: null, loaded: false, pageBlocks: [], pageSaveTimer: null, pagePreview: false };
 let companyState = { companies: [], fields: [], selectedId: null, loaded: false };
@@ -2997,7 +2997,7 @@ function renderProjectList() {
 }
 function renderProjectDetail(project) {
   projectState.selectedId = project.id; renderProjectList(); const members = project.people || []; const projectTasks = project.tasks || [];
-  $('project-detail').innerHTML = `<div class="person-detail-header"><div><h4>${escapeHtml(project.name)}</h4><p>${escapeHtml([project.code, project.company?.name, projectStatusLabels[project.status]].filter(Boolean).join(' · '))}</p></div><button class="module-action" data-project-edit="${project.id}" type="button">Chỉnh sửa</button></div><div class="person-profile-grid">${personProfileItem('Owner', project.owner_person?.display_name)}${personProfileItem('Bắt đầu', project.start_date)}${personProfileItem('Deadline', project.due_date)}${personProfileItem('Tiến độ', `${project.progress_percent}%`)}${personProfileItem('Ngân sách', project.budget_amount != null ? `${project.budget_currency} ${Number(project.budget_amount).toLocaleString()}` : '')}${personProfileItem('Repository', project.repository_url, project.repository_url)}${personProfileItem('Tài liệu', project.document_url, project.document_url)}${projectState.fields.map(field => personProfileItem(field.name, project.custom_values?.[field.field_key])).join('')}</div>${project.description ? `<div class="person-notes">${escapeHtml(project.description)}</div>` : ''}<section class="person-related-section"><div class="person-related-heading"><h5>People</h5><span>${members.length}</span></div><div class="person-related-list">${members.map(member => `<article class="person-related-item"><button type="button" data-person-open="${member.person_id}">${escapeHtml(member.display_name)}</button><span>${escapeHtml(member.role)}</span></article>`).join('') || '<p class="empty-note">Chưa có thành viên.</p>'}</div></section><section class="person-related-section"><div class="person-related-heading"><h5>Tasks</h5><span>${projectTasks.length}</span></div><div class="person-related-list">${projectTasks.map(task => `<article class="person-related-item"><button type="button" data-related-task-open="${task.id}">${escapeHtml(task.title)}</button><span>${escapeHtml(taskStatusLabels[task.status] || task.status)}</span></article>`).join('') || '<p class="empty-note">Chưa có công việc.</p>'}</div></section>`;
+  $('project-detail').innerHTML = `<div class="person-detail-header"><div><h4>${escapeHtml(project.name)}</h4><p>${escapeHtml([project.code, project.company?.name, projectStatusLabels[project.status]].filter(Boolean).join(' · '))}</p></div><button class="module-action" data-project-edit="${project.id}" type="button">Chỉnh sửa</button></div><div class="person-profile-grid">${personProfileItem('Owner', project.owner_person?.display_name)}${personProfileItem('Bắt đầu', project.start_date)}${personProfileItem('Deadline', project.due_date)}${personProfileItem('Tiến độ', `${project.progress_percent}%`)}${personProfileItem('Ngân sách', project.budget_amount != null ? `${project.budget_currency} ${Number(project.budget_amount).toLocaleString()}` : '')}${personProfileItem('Repository', project.repository_url, project.repository_url)}${personProfileItem('Tài liệu', project.document_url, project.document_url)}${projectState.fields.map(field => personProfileItem(field.name, project.custom_values?.[field.field_key])).join('')}</div>${project.description ? `<div class="person-notes">${escapeHtml(project.description)}</div>` : ''}<section class="person-related-section"><div class="person-related-heading"><h5>People</h5><span>${members.length}</span></div><div class="person-related-list">${members.map(member => `<article class="person-related-item"><button type="button" data-person-open="${member.person_id}">${escapeHtml(member.display_name)}</button><span>${escapeHtml(member.role)}</span></article>`).join('') || '<p class="empty-note">Chưa có thành viên.</p>'}</div></section><section class="person-related-section"><div class="person-related-heading"><h5>Tasks</h5><button class="module-action compact-action" type="button" data-project-task-new="${project.id}">+ Task liên quan</button></div><div class="person-related-list">${projectTasks.map(task => `<article class="person-related-item"><button type="button" data-related-task-open="${task.id}">${escapeHtml(task.title)}</button><span>${escapeHtml(taskStatusLabels[task.status] || task.status)}</span></article>`).join('') || '<p class="empty-note">Chưa có công việc.</p>'}</div></section>`;
 }
 async function selectProject(id) { try { const payload = await adminRequest(`/api/v1/admin/projects/${id}`); renderProjectDetail(payload.project); } catch (error) { setStatus($('projects-status'), error.message, 'error'); } }
 async function loadProjects(selectId = null) {
@@ -3475,8 +3475,10 @@ function fillTaskDialog(task = null) {
   renderTaskChecklist(task); toggleBlockedReason();
 }
 
-function openTaskDialog(taskId = null) {
-  fillTaskDialog(taskId ? taskState.tasks.find(item => item.id === Number(taskId)) : null); $('task-dialog').showModal();
+function openTaskDialog(taskId = null, projectId = null) {
+  fillTaskDialog(taskId ? taskState.tasks.find(item => item.id === Number(taskId)) : null);
+  if (!taskId && projectId) $('task-project-id').value = String(projectId);
+  $('task-dialog').showModal();
 }
 
 function taskPayloadFromForm() {
@@ -3499,10 +3501,12 @@ function taskPayloadFromForm() {
 async function saveTask(event) {
   event.preventDefault(); const id = Number($('task-id').value || 0);
   try {
+    const returnProjectId = taskState.returnProjectId;
     const payload = await adminRequest(id ? `/api/v1/admin/tasks/${id}` : '/api/v1/admin/tasks', { method: id ? 'PATCH' : 'POST', body: JSON.stringify(taskPayloadFromForm()) });
     const index = taskState.tasks.findIndex(task => task.id === payload.task.id);
     if (index >= 0) taskState.tasks[index] = payload.task; else taskState.tasks.unshift(payload.task);
-    $('task-dialog').close(); renderTasks(); setStatus($('tasks-status'), id ? 'Đã cập nhật công việc.' : 'Đã tạo công việc mới.', 'success');
+    $('task-dialog').close(); taskState.returnProjectId = null; renderTasks(); setStatus($('tasks-status'), id ? 'Đã cập nhật công việc.' : 'Đã tạo công việc mới.', 'success');
+    if (returnProjectId) { window.location.hash = '#projects'; await loadProjects(returnProjectId); setStatus($('projects-status'), 'Đã tạo task và liên kết vào project.', 'success'); }
   } catch (error) { setStatus($('tasks-status'), error.message, 'error'); }
 }
 
@@ -4083,16 +4087,17 @@ bindFormSubmit($('project-form'), saveProject);
 bindFormSubmit($('project-field-form'), event => saveEntityField(event, 'project'));
 $('project-archive').addEventListener('click', () => archiveDirectoryEntity('project'));
 $('projects').addEventListener('click', async event => {
-  const select = event.target.closest('[data-project-select]'); const edit = event.target.closest('[data-project-edit]'); const person = event.target.closest('[data-person-open]'); const task = event.target.closest('[data-related-task-open]');
+  const select = event.target.closest('[data-project-select]'); const edit = event.target.closest('[data-project-edit]'); const person = event.target.closest('[data-person-open]'); const task = event.target.closest('[data-related-task-open]'); const newTask = event.target.closest('[data-project-task-new]');
   if (select) await selectProject(Number(select.dataset.projectSelect));
   if (edit) await openProjectDialog(Number(edit.dataset.projectEdit));
   if (person) { window.location.hash = '#people'; await loadPeople(Number(person.dataset.personOpen)); }
   if (task) { window.location.hash = '#tasks'; await loadTasks(); openTaskDialog(Number(task.dataset.relatedTaskOpen)); }
+  if (newTask) { taskState.returnProjectId = Number(newTask.dataset.projectTaskNew); if (!taskState.loaded) await loadTasks(); openTaskDialog(null, taskState.returnProjectId); }
 });
 $('tasks-load').addEventListener('click', loadTasks);
 $('task-new').addEventListener('click', () => openTaskDialog());
 $('task-add-column').addEventListener('click', () => $('task-field-dialog').showModal());
-$('task-dialog-close').addEventListener('click', () => $('task-dialog').close());
+$('task-dialog-close').addEventListener('click', () => { taskState.returnProjectId = null; $('task-dialog').close(); });
 $('task-field-close').addEventListener('click', () => $('task-field-dialog').close());
 bindFormSubmit($('task-form'), saveTask);
 bindFormSubmit($('task-field-form'), createTaskField);
