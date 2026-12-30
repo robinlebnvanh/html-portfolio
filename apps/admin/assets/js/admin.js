@@ -75,7 +75,7 @@ let payrollExpanded = false;
 let expandedPayrollWeek = null;
 let taskState = { tasks: [], fields: [], loaded: false, filter: 'today', view: 'table' };
 let draggedTaskId = null;
-let peopleState = { people: [], fields: [], selectedId: null, loaded: false, pageBlocks: [] };
+let peopleState = { people: [], fields: [], selectedId: null, loaded: false, pageBlocks: [], pageSaveTimer: null };
 let companyState = { companies: [], fields: [], selectedId: null, loaded: false };
 let projectState = { projects: [], fields: [], selectedId: null, loaded: false };
 let moneyState = { wallets: [], categories: [], transactions: [], loaded: false };
@@ -3052,18 +3052,22 @@ function personPageBlockEditor(block, index) {
       : type === 'todo'
         ? `<label class="person-page-todo-field"><input data-page-block-field="checked" type="checkbox" ${block.checked ? 'checked' : ''}><input data-page-block-field="text" value="${text}" placeholder="To-do item"></label>`
         : type === 'heading'
-          ? `<input class="person-page-heading-input" data-page-block-field="text" value="${text}" placeholder="Heading">`
-          : `<textarea data-page-block-field="text" rows="2" placeholder="Type something…">${text}</textarea>`;
-  return `<article class="person-page-block" data-page-block-index="${index}"><div class="person-page-block-toolbar"><select data-page-block-type aria-label="Block type">${Object.entries(personPageBlockLabels).map(([key, value]) => `<option value="${key}" ${key === type ? 'selected' : ''}>${value}</option>`).join('')}</select><div class="person-page-block-actions"><button type="button" class="module-action compact-action" data-person-page-move="up" aria-label="Move block up">↑</button><button type="button" class="module-action compact-action" data-person-page-move="down" aria-label="Move block down">↓</button><button type="button" class="module-action compact-action" data-person-page-remove aria-label="Remove block">×</button></div></div><div class="person-page-block-content">${content}</div></article>`;
+          ? `<textarea class="person-page-heading-input" data-page-block-field="text" rows="1" placeholder="Heading">${text}</textarea>`
+          : `<textarea data-page-block-field="text" rows="1" placeholder="Type something…">${text}</textarea>`;
+  return `<article class="person-page-block" data-page-block-index="${index}"><div class="person-page-block-toolbar"><select data-page-block-type aria-label="Block type">${Object.entries(personPageBlockLabels).map(([key, value]) => `<option value="${key}" ${key === type ? 'selected' : ''}>${value}</option>`).join('')}</select><div class="person-page-block-actions"><button type="button" class="module-action compact-action" data-person-page-move="up" aria-label="Move block up">↑</button><button type="button" class="module-action compact-action" data-person-page-move="down" aria-label="Move block down">↓</button><button type="button" class="module-action compact-action" data-person-page-remove aria-label="Remove block">×</button></div></div><div class="person-page-block-content">${content}</div><div class="person-page-slash-menu" data-person-page-slash-menu hidden>${Object.entries(personPageBlockLabels).map(([key, value]) => `<button type="button" data-person-page-slash="${key}"><strong>/${key === 'paragraph' ? 'text' : key.replace('_', '-')}</strong><span>${value}</span></button>`).join('')}</div></article>`;
 }
 
-function renderPersonPageEditor() {
+function renderPersonPageEditor(focusIndex = null) {
   const editor = $('person-page-editor');
   if (!editor) return;
-  editor.innerHTML = `<div class="person-page-editor-heading"><div><p class="eyebrow">Page content</p><h5>Thêm nội dung vào hồ sơ</h5></div><button type="button" class="primary-button compact-action" data-person-page-save>Lưu page</button></div><div class="person-page-block-toolbar-add"><span>Chèn</span>${Object.entries(personPageBlockLabels).map(([key, value]) => `<button type="button" class="module-action compact-action" data-person-page-add="${key}">+ ${value}</button>`).join('')}</div><div class="person-page-blocks">${peopleState.pageBlocks.map(personPageBlockEditor).join('')}</div>`;
+  editor.innerHTML = `<div class="person-page-editor-heading"><div><p class="eyebrow">Page content</p><h5>Viết trực tiếp vào page</h5><p class="person-page-editor-hint">Enter tạo block mới · / mở menu · Shift + Enter xuống dòng</p></div><span class="person-page-save-state" data-person-page-save-state>Đã lưu</span></div><div class="person-page-blocks">${peopleState.pageBlocks.map(personPageBlockEditor).join('')}</div>`;
+  if (focusIndex !== null) {
+    const field = editor.querySelector(`[data-page-block-index="${focusIndex}"] [data-page-block-field="text"]`);
+    if (field) { field.focus(); field.setSelectionRange(field.value.length, field.value.length); }
+  }
 }
 
-function readPersonPageBlocks() {
+function readPersonPageBlocks(keepEmpty = false) {
   return [...document.querySelectorAll('#person-page-editor .person-page-block')].map(row => {
     const type = row.querySelector('[data-page-block-type]')?.value || 'paragraph';
     const block = { type };
@@ -3072,19 +3076,62 @@ function readPersonPageBlocks() {
       block[key] = field.type === 'checkbox' ? field.checked : field.value.trim();
     });
     return block;
-  }).filter(block => block.type === 'divider' || block.text || block.label || block.url);
+  }).filter(block => keepEmpty || block.type === 'divider' || block.text || block.label || block.url);
+}
+
+function schedulePersonPageSave() {
+  clearTimeout(peopleState.pageSaveTimer);
+  const state = $('person-page-editor')?.querySelector('[data-person-page-save-state]');
+  if (state) state.textContent = 'Đang chờ lưu…';
+  peopleState.pageSaveTimer = setTimeout(() => savePersonPage(peopleState.selectedId), 650);
+}
+
+function replacePersonPageBlock(row, type, text = '') {
+  peopleState.pageBlocks = readPersonPageBlocks(true);
+  const index = Number(row?.dataset.pageBlockIndex);
+  if (!Number.isInteger(index)) return;
+  peopleState.pageBlocks[index] = { type, text };
+  renderPersonPageEditor(index);
+  schedulePersonPageSave();
+}
+
+function showPersonSlashMenu(row, visible) {
+  const menu = row?.querySelector('[data-person-page-slash-menu]');
+  if (menu) menu.hidden = !visible;
+}
+
+function insertPersonPageBlockAfter(row, splitAt = null) {
+  peopleState.pageBlocks = readPersonPageBlocks(true);
+  const index = Number(row?.dataset.pageBlockIndex);
+  const field = row?.querySelector('[data-page-block-field="text"]');
+  if (!Number.isInteger(index)) return;
+  const current = peopleState.pageBlocks[index] || { type: 'paragraph', text: '' };
+  const text = String(current.text || '');
+  const at = splitAt === null ? text.length : splitAt;
+  peopleState.pageBlocks[index] = { ...current, text: text.slice(0, at) };
+  peopleState.pageBlocks.splice(index + 1, 0, { type: 'paragraph', text: text.slice(at) });
+  renderPersonPageEditor(index + 1);
+  schedulePersonPageSave();
 }
 
 async function savePersonPage(personId) {
+  clearTimeout(peopleState.pageSaveTimer);
   const blocks = readPersonPageBlocks();
   try {
-    setStatus($('people-status'), 'Đang lưu page…');
+    const state = $('person-page-editor')?.querySelector('[data-person-page-save-state]');
+    if (state) state.textContent = 'Đang lưu…';
     const payload = await adminRequest(`/api/v1/admin/people/${personId}`, { method: 'PATCH', body: JSON.stringify({ page_content: blocks }) });
     const index = peopleState.people.findIndex(person => person.id === Number(personId));
     if (index >= 0) peopleState.people[index] = { ...peopleState.people[index], ...payload.person };
-    renderPersonDetail(payload.person);
+    peopleState.pageBlocks = normalizedPersonPageBlocks(payload.person);
+    const stateAfterSave = $('person-page-editor')?.querySelector('[data-person-page-save-state]');
+    if (stateAfterSave) stateAfterSave.textContent = 'Đã lưu';
     setStatus($('people-status'), 'Đã lưu nội dung page.', 'success');
-  } catch (error) { setStatus($('people-status'), error.message, 'error'); }
+  } catch (error) {
+    const state = $('person-page-editor')?.querySelector('[data-person-page-save-state]');
+    if (state) state.textContent = 'Lưu lỗi';
+    setStatus($('people-status'), error.message, 'error');
+  }
 }
 
 function personProfileItem(label, value, href = '') {
@@ -3789,13 +3836,20 @@ $('people').addEventListener('click', async event => {
     return;
   }
   const pageAdd = event.target.closest('[data-person-page-add]');
+  const pageSlash = event.target.closest('[data-person-page-slash]');
   const pageRemove = event.target.closest('[data-person-page-remove]');
   const pageMove = event.target.closest('[data-person-page-move]');
   const pageSave = event.target.closest('[data-person-page-save]');
+  if (pageSlash) {
+    const row = event.target.closest('[data-page-block-index]');
+    replacePersonPageBlock(row, pageSlash.dataset.personPageSlash, '');
+    return;
+  }
   if (pageAdd) {
     peopleState.pageBlocks = readPersonPageBlocks();
     peopleState.pageBlocks.push({ type: pageAdd.dataset.personPageAdd, text: '' });
-    renderPersonPageEditor();
+    renderPersonPageEditor(peopleState.pageBlocks.length - 1);
+    schedulePersonPageSave();
     return;
   }
   if (pageRemove || pageMove) {
@@ -3809,6 +3863,7 @@ $('people').addEventListener('click', async event => {
     }
     if (!peopleState.pageBlocks.length) peopleState.pageBlocks.push({ type: 'paragraph', text: '' });
     renderPersonPageEditor();
+    schedulePersonPageSave();
     return;
   }
   if (pageSave) {
@@ -3830,6 +3885,30 @@ $('people').addEventListener('click', async event => {
   }
   if (projectTarget) { window.location.hash = '#projects'; if (!projectState.loaded) await loadProjects(Number(projectTarget.dataset.projectOpen)); else await selectProject(Number(projectTarget.dataset.projectOpen)); }
   if (companyTarget) { window.location.hash = '#companies'; if (!companyState.loaded) await loadCompanies(Number(companyTarget.dataset.companyOpen)); else await selectCompany(Number(companyTarget.dataset.companyOpen)); }
+});
+$('people').addEventListener('keydown', event => {
+  const field = event.target.closest('[data-page-block-field="text"]');
+  if (!field) return;
+  const row = field.closest('[data-page-block-index]');
+  const value = field.value;
+  if (event.key === ' ' && ['#', '-', '[]'].includes(value)) {
+    event.preventDefault();
+    const type = value === '#' ? 'heading' : value === '-' ? 'bulleted_list' : 'todo';
+    replacePersonPageBlock(row, type, '');
+    return;
+  }
+  if (event.key === 'Enter' && !event.shiftKey) {
+    event.preventDefault();
+    insertPersonPageBlockAfter(row, field.selectionStart);
+  }
+});
+$('people').addEventListener('input', event => {
+  const field = event.target.closest('[data-page-block-field]');
+  if (!field) return;
+  const row = field.closest('[data-page-block-index]');
+  const textField = row?.querySelector('[data-page-block-field="text"]');
+  showPersonSlashMenu(row, Boolean(textField && textField.value.trim().startsWith('/')));
+  schedulePersonPageSave();
 });
 $('people').addEventListener('change', event => {
   if (!event.target.closest('[data-page-block-type]')) return;
