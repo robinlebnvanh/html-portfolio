@@ -16,7 +16,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="assets/css/admin.css?v=20261230-global-search-v3">
+  <link rel="stylesheet" href="assets/css/admin.css?v=20261230-people-page-v1">
   <script src="assets/js/config.js"></script>
 </head>
 <body>
@@ -686,15 +686,16 @@
             </div>
           </div>
           <p id="people-status" class="status-text" role="status" aria-live="polite"></p>
-          <div id="people-metrics" class="people-metrics"></div>
-          <div class="people-toolbar">
-            <label class="people-search"><span class="sr-only">Tìm người</span><input id="people-search" type="search" placeholder="Tìm theo tên, email, điện thoại, tổ chức…"></label>
-          </div>
-          <div class="people-layout">
+          <div id="people-index-view" class="people-index-view">
+            <div id="people-metrics" class="people-metrics"></div>
+            <div class="people-toolbar">
+              <label class="people-search"><span class="sr-only">Tìm người</span><input id="people-search" type="search" placeholder="Tìm theo tên, email, điện thoại, tổ chức…"></label>
+            </div>
             <div id="people-list" class="people-list" aria-label="Danh sách People"></div>
-            <aside id="person-detail" class="person-detail" aria-live="polite">
-              <div class="person-detail-empty"><strong>Chọn một người</strong><p>Hồ sơ và các nội dung liên quan sẽ xuất hiện tại đây.</p></div>
-            </aside>
+          </div>
+          <div id="person-record-view" class="person-record-view" hidden>
+            <div class="person-record-back-row"><button class="module-action" type="button" data-people-back>← Quay lại People</button><span class="person-record-breadcrumb">People / Hồ sơ</span></div>
+            <article id="person-detail" class="person-detail person-record-page" aria-live="polite"></article>
           </div>
 
           <dialog id="person-dialog" class="person-dialog">
@@ -1019,6 +1020,6 @@
     </section>
   </main>
 
-  <script src="assets/js/admin.js?v=20261230-global-search-v3"></script>
+  <script src="assets/js/admin.js?v=20261230-people-page-v1"></script>
 </body>
 </html>

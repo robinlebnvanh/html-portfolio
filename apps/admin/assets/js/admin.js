@@ -715,8 +715,12 @@ function showSection(name) {
   if (target === 'tasks' && !taskState.loaded && adminToken()) {
     loadTasks();
   }
-  if (target === 'people' && !peopleState.loaded && adminToken()) {
-    loadPeople();
+  if (target === 'people' && adminToken()) {
+    const route = currentHashRoute();
+    const personId = route.section === 'people' ? route.id : null;
+    if (!peopleState.loaded) loadPeople(personId);
+    else if (personId && peopleState.selectedId !== personId) selectPerson(personId);
+    else showPeopleIndex();
   }
   if (target === 'companies' && !companyState.loaded && adminToken()) loadCompanies();
   if (target === 'projects' && !projectState.loaded && adminToken()) loadProjects();
@@ -748,7 +752,12 @@ function showPortfolioPanel(name) {
 }
 
 function currentHashSection() {
-  return (window.location.hash || '#overview').replace('#', '') || 'overview';
+  return currentHashRoute().section;
+}
+
+function currentHashRoute() {
+  const route = (window.location.hash || '#overview').slice(1).split('/').filter(Boolean);
+  return { section: route[0] || 'overview', id: route[1] ? Number(route[1]) || null : null };
 }
 
 function showDashboard() {
@@ -2322,7 +2331,7 @@ function closeGlobalSearch() { if (globalSearchDialog.open) globalSearchDialog.c
 
 function openGlobalSearchResult(record) {
   closeGlobalSearch();
-  window.location.hash = record.section;
+  window.location.hash = record.action === 'person' ? `#people/${record.id}` : `#${record.section}`;
   showSection(record.section);
   const id = Number(record.id);
   if (record.action === 'person') selectPerson(id);
@@ -3007,6 +3016,13 @@ function renderPeopleList() {
   $('people-list').innerHTML = people.length ? people.map(person => `<article class="person-card ${person.id === peopleState.selectedId ? 'active' : ''}" data-person-select="${person.id}"><div class="person-card-main">${personAvatar(person)}<div class="person-card-copy"><strong>${escapeHtml(person.display_name)}</strong><p>${escapeHtml([person.job_title, person.organization].filter(Boolean).join(' · ') || person.email || person.phone || 'Chưa có thông tin liên hệ')}</p></div><span class="person-card-count">${person.related_count || 0}</span></div></article>`).join('') : '<p class="empty-note">Không tìm thấy người phù hợp.</p>';
 }
 
+function showPeopleIndex() {
+  $('people-index-view').hidden = false;
+  $('person-record-view').hidden = true;
+  peopleState.selectedId = null;
+  renderPeopleList();
+}
+
 function personProfileItem(label, value, href = '') {
   if (!value) return '';
   return `<div class="person-profile-item"><span>${escapeHtml(label)}</span>${href ? `<a href="${escapeHtml(href)}" target="_blank" rel="noreferrer">${escapeHtml(value)}</a>` : `<strong>${escapeHtml(value)}</strong>`}</div>`;
@@ -3022,8 +3038,10 @@ function renderPersonRelated(person) {
 
 function renderPersonDetail(person) {
   peopleState.selectedId = person.id;
+  $('people-index-view').hidden = true;
+  $('person-record-view').hidden = false;
   const customItems = peopleState.fields.map(field => personProfileItem(field.name, Array.isArray(person.custom_values?.[field.field_key]) ? person.custom_values[field.field_key].join(', ') : person.custom_values?.[field.field_key])).join('');
-  $('person-detail').innerHTML = `<div class="person-detail-header"><div class="person-detail-identity">${personAvatar(person, true)}<div><h4>${escapeHtml(person.display_name)}</h4><p>${escapeHtml([person.job_title, person.organization].filter(Boolean).join(' · ') || person.relationship || 'People profile')}</p></div></div><button class="module-action" type="button" data-person-edit="${person.id}">Chỉnh sửa</button></div><div class="person-profile-grid">${personProfileItem('Họ tên đầy đủ', person.full_name)}${personProfileItem('Email', person.email, person.email ? `mailto:${person.email}` : '')}${personProfileItem('Điện thoại', person.phone, person.phone ? `tel:${person.phone}` : '')}${personProfileItem('Ngày sinh', person.birthday)}${personProfileItem('Đại từ', person.pronouns)}${personProfileItem('Mối quan hệ', person.relationship)}${personProfileItem('Địa chỉ', person.address)}${personProfileItem('Website', person.website_url, person.website_url)}${personProfileItem('Tags', (person.tags || []).join(', '))}${customItems}</div>${person.notes ? `<div class="person-notes">${escapeHtml(person.notes)}</div>` : ''}${renderPersonRelated(person)}`;
+  $('person-detail').innerHTML = `<div class="person-detail-header"><div class="person-detail-identity">${personAvatar(person, true)}<div><p class="eyebrow">People profile</p><h4>${escapeHtml(person.display_name)}</h4><p>${escapeHtml([person.job_title, person.organization].filter(Boolean).join(' · ') || person.relationship || 'People profile')}</p></div></div><button class="module-action" type="button" data-person-edit="${person.id}">Chỉnh sửa</button></div><div class="person-profile-grid">${personProfileItem('Họ tên đầy đủ', person.full_name)}${personProfileItem('Email', person.email, person.email ? `mailto:${person.email}` : '')}${personProfileItem('Điện thoại', person.phone, person.phone ? `tel:${person.phone}` : '')}${personProfileItem('Ngày sinh', person.birthday)}${personProfileItem('Đại từ', person.pronouns)}${personProfileItem('Mối quan hệ', person.relationship)}${personProfileItem('Tổ chức', person.organization)}${personProfileItem('Chức danh', person.job_title)}${personProfileItem('Địa chỉ', person.address)}${personProfileItem('Website', person.website_url, person.website_url)}${personProfileItem('Tags', (person.tags || []).join(', '))}${customItems}</div>${person.notes ? `<section class="person-page-section"><h5>Ghi chú</h5><div class="person-notes">${escapeHtml(person.notes)}</div></section>` : ''}${renderPersonRelated(person)}`;
   renderPeopleList();
 }
 
@@ -3033,6 +3051,8 @@ async function selectPerson(personId) {
     const index = peopleState.people.findIndex(person => person.id === payload.person.id);
     if (index >= 0) peopleState.people[index] = { ...peopleState.people[index], ...payload.person };
     renderPersonDetail(payload.person);
+    const route = currentHashRoute();
+    if (route.section !== 'people' || route.id !== Number(personId)) window.location.hash = `#people/${personId}`;
   } catch (error) { setStatus($('people-status'), error.message, 'error'); }
 }
 
@@ -3042,9 +3062,8 @@ async function loadPeople(selectId = null) {
     const [peoplePayload, fieldsPayload] = await Promise.all([adminRequest('/api/v1/admin/people'), adminRequest('/api/v1/admin/people-fields')]);
     peopleState.people = peoplePayload.people || []; peopleState.fields = fieldsPayload.fields || []; peopleState.loaded = true;
     renderPeopleList();
-    const nextId = selectId || peopleState.selectedId || peopleState.people[0]?.id;
-    if (nextId) await selectPerson(nextId);
-    else $('person-detail').innerHTML = '<div class="person-detail-empty"><strong>Chưa có People</strong><p>Thêm người đầu tiên để bắt đầu liên kết với công việc.</p></div>';
+    if (selectId) await selectPerson(selectId);
+    else showPeopleIndex();
     setStatus($('people-status'), `Đã tải ${peopleState.people.length} hồ sơ.`, 'success');
   } catch (error) { setStatus($('people-status'), error.message, 'error'); }
 }
@@ -3697,6 +3716,11 @@ $('people-field-type').addEventListener('change', () => {
   $('people-field-options-wrap').hidden = !['select', 'multi_select'].includes($('people-field-type').value);
 });
 $('people').addEventListener('click', async event => {
+  if (event.target.closest('[data-people-back]')) {
+    window.location.hash = '#people';
+    showPeopleIndex();
+    return;
+  }
   const selectTarget = event.target.closest('[data-person-select]');
   const editTarget = event.target.closest('[data-person-edit]');
   const taskTarget = event.target.closest('[data-related-task-open]');

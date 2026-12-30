@@ -2250,6 +2250,15 @@ kbd {
 .people-toolbar { margin: 18px 0 14px; }
 .people-search { flex: 1; }
 .people-search input { border: 1px solid #d7dee8; border-radius: 11px; min-height: 44px; padding: 0 13px; width: 100%; }
+.people-index-view { min-width: 0; }
+.person-record-view { margin: 8px auto 0; max-width: 980px; }
+.person-record-back-row { align-items: center; display: flex; gap: 12px; margin-bottom: 14px; }
+.person-record-breadcrumb { color: #667085; font-size: .8rem; }
+.person-record-page { min-height: 520px; padding: 28px; }
+.person-record-page .person-detail-header { padding-bottom: 22px; }
+.person-record-page .person-detail-identity h4 { font-size: clamp(1.7rem, 3vw, 2.35rem); letter-spacing: -.03em; }
+.person-page-section { margin-top: 22px; }
+.person-page-section h5 { font-size: 1rem; margin: 0 0 8px; }
 .people-metrics { display: grid; gap: 12px; grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .people-layout { display: grid; gap: 16px; grid-template-columns: minmax(280px, .82fr) minmax(0, 1.7fr); }
 .people-list { display: grid; gap: 9px; max-height: 720px; overflow-y: auto; padding-right: 3px; }
@@ -2299,6 +2308,8 @@ kbd {
   .people-header-actions { display: grid; grid-template-columns: 1fr 1fr; width: 100%; }
   .people-header-actions .primary-button { grid-column: 1 / -1; }
   .person-dialog-form { padding: 18px; }
+  .person-record-page { padding: 18px; }
+  .person-record-back-row { align-items: flex-start; flex-direction: column; gap: 6px; }
 }
 
 @media (max-width: 760px) {
