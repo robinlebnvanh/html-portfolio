@@ -1,12 +1,12 @@
-const CACHE_NAME = 'robin-admin-shell-v9-category-toggle';
+const CACHE_NAME = 'robin-admin-shell-v10-money-refresh';
 const APP_SHELL = [
   './',
   './index.html',
   './offline.html',
   './manifest.webmanifest',
-  './assets/css/admin.css?v=20261229-category-toggle',
+  './assets/css/admin.css?v=20261230-money-refresh',
   './assets/js/config.js',
-  './assets/js/admin.js?v=20261229-category-toggle',
+  './assets/js/admin.js?v=20261230-money-refresh',
   './assets/icons/admin-180.png',
   './assets/icons/admin-192.png',
   './assets/icons/admin-512.png',

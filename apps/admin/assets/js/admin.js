@@ -3227,6 +3227,10 @@ function moneyFormat(value, currency) {
   return new Intl.NumberFormat(currency === 'VND' ? 'vi-VN' : 'en-AU', { style: 'currency', currency, maximumFractionDigits: currency === 'VND' ? 0 : 2 }).format(Number(value) || 0);
 }
 
+function moneyIcon(type) {
+  return { balance: '◉', bank: '▣', cash: '◈', savings: '◒', credit_card: '▭', tax: '⌁', income: '↗', expense: '↘', transfer: '↔', adjustment: '✦' }[type] || '•';
+}
+
 function moneyCategoryOptions(type = '') {
   const categories = moneyState.categories.filter(category => !type || category.type === type);
   return '<option value="">Không chọn</option>' + categories.filter(category => !category.parent_id).map(parent => `<option value="${parent.id}">${escapeHtml(parent.name)}</option>${categories.filter(child => child.parent_id === parent.id).map(child => `<option value="${child.id}">↳ ${escapeHtml(child.name)}</option>`).join('')}`).join('');
@@ -3240,11 +3244,11 @@ function renderMoneyMetrics(overview) {
     ? moneyFormat(totals[key], selectedCurrency)
     : Object.entries(totals).map(([currency, values]) => `${currency} ${moneyFormat(values[key], currency)}`).join(' · ') || '—';
   $('money-metrics').innerHTML = [
-    ['Số dư', balances, 'Tách theo từng currency'],
-    ['Thu nhập', formatTotals('income'), 'Theo từng currency'],
-    ['Chi tiêu', formatTotals('expense'), 'Theo từng currency'],
-    ['Dòng tiền ròng', formatTotals('net'), `${overview.transaction_count} giao dịch`],
-  ].map(([label, value, note]) => `<article class="metric-card"><span>${label}</span><strong>${escapeHtml(value)}</strong><p>${escapeHtml(note)}</p></article>`).join('');
+    ['balance', 'Số dư', balances, 'Tách theo từng currency', 'balance'],
+    ['income', 'Thu nhập', formatTotals('income'), 'Theo từng currency', 'income'],
+    ['expense', 'Chi tiêu', formatTotals('expense'), 'Theo từng currency', 'expense'],
+    ['net', 'Dòng tiền ròng', formatTotals('net'), `${overview.transaction_count} giao dịch`, 'net'],
+  ].map(([icon, label, value, note, tone]) => `<article class="metric-card money-metric-card ${tone}"><span class="money-metric-label"><i aria-hidden="true">${moneyIcon(icon)}</i>${label}</span><strong>${escapeHtml(value)}</strong><p>${escapeHtml(note)}</p></article>`).join('');
 }
 
 function renderMoneyWallets() {
@@ -3252,7 +3256,7 @@ function renderMoneyWallets() {
   $('money-wallets').innerHTML = moneyState.wallets.length ? moneyState.wallets.map(wallet => `
     <article class="money-wallet-card">
       <div class="money-wallet-main">
-        <div class="money-wallet-heading"><strong>${escapeHtml(wallet.name)}</strong><span class="money-currency-badge">${wallet.currency}</span></div>
+        <div class="money-wallet-heading"><span class="money-item-icon ${wallet.wallet_type}" aria-hidden="true">${moneyIcon(wallet.wallet_type)}</span><div><strong>${escapeHtml(wallet.name)}</strong><span class="money-currency-badge">${wallet.currency}</span></div></div>
         <p>${walletTypeLabels[wallet.wallet_type] || escapeHtml(wallet.wallet_type)}${wallet.is_tax_reserve ? ' · Dự phòng thuế' : ''}</p>
       </div>
       <div class="money-wallet-side"><strong class="money-wallet-balance">${moneyFormat(wallet.balance, wallet.currency)}</strong><div class="money-row-actions"><button type="button" class="text-button" data-money-wallet-edit="${wallet.id}">Sửa</button><button type="button" class="text-button danger-link" data-money-wallet-delete="${wallet.id}">Xóa</button></div></div>
@@ -3269,7 +3273,7 @@ function renderMoneyCategories() {
       const expanded = moneyExpandedCategories.has(parent.id);
       const actions = `<span class="money-category-actions"><button type="button" class="text-button compact-text-button" data-money-category-edit="${parent.id}">Sửa</button></span>`;
       const childRows = children.map(child => `<div class="money-category-child-row"><span class="money-category-child-name"><span aria-hidden="true">↳</span>${escapeHtml(child.name)}</span><span class="money-category-actions"><button type="button" class="text-button compact-text-button" data-money-category-edit="${child.id}">Sửa</button></span></div>`).join('');
-      return `<article class="money-category-card ${expanded ? 'is-expanded' : ''}"><div class="money-category-row"><button type="button" class="money-category-summary" data-money-category-toggle="${parent.id}" aria-expanded="${expanded}" ${children.length ? '' : 'disabled'}><span class="money-category-heading"><strong>${escapeHtml(parent.name)}</strong><span>${children.length ? `${children.length} mục con` : 'Nhóm độc lập'}</span></span><span class="money-category-summary-end"><span class="money-type-badge ${type}">${type === 'income' ? 'Thu' : 'Chi'}</span>${children.length ? '<span class="money-category-chevron" aria-hidden="true">⌄</span>' : ''}</span></button>${actions}</div>${expanded && children.length ? `<div class="money-category-child-list">${childRows}</div>` : ''}</article>`;
+      return `<article class="money-category-card ${expanded ? 'is-expanded' : ''}"><div class="money-category-row"><button type="button" class="money-category-summary" data-money-category-toggle="${parent.id}" aria-expanded="${expanded}" ${children.length ? '' : 'disabled'}><span class="money-category-heading"><span class="money-category-dot ${type}" aria-hidden="true"></span><span><strong>${escapeHtml(parent.name)}</strong><span>${children.length ? `${children.length} mục con` : 'Nhóm độc lập'}</span></span></span><span class="money-category-summary-end"><span class="money-type-badge ${type}">${type === 'income' ? 'Thu' : 'Chi'}</span>${children.length ? '<span class="money-category-chevron" aria-hidden="true">⌄</span>' : ''}</span></button>${actions}</div>${expanded && children.length ? `<div class="money-category-child-list">${childRows}</div>` : ''}</article>`;
     }).join('')}</div>`;
   };
   $('money-categories').innerHTML = parents.length ? `${renderGroup('expense', 'Chi tiêu')}${renderGroup('income', 'Thu nhập')}` : '<p class="empty-cell">Chưa có danh mục.</p>';
@@ -3284,7 +3288,7 @@ function renderMoneyTransactions() {
     const isIncome = transaction.type === 'income' || transaction.type === 'adjustment';
     const signedAmount = transaction.type === 'expense' ? `− ${moneyFormat(transaction.amount, transaction.currency)}` : `${isIncome ? '+' : '↔'} ${moneyFormat(transaction.amount, transaction.currency)}`;
     const transferLine = transaction.type === 'transfer' ? `${escapeHtml(walletName(transaction.wallet_id))} → ${escapeHtml(walletName(transaction.to_wallet_id))}` : `${escapeHtml(transaction.wallet_name || walletName(transaction.wallet_id))} · ${escapeHtml(transaction.category_name || 'Chưa phân loại')}`;
-    return `<article class="money-transaction-row"><time class="money-transaction-date" datetime="${escapeHtml(transaction.date)}">${escapeHtml(transaction.date)}</time><div class="money-transaction-info"><strong>${escapeHtml(transaction.merchant || labels[transaction.type] || transaction.type)}</strong><span>${transferLine}</span>${transaction.note ? `<small>${escapeHtml(transaction.note)}</small>` : ''}</div><div class="money-transaction-amount ${transaction.type}">${signedAmount}</div><div class="money-row-actions money-transaction-actions"><button type="button" class="text-button" data-money-transaction-edit="${transaction.id}">Sửa</button><button type="button" class="text-button danger-link" data-money-transaction-delete="${transaction.id}">Xóa</button></div></article>`;
+    return `<article class="money-transaction-row"><time class="money-transaction-date" datetime="${escapeHtml(transaction.date)}">${escapeHtml(transaction.date)}</time><span class="money-transaction-icon ${transaction.type}" aria-hidden="true">${moneyIcon(transaction.type)}</span><div class="money-transaction-info"><strong>${escapeHtml(transaction.merchant || labels[transaction.type] || transaction.type)}</strong><span>${transferLine}</span>${transaction.note ? `<small>${escapeHtml(transaction.note)}</small>` : ''}</div><div class="money-transaction-amount ${transaction.type}">${signedAmount}</div><div class="money-row-actions money-transaction-actions"><button type="button" class="text-button" data-money-transaction-edit="${transaction.id}">Sửa</button><button type="button" class="text-button danger-link" data-money-transaction-delete="${transaction.id}">Xóa</button></div></article>`;
   }).join('')}</div>` : '<div class="money-empty-state">Chưa có giao dịch trong bộ lọc này.</div>';
 }
 

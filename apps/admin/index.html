@@ -16,7 +16,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="assets/css/admin.css?v=20261230-header-cleanup">
+  <link rel="stylesheet" href="assets/css/admin.css?v=20261230-money-refresh">
   <script src="assets/js/config.js"></script>
 </head>
 <body>
@@ -193,32 +193,32 @@
           </div>
         </section>
 
-        <section id="money" class="admin-section" data-section="money" hidden aria-labelledby="money-title">
-          <div class="section-header">
+        <section id="money" class="admin-section money-section" data-section="money" hidden aria-labelledby="money-title">
+          <div class="section-header money-hero">
             <div>
-              <p class="eyebrow">Personal finance</p>
+              <p class="eyebrow">Personal finance · at a glance</p>
               <h3 id="money-title">Money</h3>
-              <p class="panel-note">Theo dõi ví, thu nhập, chi tiêu và giao dịch. Mỗi ví dùng một đơn vị tiền tệ.</p>
+              <p class="panel-note">Một nơi rõ ràng để nhìn thấy tiền đang ở đâu, đi đâu và còn lại bao nhiêu.</p>
             </div>
             <div class="form-actions">
-              <select id="money-currency-filter" class="module-action" aria-label="Lọc tiền tệ"><option value="all">AUD + VND</option><option value="AUD">AUD</option><option value="VND">VND</option></select>
-              <button id="money-refresh" class="module-action" type="button">Tải lại</button>
+              <label class="money-filter"><span class="sr-only">Lọc tiền tệ</span><select id="money-currency-filter" class="module-action" aria-label="Lọc tiền tệ"><option value="all">AUD + VND</option><option value="AUD">AUD</option><option value="VND">VND</option></select></label>
+              <button id="money-refresh" class="module-action" type="button"><span aria-hidden="true">↻</span> Tải lại</button>
             </div>
           </div>
           <p id="money-status" class="status-text" role="status" aria-live="polite"></p>
           <div id="money-metrics" class="shift-metrics" aria-label="Tổng quan tài chính"></div>
           <div class="money-grid">
             <div class="admin-block">
-              <div class="block-heading"><div><p class="eyebrow">Wallets</p><h4>Ví tiền</h4><p class="block-subtitle">Số dư và nơi lưu tiền</p></div><button id="money-wallet-new" class="primary-button compact-action" type="button">+ Thêm ví</button></div>
+              <div class="block-heading"><div><p class="eyebrow">Wallets</p><h4>Ví tiền</h4><p class="block-subtitle">Số dư và nơi lưu tiền</p></div><button id="money-wallet-new" class="primary-button compact-action" type="button"><span aria-hidden="true">＋</span> Thêm ví</button></div>
               <div id="money-wallets" class="item-list"><p class="empty-cell">Đang tải ví…</p></div>
             </div>
             <div class="admin-block">
-              <div class="block-heading"><div><p class="eyebrow">Categories</p><h4>Danh mục</h4><p class="block-subtitle">Chọn nhóm để xem mục con · Sửa hoặc xóa ngay tại đây</p></div><button id="money-category-new" class="module-action compact-action" type="button">+ Thêm danh mục</button></div>
+              <div class="block-heading"><div><p class="eyebrow">Categories</p><h4>Danh mục</h4><p class="block-subtitle">Chọn nhóm để xem mục con · Sửa hoặc xóa ngay tại đây</p></div><button id="money-category-new" class="module-action compact-action" type="button"><span aria-hidden="true">＋</span> Thêm danh mục</button></div>
               <div id="money-categories" class="item-list"><p class="empty-cell">Đang tải danh mục…</p></div>
             </div>
           </div>
           <div class="admin-block money-transactions-block">
-            <div class="block-heading"><div><p class="eyebrow">Ledger</p><h4>Giao dịch</h4><p class="block-subtitle">Dòng tiền gần đây</p></div><button id="money-transaction-new" class="primary-button compact-action" type="button">+ Thêm giao dịch</button></div>
+            <div class="block-heading"><div><p class="eyebrow">Ledger</p><h4>Giao dịch</h4><p class="block-subtitle">Dòng tiền gần đây</p></div><button id="money-transaction-new" class="primary-button compact-action" type="button"><span aria-hidden="true">＋</span> Thêm giao dịch</button></div>
             <div id="money-transactions" class="table-wrap"><p class="empty-cell">Đang tải giao dịch…</p></div>
           </div>
           <input id="money-transaction-id" type="hidden">
@@ -991,6 +991,6 @@
     </section>
   </main>
 
-  <script src="assets/js/admin.js?v=20261230-header-cleanup"></script>
+  <script src="assets/js/admin.js?v=20261230-money-refresh"></script>
 </body>
 </html>
