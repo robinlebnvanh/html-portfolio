@@ -1,12 +1,12 @@
-const CACHE_NAME = 'robin-admin-shell-v11-performance';
+const CACHE_NAME = 'robin-admin-shell-v12-money-tabs';
 const APP_SHELL = [
   './',
   './index.html',
   './offline.html',
   './manifest.webmanifest',
-  './assets/css/admin.css?v=20261230-performance-v1',
+  './assets/css/admin.css?v=20261230-money-tabs-v1',
   './assets/js/config.js',
-  './assets/js/admin.js?v=20261230-performance-v1',
+  './assets/js/admin.js?v=20261230-money-tabs-v1',
   './assets/icons/admin-180.png',
   './assets/icons/admin-192.png',
   './assets/icons/admin-512.png',

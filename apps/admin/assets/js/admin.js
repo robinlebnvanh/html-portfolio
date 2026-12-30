@@ -75,6 +75,7 @@ let projectState = { projects: [], fields: [], selectedId: null, loaded: false }
 let moneyState = { wallets: [], categories: [], transactions: [], loaded: false };
 const moneyExpandedCategories = new Set();
 let moneyPendingCleaningPaymentId = null;
+let moneyActiveView = 'overview';
 
 const leadStatuses = ['new', 'contacted', 'proposal_sent', 'booked', 'closed'];
 const jobStages = ['awaiting_files', 'editing', 'review', 'revision', 'delivered', 'paid'];
@@ -3258,14 +3259,28 @@ function renderMoneyMetrics(overview) {
 
 function renderMoneyWallets() {
   const walletTypeLabels = { bank: 'Ngân hàng', cash: 'Tiền mặt', savings: 'Tiết kiệm', credit_card: 'Thẻ tín dụng', tax: 'Dự phòng thuế' };
-  $('money-wallets').innerHTML = moneyState.wallets.length ? moneyState.wallets.map(wallet => `
+  const currency = moneyCurrencyFilter.value === 'all' ? null : moneyCurrencyFilter.value;
+  const wallets = moneyState.wallets.filter(wallet => !currency || wallet.currency === currency);
+  $('money-wallets').innerHTML = wallets.length ? wallets.map(wallet => `
     <article class="money-wallet-card">
       <div class="money-wallet-main">
         <div class="money-wallet-heading"><span class="money-item-icon ${wallet.wallet_type}" aria-hidden="true">${moneyIcon(wallet.wallet_type)}</span><div><strong>${escapeHtml(wallet.name)}</strong><span class="money-currency-badge">${wallet.currency}</span></div></div>
         <p>${walletTypeLabels[wallet.wallet_type] || escapeHtml(wallet.wallet_type)}${wallet.is_tax_reserve ? ' · Dự phòng thuế' : ''}</p>
       </div>
       <div class="money-wallet-side"><strong class="money-wallet-balance">${moneyFormat(wallet.balance, wallet.currency)}</strong><div class="money-row-actions"><button type="button" class="text-button" data-money-wallet-edit="${wallet.id}">Sửa</button><button type="button" class="text-button danger-link" data-money-wallet-delete="${wallet.id}">Xóa</button></div></div>
-    </article>`).join('') : '<p class="empty-cell">Chưa có ví. Hãy tạo ví đầu tiên.</p>';
+    </article>`).join('') : `<p class="empty-cell">Chưa có ví ${currency ? `đơn vị ${currency}` : ''}. Hãy tạo ví đầu tiên.</p>`;
+}
+
+function setMoneyView(view) {
+  moneyActiveView = view === 'categories' ? 'categories' : 'overview';
+  const isCategories = moneyActiveView === 'categories';
+  $('money-overview-panel').hidden = isCategories;
+  $('money-categories-panel').hidden = !isCategories;
+  document.querySelectorAll('[data-money-view]').forEach(button => {
+    const active = button.dataset.moneyView === moneyActiveView;
+    button.classList.toggle('is-active', active);
+    button.setAttribute('aria-selected', String(active));
+  });
 }
 
 function renderMoneyCategories() {
@@ -3484,6 +3499,7 @@ window.addEventListener('hashchange', () => showSection(currentHashSection()));
 refreshStatusButton.addEventListener('click', loadDashboard);
 $('money-refresh').addEventListener('click', loadMoney);
 moneyCurrencyFilter.addEventListener('change', loadMoney);
+document.querySelectorAll('[data-money-view]').forEach(button => button.addEventListener('click', () => setMoneyView(button.dataset.moneyView)));
 $('money-wallet-new').addEventListener('click', openMoneyWalletDialog);
 $('money-wallets').addEventListener('click', event => {
   const edit = event.target.closest('[data-money-wallet-edit]');
