@@ -1054,6 +1054,10 @@ h3 {
 .money-metric-label { display: flex !important; align-items: center; gap: 9px; margin-bottom: 17px !important; color: inherit !important; font-family: inherit !important; font-size: .76rem !important; font-weight: 800; letter-spacing: .01em !important; text-transform: none !important; }
 .money-metric-label i { display: grid; width: 30px; height: 30px; place-items: center; border-radius: 10px; background: rgba(255,255,255,.16); font-size: 1rem; font-style: normal; }
 .money-metric-card strong { margin-bottom: 7px; color: inherit; font-size: clamp(1.05rem, 2.1vw, 1.52rem); letter-spacing: -.04em; }
+.money-metric-value { display: grid; gap: 4px; }
+.money-metric-value-line { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; white-space: nowrap; }
+.money-metric-value-line b { flex: 0 0 auto; font-size: .68rem; letter-spacing: .08em; }
+.money-metric-value-line span { overflow: hidden; text-overflow: ellipsis; }
 .money-metric-card p { color: inherit; opacity: .66; font-size: .72rem; }
 .money-section .admin-block { border: 1px solid rgba(216, 224, 234, .86); border-radius: 16px; padding: 20px; box-shadow: 0 12px 30px rgba(23, 32, 51, .045); }
 .money-section .block-heading { margin-bottom: 10px; }

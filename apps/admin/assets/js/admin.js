@@ -3243,18 +3243,21 @@ function moneyCategoryOptions(type = '') {
 }
 
 function renderMoneyMetrics(overview) {
-  const balances = Object.entries(overview.balances || {}).map(([currency, amount]) => `${currency} ${moneyFormat(amount, currency)}`).join(' · ') || '—';
   const selectedCurrency = overview.currency === 'all' ? null : overview.currency;
   const totals = selectedCurrency ? overview : overview.totals || {};
+  const metricLines = entries => entries.length
+    ? entries.map(([currency, value]) => `<span class="money-metric-value-line"><b>${escapeHtml(currency)}</b><span>${escapeHtml(value)}</span></span>`).join('')
+    : '<span class="money-metric-value-line">—</span>';
+  const balances = metricLines(Object.entries(overview.balances || {}).map(([currency, amount]) => [currency, moneyFormat(amount, currency)]));
   const formatTotals = key => selectedCurrency
-    ? moneyFormat(totals[key], selectedCurrency)
-    : Object.entries(totals).map(([currency, values]) => `${currency} ${moneyFormat(values[key], currency)}`).join(' · ') || '—';
+    ? metricLines([[selectedCurrency, moneyFormat(totals[key], selectedCurrency)]])
+    : metricLines(Object.entries(totals).map(([currency, values]) => [currency, moneyFormat(values[key], currency)]));
   $('money-metrics').innerHTML = [
     ['balance', 'Số dư', balances, 'Tách theo từng currency', 'balance'],
     ['income', 'Thu nhập', formatTotals('income'), 'Theo từng currency', 'income'],
     ['expense', 'Chi tiêu', formatTotals('expense'), 'Theo từng currency', 'expense'],
     ['net', 'Dòng tiền ròng', formatTotals('net'), `${overview.transaction_count} giao dịch`, 'net'],
-  ].map(([icon, label, value, note, tone]) => `<article class="metric-card money-metric-card ${tone}"><span class="money-metric-label"><i aria-hidden="true">${moneyIcon(icon)}</i>${label}</span><strong>${escapeHtml(value)}</strong><p>${escapeHtml(note)}</p></article>`).join('');
+  ].map(([icon, label, value, note, tone]) => `<article class="metric-card money-metric-card ${tone}"><span class="money-metric-label"><i aria-hidden="true">${moneyIcon(icon)}</i>${label}</span><strong class="money-metric-value">${value}</strong><p>${escapeHtml(note)}</p></article>`).join('');
 }
 
 function renderMoneyWallets() {
