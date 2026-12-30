@@ -2980,8 +2980,20 @@ function companyPayloadFromForm() {
 async function saveCompany(event) { event.preventDefault(); const id = Number($('company-id').value || 0); try { const payload = await adminRequest(id ? `/api/v1/admin/companies/${id}` : '/api/v1/admin/companies', { method: id ? 'PATCH' : 'POST', body: JSON.stringify(companyPayloadFromForm()) }); $('company-dialog').close(); projectState.loaded = false; peopleState.loaded = false; await loadCompanies(payload.company.id); } catch (error) { setStatus($('companies-status'), error.message, 'error'); } }
 
 function renderProjectList() {
-  const query = $('projects-search').value.trim().toLowerCase(); const items = projectState.projects.filter(project => !query || [project.name, project.code, project.company?.name].filter(Boolean).join(' ').toLowerCase().includes(query));
-  $('projects-list').innerHTML = items.length ? items.map(project => `<article class="person-card ${project.id === projectState.selectedId ? 'active' : ''}" data-project-select="${project.id}"><div class="person-card-main"><span class="person-avatar">${escapeHtml((project.code || project.name).slice(0, 2).toUpperCase())}</span><div class="person-card-copy"><strong>${escapeHtml(project.name)}</strong><p>${escapeHtml([project.company?.name, projectStatusLabels[project.status], project.due_date].filter(Boolean).join(' · '))}</p></div><span class="person-card-count">${project.task_count || 0}</span></div></article>`).join('') : '<p class="empty-note">Không có dự án phù hợp.</p>';
+  const query = $('projects-search').value.trim().toLowerCase();
+  const status = $('projects-filter-status')?.value || 'all';
+  const priority = $('projects-filter-priority')?.value || 'all';
+  const sort = $('projects-sort')?.value || 'name_asc';
+  const items = projectState.projects.filter(project => {
+    const haystack = [project.name, project.code, project.company?.name, project.owner_person?.display_name, ...(project.tags || [])].filter(Boolean).join(' ').toLowerCase();
+    return (!query || haystack.includes(query)) && (status === 'all' || project.status === status) && (priority === 'all' || project.priority === priority);
+  }).sort((first, second) => {
+    if (sort === 'due_asc') return String(first.due_date || '9999-12-31').localeCompare(String(second.due_date || '9999-12-31'));
+    if (sort === 'progress_desc') return Number(second.progress_percent || 0) - Number(first.progress_percent || 0);
+    const result = String(first.name || '').localeCompare(String(second.name || ''), 'vi');
+    return sort === 'name_desc' ? -result : result;
+  });
+  $('projects-list').innerHTML = items.length ? `<div class="directory-table-wrap"><table class="admin-table directory-table"><thead><tr><th>Project</th><th>Company</th><th>Trạng thái</th><th>Deadline</th><th>Tiến độ</th><th>Tasks</th></tr></thead><tbody>${items.map(project => `<tr class="directory-row ${project.id === projectState.selectedId ? 'active' : ''}" data-project-select="${project.id}"><td><div class="directory-name"><span class="person-avatar">${escapeHtml((project.code || project.name).slice(0, 2).toUpperCase())}</span><div><strong>${escapeHtml(project.name)}</strong><small>${escapeHtml(project.code || 'Chưa có mã')}</small></div></div></td><td>${escapeHtml(project.company?.name || '—')}</td><td><span class="directory-status">${escapeHtml(projectStatusLabels[project.status] || project.status || '—')}</span></td><td>${escapeHtml(project.due_date || '—')}</td><td><div class="directory-progress"><span>${Number(project.progress_percent || 0)}%</span><span class="directory-progress-track"><i style="width:${Math.min(100, Math.max(0, Number(project.progress_percent || 0)))}%"></i></span></div></td><td><span class="directory-count">${project.task_count || 0}</span></td></tr>`).join('')}</tbody></table></div>` : '<p class="empty-note">Không có dự án phù hợp.</p>';
 }
 function renderProjectDetail(project) {
   projectState.selectedId = project.id; renderProjectList(); const members = project.people || []; const projectTasks = project.tasks || [];
@@ -3011,8 +3023,27 @@ function personAvatar(person, large = false) {
 
 function filteredPeople() {
   const query = $('people-search').value.trim().toLowerCase();
-  if (!query) return peopleState.people;
-  return peopleState.people.filter(person => [person.full_name, person.preferred_name, person.email, person.phone, person.organization, person.job_title, ...(person.tags || [])].filter(Boolean).join(' ').toLowerCase().includes(query));
+  const organization = $('people-filter-organization')?.value || 'all';
+  const sort = $('people-sort')?.value || 'name_asc';
+  const items = peopleState.people.filter(person => {
+    const haystack = [person.full_name, person.preferred_name, person.email, person.phone, person.organization, person.job_title, ...(person.tags || [])].filter(Boolean).join(' ').toLowerCase();
+    return (!query || haystack.includes(query)) && (organization === 'all' || (person.organization || 'Chưa có tổ chức') === organization);
+  });
+  return items.sort((first, second) => {
+    if (sort === 'related_desc') return (second.related_count || 0) - (first.related_count || 0);
+    if (sort === 'recent_desc') return String(second.updated_at || '').localeCompare(String(first.updated_at || ''));
+    const result = String(first.display_name || first.full_name || '').localeCompare(String(second.display_name || second.full_name || ''), 'vi');
+    return sort === 'name_desc' ? -result : result;
+  });
+}
+
+function renderPeopleFilters() {
+  const select = $('people-filter-organization');
+  if (!select) return;
+  const current = select.value || 'all';
+  const organizations = [...new Set(peopleState.people.map(person => person.organization || 'Chưa có tổ chức'))].sort((a, b) => a.localeCompare(b, 'vi'));
+  select.innerHTML = '<option value="all">Mọi tổ chức</option>' + organizations.map(organization => `<option value="${escapeHtml(organization)}">${escapeHtml(organization)}</option>`).join('');
+  select.value = organizations.includes(current) ? current : 'all';
 }
 
 function renderPeopleMetrics() {
@@ -3026,7 +3057,7 @@ function renderPeopleMetrics() {
 function renderPeopleList() {
   const people = filteredPeople();
   renderPeopleMetrics();
-  $('people-list').innerHTML = people.length ? people.map(person => `<article class="person-card ${person.id === peopleState.selectedId ? 'active' : ''}" data-person-select="${person.id}"><div class="person-card-main">${personAvatar(person)}<div class="person-card-copy"><strong>${escapeHtml(person.display_name)}</strong><p>${escapeHtml([person.job_title, person.organization].filter(Boolean).join(' · ') || person.email || person.phone || 'Chưa có thông tin liên hệ')}</p></div><span class="person-card-count">${person.related_count || 0}</span></div></article>`).join('') : '<p class="empty-note">Không tìm thấy người phù hợp.</p>';
+  $('people-list').innerHTML = people.length ? `<div class="directory-table-wrap"><table class="admin-table directory-table"><thead><tr><th>Người</th><th>Chức danh</th><th>Tổ chức</th><th>Liên hệ</th><th>Liên kết</th></tr></thead><tbody>${people.map(person => `<tr class="directory-row ${person.id === peopleState.selectedId ? 'active' : ''}" data-person-select="${person.id}"><td><div class="directory-name">${personAvatar(person)}<strong>${escapeHtml(person.display_name)}</strong></div></td><td>${escapeHtml(person.job_title || '—')}</td><td>${escapeHtml(person.organization || '—')}</td><td>${escapeHtml(person.email || person.phone || '—')}</td><td><span class="directory-count">${person.related_count || 0}</span></td></tr>`).join('')}</tbody></table></div>` : '<p class="empty-note">Không tìm thấy người phù hợp.</p>';
 }
 
 function showPeopleIndex() {
@@ -3208,6 +3239,7 @@ async function loadPeople(selectId = null) {
   try {
     const [peoplePayload, fieldsPayload] = await Promise.all([adminRequest('/api/v1/admin/people'), adminRequest('/api/v1/admin/people-fields')]);
     peopleState.people = peoplePayload.people || []; peopleState.fields = fieldsPayload.fields || []; peopleState.loaded = true;
+    renderPeopleFilters();
     renderPeopleList();
     if (selectId) await selectPerson(selectId);
     else showPeopleIndex();
@@ -3920,6 +3952,8 @@ bindFormSubmit($('person-form'), savePerson);
 bindFormSubmit($('people-field-form'), createPeopleField);
 $('person-archive').addEventListener('click', archiveCurrentPerson);
 $('people-search').addEventListener('input', renderPeopleList);
+$('people-filter-organization').addEventListener('change', renderPeopleList);
+$('people-sort').addEventListener('change', renderPeopleList);
 $('people-field-type').addEventListener('change', () => {
   $('people-field-options-wrap').hidden = !['select', 'multi_select'].includes($('people-field-type').value);
 });
@@ -4038,6 +4072,9 @@ $('companies').addEventListener('click', async event => {
 });
 $('projects-load').addEventListener('click', () => loadProjects(projectState.selectedId));
 $('projects-search').addEventListener('input', renderProjectList);
+$('projects-filter-status').addEventListener('change', renderProjectList);
+$('projects-filter-priority').addEventListener('change', renderProjectList);
+$('projects-sort').addEventListener('change', renderProjectList);
 $('project-new').addEventListener('click', () => openProjectDialog());
 $('project-add-field').addEventListener('click', () => $('project-field-dialog').showModal());
 $('project-dialog-close').addEventListener('click', () => $('project-dialog').close());
