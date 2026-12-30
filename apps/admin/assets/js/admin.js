@@ -3438,7 +3438,7 @@ function fillTaskDialog(task = null) {
   $('task-project-id').innerHTML = '<option value="">Không thuộc dự án</option>' + projectState.projects.map(project => `<option value="${project.id}">${escapeHtml(project.name)}</option>`).join('');
   $('task-project-id').value = task?.project_id ? String(task.project_id) : ''; $('task-estimated').value = task?.estimated_minutes ?? ''; $('task-actual').value = task?.actual_minutes ?? '';
   $('task-blocked-reason').value = task?.blocked_reason || ''; $('task-tags').value = (task?.tags || []).join(', '); $('task-description').value = task?.description || '';
-  $('task-archive').hidden = !task; $('task-checklist-section').hidden = !task;
+  $('task-delete').hidden = !task; $('task-checklist-section').hidden = !task;
   $('task-custom-editor').innerHTML = taskState.fields.map(field => taskFieldInput(field, task?.custom_values?.[field.field_key])).join('');
   renderTaskChecklist(task); toggleBlockedReason();
 }
@@ -3481,12 +3481,12 @@ async function updateTaskInline(id, field, value) {
   } catch (error) { setStatus($('tasks-status'), error.message, 'error'); await loadTasks(); }
 }
 
-async function archiveCurrentTask() {
+async function deleteCurrentTask() {
   const id = Number($('task-id').value);
-  if (!id || !window.confirm('Archive công việc này? Dữ liệu sẽ được giữ trong database.')) return;
+  if (!id || !window.confirm('Xóa công việc này? Công việc sẽ được ẩn khỏi danh sách nhưng vẫn giữ trong database.')) return;
   try {
     await adminRequest(`/api/v1/admin/tasks/${id}`, { method: 'DELETE' }); taskState.tasks = taskState.tasks.filter(task => task.id !== id);
-    $('task-dialog').close(); renderTasks(); setStatus($('tasks-status'), 'Đã archive công việc.', 'success');
+    $('task-dialog').close(); renderTasks(); setStatus($('tasks-status'), 'Đã xóa công việc.', 'success');
   } catch (error) { setStatus($('tasks-status'), error.message, 'error'); }
 }
 
@@ -4059,7 +4059,7 @@ $('task-dialog-close').addEventListener('click', () => $('task-dialog').close())
 $('task-field-close').addEventListener('click', () => $('task-field-dialog').close());
 bindFormSubmit($('task-form'), saveTask);
 bindFormSubmit($('task-field-form'), createTaskField);
-$('task-archive').addEventListener('click', archiveCurrentTask);
+$('task-delete').addEventListener('click', deleteCurrentTask);
 $('task-status').addEventListener('change', toggleBlockedReason);
 $('task-checklist-add').addEventListener('click', addChecklistItem);
 $('task-field-type').addEventListener('change', () => {
