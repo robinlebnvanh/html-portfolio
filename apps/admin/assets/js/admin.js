@@ -75,7 +75,7 @@ let payrollExpanded = false;
 let expandedPayrollWeek = null;
 let taskState = { tasks: [], fields: [], loaded: false, filter: 'today', view: 'table' };
 let draggedTaskId = null;
-let peopleState = { people: [], fields: [], selectedId: null, loaded: false, pageBlocks: [], pageSaveTimer: null };
+let peopleState = { people: [], fields: [], selectedId: null, loaded: false, pageBlocks: [], pageSaveTimer: null, pagePreview: false };
 let companyState = { companies: [], fields: [], selectedId: null, loaded: false };
 let projectState = { projects: [], fields: [], selectedId: null, loaded: false };
 let moneyState = { wallets: [], categories: [], transactions: [], loaded: false };
@@ -3060,7 +3060,25 @@ function personPageBlockEditor(block, index) {
 function renderPersonPageEditor(focusIndex = null) {
   const editor = $('person-page-editor');
   if (!editor) return;
-  editor.innerHTML = `<div class="person-page-editor-heading"><div><p class="eyebrow">Page content</p><h5>Viết trực tiếp vào page</h5><p class="person-page-editor-hint">Enter tạo block mới · / mở menu · Shift + Enter xuống dòng</p></div><span class="person-page-save-state" data-person-page-save-state>Đã lưu</span></div><div class="person-page-blocks">${peopleState.pageBlocks.map(personPageBlockEditor).join('')}</div>`;
+  if (peopleState.pagePreview) {
+    const blocks = peopleState.pageBlocks.filter(block => block.type === 'divider' || block.text || block.label || block.url);
+    const content = blocks.map(block => {
+      const text = escapeHtml(block.text || '').replace(/\n/g, '<br>');
+      if (block.type === 'heading') return `<h3>${text || 'Heading'}</h3>`;
+      if (block.type === 'bulleted_list') return `<ul><li>${text}</li></ul>`;
+      if (block.type === 'todo') return `<label class="person-page-preview-todo"><input type="checkbox" disabled ${block.checked ? 'checked' : ''}><span>${text}</span></label>`;
+      if (block.type === 'divider') return '<hr>';
+      if (block.type === 'link') {
+        const href = String(block.url || '').trim();
+        const safeHref = /^(https?:|mailto:|tel:)/i.test(href) ? escapeHtml(href) : '';
+        return safeHref ? `<p><a href="${safeHref}" target="_blank" rel="noreferrer">${escapeHtml(block.label || href)}</a></p>` : `<p>${escapeHtml(block.label || href)}</p>`;
+      }
+      return text ? `<p>${text}</p>` : '';
+    }).join('') || '<p class="empty-note">Chưa có nội dung page.</p>';
+    editor.innerHTML = `<div class="person-page-editor-heading"><div><p class="eyebrow">Page preview</p><h5>Đang xem như trang thật</h5></div><button type="button" class="module-action compact-action" data-person-page-preview="edit">Chỉnh sửa</button></div><div class="person-page-preview-content">${content}</div>`;
+    return;
+  }
+  editor.innerHTML = `<div class="person-page-editor-heading"><div><p class="eyebrow">Page content</p><h5>Viết trực tiếp vào page</h5><p class="person-page-editor-hint">Enter tạo block mới · / mở menu · Shift + Enter xuống dòng</p></div><div class="person-page-editor-actions"><span class="person-page-save-state" data-person-page-save-state>Đã lưu</span><button type="button" class="module-action compact-action" data-person-page-preview="preview">Xem preview</button></div></div><div class="person-page-blocks">${peopleState.pageBlocks.map(personPageBlockEditor).join('')}</div>`;
   if (focusIndex !== null) {
     const field = editor.querySelector(`[data-page-block-index="${focusIndex}"] [data-page-block-field="text"]`);
     if (field) { field.focus(); field.setSelectionRange(field.value.length, field.value.length); }
@@ -3114,9 +3132,9 @@ function insertPersonPageBlockAfter(row, splitAt = null) {
   schedulePersonPageSave();
 }
 
-async function savePersonPage(personId) {
+async function savePersonPage(personId, pendingBlocks = null) {
   clearTimeout(peopleState.pageSaveTimer);
-  const blocks = readPersonPageBlocks();
+  const blocks = pendingBlocks || readPersonPageBlocks();
   try {
     const state = $('person-page-editor')?.querySelector('[data-person-page-save-state]');
     if (state) state.textContent = 'Đang lưu…';
@@ -3150,6 +3168,7 @@ function renderPersonRelated(person) {
 function renderPersonDetail(person) {
   peopleState.selectedId = person.id;
   peopleState.pageBlocks = normalizedPersonPageBlocks(person);
+  peopleState.pagePreview = false;
   $('people').classList.add('is-record-view');
   $('people-index-view').hidden = true;
   $('person-record-view').hidden = false;
@@ -3836,10 +3855,21 @@ $('people').addEventListener('click', async event => {
     return;
   }
   const pageAdd = event.target.closest('[data-person-page-add]');
+  const pagePreview = event.target.closest('[data-person-page-preview]');
   const pageSlash = event.target.closest('[data-person-page-slash]');
   const pageRemove = event.target.closest('[data-person-page-remove]');
   const pageMove = event.target.closest('[data-person-page-move]');
   const pageSave = event.target.closest('[data-person-page-save]');
+  if (pagePreview) {
+    if (pagePreview.dataset.personPagePreview === 'preview') {
+      peopleState.pageBlocks = readPersonPageBlocks();
+      clearTimeout(peopleState.pageSaveTimer);
+      savePersonPage(peopleState.selectedId, peopleState.pageBlocks);
+    }
+    peopleState.pagePreview = pagePreview.dataset.personPagePreview === 'preview';
+    renderPersonPageEditor();
+    return;
+  }
   if (pageSlash) {
     const row = event.target.closest('[data-page-block-index]');
     replacePersonPageBlock(row, pageSlash.dataset.personPageSlash, '');

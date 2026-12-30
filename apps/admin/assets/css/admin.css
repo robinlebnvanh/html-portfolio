@@ -2271,6 +2271,7 @@ kbd {
 .person-page-todo-field,
 .person-page-link-fields { align-items: center; display: flex; gap: 8px; }
 .person-page-editor-heading { justify-content: space-between; }
+.person-page-editor-actions { align-items: center; display: flex; gap: 10px; }
 .person-page-editor-heading h5 { font-size: 1.05rem; margin: 0; }
 .person-page-editor-hint { color: #667085; font-size: .78rem; margin: 4px 0 0; }
 .person-page-save-state { color: #667085; font-size: .78rem; font-weight: 700; white-space: nowrap; }
@@ -2303,6 +2304,13 @@ kbd {
 .person-page-slash-menu button:hover { background: #eef4ff; }
 .person-page-slash-menu strong { color: #2459a9; font-size: .8rem; min-width: 76px; }
 .person-page-slash-menu span { color: #667085; font-size: .78rem; }
+.person-page-preview-content { color: #344054; font-size: 1rem; line-height: 1.7; max-width: 720px; padding: 24px 8px 12px; }
+.person-page-preview-content h3 { color: #101828; font-size: 1.45rem; letter-spacing: -.02em; margin: 24px 0 8px; }
+.person-page-preview-content p { margin: 0 0 14px; white-space: normal; }
+.person-page-preview-content ul { margin: 0 0 14px; padding-left: 24px; }
+.person-page-preview-content hr { border: 0; border-top: 1px solid #d7dee8; margin: 22px 0; }
+.person-page-preview-todo { align-items: flex-start; display: flex; gap: 9px; margin: 0 0 12px; }
+.person-page-preview-todo input { margin-top: .35em; }
 .people-metrics { display: grid; gap: 12px; grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .people-layout { display: grid; gap: 16px; grid-template-columns: minmax(280px, .82fr) minmax(0, 1.7fr); }
 .people-list { display: grid; gap: 9px; max-height: 720px; overflow-y: auto; padding-right: 3px; }
