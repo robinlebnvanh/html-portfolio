@@ -76,6 +76,7 @@ let moneyState = { wallets: [], categories: [], transactions: [], loaded: false 
 const moneyExpandedCategories = new Set();
 let moneyPendingCleaningPaymentId = null;
 let moneyActiveView = 'overview';
+let moneyCategorySearch = '';
 
 const leadStatuses = ['new', 'contacted', 'proposal_sent', 'booked', 'closed'];
 const jobStages = ['awaiting_files', 'editing', 'review', 'revision', 'delivered', 'paid'];
@@ -3288,18 +3289,27 @@ function setMoneyView(view) {
 
 function renderMoneyCategories() {
   const parents = moneyState.categories.filter(category => !category.parent_id);
+  const query = moneyCategorySearch.trim().toLocaleLowerCase();
+  const normalized = value => String(value || '').toLocaleLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+  const matches = category => !query || normalized(category.name).includes(normalized(query));
   const renderGroup = (type, label) => {
-    const group = parents.filter(parent => parent.type === type);
+    const group = parents.filter(parent => {
+      if (parent.type !== type) return false;
+      if (matches(parent)) return true;
+      return moneyState.categories.some(child => child.parent_id === parent.id && matches(child));
+    });
     if (!group.length) return '';
     return `<div class="money-category-group"><div class="money-category-group-title"><span>${label}</span><small>${group.length} nhóm</small></div>${group.map(parent => {
-      const children = moneyState.categories.filter(child => child.parent_id === parent.id);
-      const expanded = moneyExpandedCategories.has(parent.id);
+      const allChildren = moneyState.categories.filter(child => child.parent_id === parent.id);
+      const children = query && !matches(parent) ? allChildren.filter(matches) : allChildren;
+      const expanded = moneyExpandedCategories.has(parent.id) || (query && children.length > 0);
       const actions = `<span class="money-category-actions"><button type="button" class="text-button compact-text-button" data-money-category-edit="${parent.id}">Sửa</button></span>`;
       const childRows = children.map(child => `<div class="money-category-child-row"><span class="money-category-child-name"><span aria-hidden="true">↳</span>${escapeHtml(child.name)}</span><span class="money-category-actions"><button type="button" class="text-button compact-text-button" data-money-category-edit="${child.id}">Sửa</button></span></div>`).join('');
       return `<article class="money-category-card ${expanded ? 'is-expanded' : ''}"><div class="money-category-row"><button type="button" class="money-category-summary" data-money-category-toggle="${parent.id}" aria-expanded="${expanded}" ${children.length ? '' : 'disabled'}><span class="money-category-heading"><span class="money-category-dot ${type}" aria-hidden="true"></span><span><strong>${escapeHtml(parent.name)}</strong><span>${children.length ? `${children.length} mục con` : 'Nhóm độc lập'}</span></span></span><span class="money-category-summary-end"><span class="money-type-badge ${type}">${type === 'income' ? 'Thu' : 'Chi'}</span>${children.length ? '<span class="money-category-chevron" aria-hidden="true">⌄</span>' : ''}</span></button>${actions}</div>${expanded && children.length ? `<div class="money-category-child-list">${childRows}</div>` : ''}</article>`;
     }).join('')}</div>`;
   };
-  $('money-categories').innerHTML = parents.length ? `${renderGroup('expense', 'Chi tiêu')}${renderGroup('income', 'Thu nhập')}` : '<p class="empty-cell">Chưa có danh mục.</p>';
+  const hasResults = ['expense', 'income'].some(type => parents.some(parent => parent.type === type && (matches(parent) || moneyState.categories.some(child => child.parent_id === parent.id && matches(child)))));
+  $('money-categories').innerHTML = hasResults ? `${renderGroup('expense', 'Chi tiêu')}${renderGroup('income', 'Thu nhập')}` : `<div class="money-empty-state">${query ? `Không tìm thấy danh mục “${escapeHtml(moneyCategorySearch.trim())}”.` : 'Chưa có danh mục.'}</div>`;
 }
 
 function renderMoneyTransactions() {
@@ -3502,6 +3512,10 @@ window.addEventListener('hashchange', () => showSection(currentHashSection()));
 refreshStatusButton.addEventListener('click', loadDashboard);
 $('money-refresh').addEventListener('click', loadMoney);
 moneyCurrencyFilter.addEventListener('change', loadMoney);
+$('money-category-search').addEventListener('input', event => {
+  moneyCategorySearch = event.target.value;
+  renderMoneyCategories();
+});
 document.querySelectorAll('[data-money-view]').forEach(button => button.addEventListener('click', () => setMoneyView(button.dataset.moneyView)));
 $('money-wallet-new').addEventListener('click', openMoneyWalletDialog);
 $('money-wallets').addEventListener('click', event => {

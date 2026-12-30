@@ -16,7 +16,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="assets/css/admin.css?v=20261230-money-metrics-v1">
+  <link rel="stylesheet" href="assets/css/admin.css?v=20261230-money-category-search-v1">
   <script src="assets/js/config.js"></script>
 </head>
 <body>
@@ -223,7 +223,7 @@
           </div>
           <div id="money-categories-panel" class="money-view-panel" role="tabpanel" aria-labelledby="money-tab-categories" hidden>
             <div class="admin-block">
-              <div class="block-heading"><div><p class="eyebrow">Categories</p><h4>Danh mục</h4><p class="block-subtitle">Chọn nhóm để xem mục con · Sửa hoặc xóa ngay tại đây</p></div><button id="money-category-new" class="module-action compact-action" type="button"><span aria-hidden="true">＋</span> Thêm danh mục</button></div>
+              <div class="block-heading"><div><p class="eyebrow">Categories</p><h4>Danh mục</h4><p class="block-subtitle">Chọn nhóm để xem mục con · Sửa hoặc xóa ngay tại đây</p></div><div class="money-category-toolbar"><label class="money-category-search"><span class="sr-only">Tìm danh mục</span><span aria-hidden="true">⌕</span><input id="money-category-search" type="search" placeholder="Tìm danh mục…" autocomplete="off" aria-label="Tìm danh mục"></label><button id="money-category-new" class="module-action compact-action" type="button"><span aria-hidden="true">＋</span> Thêm danh mục</button></div></div>
               <div id="money-categories" class="item-list"><p class="empty-cell">Đang tải danh mục…</p></div>
             </div>
           </div>
@@ -997,6 +997,6 @@
     </section>
   </main>
 
-  <script src="assets/js/admin.js?v=20261230-money-metrics-v1"></script>
+  <script src="assets/js/admin.js?v=20261230-money-category-search-v1"></script>
 </body>
 </html>

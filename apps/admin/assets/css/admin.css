@@ -1086,6 +1086,11 @@ h3 {
 .money-category-group + .money-category-group { margin-top: .8rem; }
 .money-category-group-title { display: flex; align-items: baseline; justify-content: space-between; padding-bottom: .35rem; color: var(--muted); font-size: .7rem; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; }
 .money-category-group-title small { font-size: .68rem; font-weight: 500; letter-spacing: 0; text-transform: none; }
+.money-category-toolbar { display: flex; align-items: center; justify-content: flex-end; gap: .6rem; flex-wrap: wrap; }
+.money-category-search { display: flex; min-width: 190px; height: 36px; align-items: center; gap: .45rem; border: 1px solid var(--line); border-radius: 10px; padding: 0 .7rem; background: var(--surface-muted); color: var(--muted); }
+.money-category-search:focus-within { border-color: var(--accent); background: #fff; box-shadow: 0 0 0 3px rgba(19, 137, 113, .1); }
+.money-category-search input { width: 100%; min-width: 0; border: 0; outline: 0; background: transparent; color: var(--text); font: inherit; font-size: .78rem; }
+.money-category-search input::placeholder { color: var(--muted); }
 .money-category-summary { display: flex; align-items: center; justify-content: space-between; width: 100%; border: 0; background: transparent; color: inherit; cursor: pointer; padding: 0; text-align: left; }
 .money-category-heading > span:last-child > span { display: block; margin-top: .2rem; color: var(--muted); font-size: .7rem; }
 .money-category-dot { width: 11px; height: 11px; flex: 0 0 11px; border-radius: 50%; background: #f08b7d; box-shadow: 0 0 0 5px #fff0ed; }
@@ -1129,6 +1134,7 @@ h3 {
 @media (max-width: 1000px) { .money-section .shift-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 800px) { .money-hero { min-height: 0; padding: 24px; align-items: start; } .money-hero .form-actions { justify-content: flex-start; margin-top: 8px; } .money-tabs { width: 100%; } .money-tab { flex: 1; } }
 @media (max-width: 560px) { .money-section .shift-metrics { grid-template-columns: 1fr 1fr; gap: 9px; } .money-metric-card { min-height: 132px; padding: 15px; } .money-metric-card strong { font-size: .98rem; } .money-metric-label { margin-bottom: 12px !important; } .money-metric-label i { width: 26px; height: 26px; } }
+@media (max-width: 560px) { .money-category-toolbar { width: 100%; justify-content: stretch; } .money-category-search { flex: 1 1 150px; min-width: 0; } .money-category-toolbar .compact-action { flex: 0 0 auto; } }
 
 .shift-view-tabs {
   display: inline-grid;
