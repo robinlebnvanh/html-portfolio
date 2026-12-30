@@ -314,8 +314,26 @@ h3 {
   box-shadow: 0 4px 14px rgba(23, 32, 51, .08);
 }
 
-.overview-search-trigger {
-  margin-top: 6px;
+.sidebar-search-trigger {
+  width: 100%;
+  justify-content: flex-start;
+  border-color: rgba(255, 255, 255, .22);
+  background: rgba(255, 255, 255, .06);
+  color: #e5e7eb;
+}
+
+.sidebar-search-trigger:hover {
+  border-color: rgba(255, 255, 255, .5);
+  background: rgba(255, 255, 255, .12);
+  color: #fff;
+  box-shadow: none;
+}
+
+.sidebar-search-trigger kbd {
+  margin-left: auto;
+  border-color: rgba(255, 255, 255, .2);
+  background: rgba(255, 255, 255, .08);
+  color: #cbd5e1;
 }
 
 kbd {
