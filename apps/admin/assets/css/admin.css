@@ -2251,10 +2251,15 @@ kbd {
 .people-search { flex: 1; }
 .people-search input { border: 1px solid #d7dee8; border-radius: 11px; min-height: 44px; padding: 0 13px; width: 100%; }
 .people-index-view { min-width: 0; }
+.admin-section.is-record-view { gap: 0; }
+.admin-section.is-record-view > .people-section-header,
+.admin-section.is-record-view > #people-status { display: none; }
 .person-record-view { margin: 8px auto 0; max-width: 980px; }
+.admin-section.is-record-view .person-record-view { margin: 0; max-width: none; }
 .person-record-back-row { align-items: center; display: flex; gap: 12px; margin-bottom: 14px; }
 .person-record-breadcrumb { color: #667085; font-size: .8rem; }
 .person-record-page { min-height: 520px; padding: 28px; }
+.admin-section.is-record-view .person-record-page { border: 0; border-radius: 0; box-shadow: none; min-height: calc(100dvh - 150px); padding: 24px clamp(0px, 5vw, 72px); }
 .person-record-page .person-detail-header { padding-bottom: 22px; }
 .person-record-page .person-detail-identity h4 { font-size: clamp(1.7rem, 3vw, 2.35rem); letter-spacing: -.03em; }
 .person-page-section { margin-top: 22px; }

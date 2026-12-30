@@ -3017,6 +3017,7 @@ function renderPeopleList() {
 }
 
 function showPeopleIndex() {
+  $('people').classList.remove('is-record-view');
   $('people-index-view').hidden = false;
   $('person-record-view').hidden = true;
   peopleState.selectedId = null;
@@ -3038,6 +3039,7 @@ function renderPersonRelated(person) {
 
 function renderPersonDetail(person) {
   peopleState.selectedId = person.id;
+  $('people').classList.add('is-record-view');
   $('people-index-view').hidden = true;
   $('person-record-view').hidden = false;
   const customItems = peopleState.fields.map(field => personProfileItem(field.name, Array.isArray(person.custom_values?.[field.field_key]) ? person.custom_values[field.field_key].join(', ') : person.custom_values?.[field.field_key])).join('');
