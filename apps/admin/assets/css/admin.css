@@ -1093,13 +1093,18 @@ h3 {
 .money-type-badge { border-radius: 999px; padding: .22rem .45rem; font-size: .68rem; font-weight: 800; }
 .money-type-badge.expense { background: #fff0ef; color: #b53a32; }
 .money-type-badge.income { background: #eaf8ef; color: #24754a; }
-.money-transaction-list { display: grid; }
-.money-transaction-row { display: grid; grid-template-columns: 86px 38px minmax(0, 1fr) auto 92px; align-items: center; gap: .85rem; min-height: 74px; border-bottom: 1px solid var(--line); }
-.money-transaction-row:last-child { border-bottom: 0; }
+.money-transaction-table { min-width: 900px; margin-top: 4px; }
+.money-transaction-table th, .money-transaction-table td { padding: 14px 12px; vertical-align: middle; }
+.money-transaction-table th { border-top: 0; }
+.money-transaction-table th:first-child, .money-transaction-table td:first-child { padding-left: 0; }
+.money-transaction-table th:last-child, .money-transaction-table td:last-child { padding-right: 0; }
+.money-table-amount-heading, .money-table-actions-heading { text-align: right !important; }
+.money-transaction-table td:nth-child(4), .money-transaction-table td:nth-child(5) { color: var(--muted); font-size: .82rem; }
 .money-transaction-date { color: var(--muted); font-family: var(--mono); font-size: .72rem; }
 .money-transaction-info { display: grid; gap: .15rem; }
 .money-transaction-info strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.money-transaction-info span, .money-transaction-info small { overflow: hidden; color: var(--muted); font-size: .76rem; text-overflow: ellipsis; white-space: nowrap; }
+.money-transaction-note { overflow: hidden; color: var(--muted); font-size: .76rem; text-overflow: ellipsis; white-space: nowrap; }
+.money-transaction-type { display: inline-flex; align-items: center; gap: .5rem; white-space: nowrap; }
 .money-transaction-icon { display: grid; width: 34px; height: 34px; place-items: center; border-radius: 11px; background: #f1f4f8; color: var(--muted); font-size: 1.05rem; font-style: normal; font-weight: 800; }
 .money-transaction-icon.income, .money-transaction-icon.adjustment { background: #e8fbf1; color: #24754a; }
 .money-transaction-icon.expense { background: #fff0ed; color: #b53a32; }
@@ -1108,12 +1113,12 @@ h3 {
 .money-transaction-amount.income, .money-transaction-amount.adjustment { color: #24754a; }
 .money-transaction-amount.expense { color: #b53a32; }
 .money-transaction-amount.transfer { color: var(--muted); }
-.money-transaction-actions { margin-top: 0; }
+.money-transaction-actions { justify-content: flex-end; margin-top: 0; }
 .money-empty-state { padding: 2rem 1rem; color: var(--muted); text-align: center; }
 .money-transactions-block { overflow: hidden; }
 @media (max-width: 1000px) { .money-section .shift-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-@media (max-width: 800px) { .money-hero { min-height: 0; padding: 24px; align-items: start; } .money-hero .form-actions { justify-content: flex-start; margin-top: 8px; } .money-grid { grid-template-columns: 1fr; } .money-transaction-row { grid-template-columns: 70px 34px minmax(0, 1fr) auto; gap: .65rem; } .money-transaction-actions { grid-column: 3 / -1; justify-content: flex-start; margin-top: -.4rem; margin-bottom: .55rem; } }
-@media (max-width: 560px) { .money-section .shift-metrics { grid-template-columns: 1fr 1fr; gap: 9px; } .money-metric-card { min-height: 132px; padding: 15px; } .money-metric-card strong { font-size: .98rem; } .money-metric-label { margin-bottom: 12px !important; } .money-metric-label i { width: 26px; height: 26px; } .money-transaction-row { grid-template-columns: 62px 30px minmax(0, 1fr); } .money-transaction-amount { grid-column: 3; grid-row: 1; justify-self: end; align-self: start; margin-top: 12px; } .money-transaction-actions { grid-column: 3; } }
+@media (max-width: 800px) { .money-hero { min-height: 0; padding: 24px; align-items: start; } .money-hero .form-actions { justify-content: flex-start; margin-top: 8px; } .money-grid { grid-template-columns: 1fr; } }
+@media (max-width: 560px) { .money-section .shift-metrics { grid-template-columns: 1fr 1fr; gap: 9px; } .money-metric-card { min-height: 132px; padding: 15px; } .money-metric-card strong { font-size: .98rem; } .money-metric-label { margin-bottom: 12px !important; } .money-metric-label i { width: 26px; height: 26px; } }
 
 .shift-view-tabs {
   display: inline-grid;
