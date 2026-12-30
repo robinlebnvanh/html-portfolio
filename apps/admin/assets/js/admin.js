@@ -3168,7 +3168,8 @@ function renderPersonRelated(person) {
 function renderPersonDetail(person) {
   peopleState.selectedId = person.id;
   peopleState.pageBlocks = normalizedPersonPageBlocks(person);
-  peopleState.pagePreview = false;
+  // Opening a record is a read experience; enter the editor explicitly from Preview.
+  peopleState.pagePreview = true;
   $('people').classList.add('is-record-view');
   $('people-index-view').hidden = true;
   $('person-record-view').hidden = false;
