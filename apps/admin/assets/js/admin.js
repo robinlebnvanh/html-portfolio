@@ -4092,7 +4092,11 @@ $('projects').addEventListener('click', async event => {
   if (edit) await openProjectDialog(Number(edit.dataset.projectEdit));
   if (person) { window.location.hash = '#people'; await loadPeople(Number(person.dataset.personOpen)); }
   if (task) { window.location.hash = '#tasks'; await loadTasks(); openTaskDialog(Number(task.dataset.relatedTaskOpen)); }
-  if (newTask) { taskState.returnProjectId = Number(newTask.dataset.projectTaskNew); if (!taskState.loaded) await loadTasks(); openTaskDialog(null, taskState.returnProjectId); }
+  if (newTask) {
+    taskState.returnProjectId = Number(newTask.dataset.projectTaskNew);
+    openTaskDialog(null, taskState.returnProjectId);
+    if (!taskState.loaded) loadTasks();
+  }
 });
 $('tasks-load').addEventListener('click', loadTasks);
 $('task-new').addEventListener('click', () => openTaskDialog());
