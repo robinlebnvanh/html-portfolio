@@ -978,6 +978,58 @@ kbd {
   font-weight: 800;
 }
 
+.multi-select-picker {
+  position: relative;
+  display: grid;
+  gap: 8px;
+}
+
+.multi-select-picker .chip-list {
+  min-height: 34px;
+}
+
+.multi-select-picker input {
+  min-height: 44px;
+}
+
+.multi-select-options {
+  position: absolute;
+  z-index: 5;
+  top: 100%;
+  left: 0;
+  right: 0;
+  display: grid;
+  max-height: 240px;
+  overflow-y: auto;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 4px;
+  background: #fff;
+  box-shadow: 0 12px 30px rgba(23, 32, 51, .14);
+}
+
+.multi-select-option {
+  display: grid;
+  gap: 2px;
+  border: 0;
+  border-radius: 6px;
+  padding: 10px 12px;
+  background: transparent;
+  color: var(--text);
+  cursor: pointer;
+  text-align: left;
+}
+
+.multi-select-option:hover,
+.multi-select-option:focus-visible {
+  background: var(--surface-muted);
+}
+
+.multi-select-option span {
+  color: var(--muted);
+  font-size: .78rem;
+}
+
 .row-actions button {
   border-radius: 4px;
   padding: 4px 6px;

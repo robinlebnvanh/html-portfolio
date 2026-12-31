@@ -86,6 +86,7 @@ let payrollStatusFilter = 'needs_attention';
 let payrollExpanded = false;
 let expandedPayrollWeek = null;
 let taskState = { tasks: [], fields: [], loaded: false, filter: 'today', view: 'table', returnProjectId: null };
+let taskMemberIds = new Set();
 let draggedTaskId = null;
 let peopleState = { people: [], fields: [], selectedId: null, loaded: false, pageBlocks: [], pageSaveTimer: null, pagePreview: false };
 let companyState = { companies: [], fields: [], selectedId: null, loaded: false };
@@ -3466,14 +3467,39 @@ function toggleBlockedReason() {
   $('task-blocked-field').hidden = !blocked; $('task-blocked-reason').required = blocked;
 }
 
+function renderTaskMemberPicker(query = '') {
+  const selected = peopleState.people.filter(person => taskMemberIds.has(Number(person.id)));
+  $('task-members-selected').innerHTML = selected.length
+    ? selected.map(person => `<span class="chip"><span>${escapeHtml(person.display_name)}</span><button type="button" data-task-member-remove="${person.id}" aria-label="Xoá ${escapeHtml(person.display_name)}">×</button></span>`).join('')
+    : '<span class="empty-note">Chưa có thành viên</span>';
+  const normalizedQuery = query.trim().toLowerCase();
+  const matches = normalizedQuery
+    ? peopleState.people.filter(person => !taskMemberIds.has(Number(person.id)) && [person.display_name, person.email].filter(Boolean).some(value => value.toLowerCase().includes(normalizedQuery))).slice(0, 8)
+    : [];
+  $('task-members-options').innerHTML = matches.map(person => `<button type="button" class="multi-select-option" data-task-member-add="${person.id}" role="option"><strong>${escapeHtml(person.display_name)}</strong>${person.email ? `<span>${escapeHtml(person.email)}</span>` : ''}</button>`).join('');
+  $('task-members-options').hidden = !normalizedQuery || !matches.length;
+}
+
+function addTaskMember(personId) {
+  taskMemberIds.add(Number(personId));
+  $('task-members-search').value = '';
+  renderTaskMemberPicker();
+  $('task-members-search').focus();
+}
+
+function removeTaskMember(personId) {
+  taskMemberIds.delete(Number(personId));
+  renderTaskMemberPicker($('task-members-search').value);
+}
+
 function fillTaskDialog(task = null) {
   $('task-id').value = task?.id || ''; $('task-dialog-title').textContent = task ? 'Chi tiết công việc' : 'Công việc mới';
   $('task-title').value = task?.title || ''; $('task-status').value = task?.status || 'inbox'; $('task-priority').value = task?.priority || 'medium';
   $('task-progress').value = task?.progress_percent || 0; $('task-planned-date').value = task?.planned_date || localDateIso(); $('task-due-at').value = task?.due_at?.slice(0, 16) || '';
   $('task-owner-person').innerHTML = '<option value="">Chưa giao</option>' + peopleState.people.map(person => `<option value="${person.id}">${escapeHtml(person.display_name)}</option>`).join('');
   $('task-owner-person').value = task?.owner_person_id ? String(task.owner_person_id) : '';
-  const memberIds = new Set((task?.members || []).map(person => Number(person.id)));
-  $('task-members').innerHTML = peopleState.people.map(person => `<option value="${person.id}" ${memberIds.has(Number(person.id)) ? 'selected' : ''}>${escapeHtml(person.display_name)}</option>`).join('');
+  taskMemberIds = new Set((task?.members || []).map(person => Number(person.id)));
+  renderTaskMemberPicker();
   $('task-project-id').innerHTML = '<option value="">Không thuộc dự án</option>' + projectState.projects.map(project => `<option value="${project.id}">${escapeHtml(project.name)}</option>`).join('');
   $('task-project-id').value = task?.project_id ? String(task.project_id) : ''; $('task-estimated').value = task?.estimated_minutes ?? ''; $('task-actual').value = task?.actual_minutes ?? '';
   $('task-blocked-reason').value = task?.blocked_reason || ''; $('task-tags').value = (task?.tags || []).join(', '); $('task-description').value = task?.description || '';
@@ -3502,7 +3528,7 @@ function taskPayloadFromForm() {
     title: $('task-title').value.trim(), description: $('task-description').value.trim() || null, status: $('task-status').value, priority: $('task-priority').value,
     progress_percent: Number($('task-progress').value || 0), planned_date: $('task-planned-date').value || null, due_at: $('task-due-at').value || null,
     owner_person_id: $('task-owner-person').value ? Number($('task-owner-person').value) : null,
-    member_person_ids: [...$('task-members').selectedOptions].map(option => Number(option.value)),
+    member_person_ids: [...taskMemberIds],
     project_id: $('task-project-id').value ? Number($('task-project-id').value) : null,
     estimated_minutes: $('task-estimated').value ? Number($('task-estimated').value) : null, actual_minutes: $('task-actual').value ? Number($('task-actual').value) : null,
     blocked_reason: $('task-blocked-reason').value.trim() || null, tags: $('task-tags').value.split(',').map(tag => tag.trim()).filter(Boolean), custom_values: customValues,
@@ -4115,6 +4141,24 @@ $('task-dialog-close').addEventListener('click', () => { taskState.returnProject
 $('task-field-close').addEventListener('click', () => $('task-field-dialog').close());
 bindFormSubmit($('task-form'), saveTask);
 bindFormSubmit($('task-field-form'), createTaskField);
+$('task-members-search').addEventListener('input', event => renderTaskMemberPicker(event.target.value));
+$('task-members-search').addEventListener('keydown', event => {
+  if (event.key === 'Enter' && event.target.value.trim()) {
+    const firstMatch = $('task-members-options').querySelector('[data-task-member-add]');
+    if (firstMatch) { event.preventDefault(); addTaskMember(firstMatch.dataset.taskMemberAdd); }
+  }
+  if (event.key === 'Escape') { event.target.value = ''; renderTaskMemberPicker(); }
+});
+$('task-members-picker').addEventListener('click', event => {
+  const addButton = event.target.closest('[data-task-member-add]');
+  const removeButton = event.target.closest('[data-task-member-remove]');
+  if (addButton) addTaskMember(addButton.dataset.taskMemberAdd);
+  if (removeButton) removeTaskMember(removeButton.dataset.taskMemberRemove);
+});
+$('task-members-picker').addEventListener('focusout', event => {
+  if (!event.relatedTarget || !$('task-members-picker').contains(event.relatedTarget)) $('task-members-options').hidden = true;
+});
+$('task-members-search').addEventListener('focus', event => renderTaskMemberPicker(event.target.value));
 $('task-delete').addEventListener('click', deleteCurrentTask);
 $('task-status').addEventListener('change', toggleBlockedReason);
 $('task-checklist-add').addEventListener('click', addChecklistItem);

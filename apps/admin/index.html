@@ -16,7 +16,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="assets/css/admin.css?v=20261231-task-members-v1">
+  <link rel="stylesheet" href="assets/css/admin.css?v=20261231-task-member-picker-v1">
   <script src="assets/js/config.js"></script>
 </head>
 <body>
@@ -807,7 +807,7 @@
                 <label class="field"><span>Ngày kế hoạch</span><input id="task-planned-date" type="date"></label>
                 <label class="field"><span>Deadline</span><input id="task-due-at" type="datetime-local"></label>
                 <label class="field"><span>Người phụ trách</span><select id="task-owner-person"><option value="">Chưa giao</option></select></label>
-                <label class="field"><span>Thành viên</span><select id="task-members" multiple size="5"></select><small class="panel-note">Giữ Ctrl/Cmd để chọn nhiều người từ People.</small></label>
+                <div class="field"><span>Thành viên</span><div id="task-members-picker" class="multi-select-picker"><div id="task-members-selected" class="chip-list" aria-live="polite"></div><input id="task-members-search" type="search" placeholder="Tìm People để thêm…" autocomplete="off" aria-label="Tìm People để thêm thành viên"><div id="task-members-options" class="multi-select-options" role="listbox" hidden></div></div><small class="panel-note">Gõ tên để thêm từng người; bấm × trên chip để xoá.</small></div>
                 <label class="field"><span>Dự án</span><select id="task-project-id"><option value="">Không thuộc dự án</option></select></label>
                 <label class="field"><span>Dự kiến (phút)</span><input id="task-estimated" type="number" min="0"></label>
                 <label class="field"><span>Thực tế (phút)</span><input id="task-actual" type="number" min="0"></label>
@@ -1035,6 +1035,6 @@
     </section>
   </main>
 
-  <script src="assets/js/admin.js?v=20261231-task-members-v1"></script>
+  <script src="assets/js/admin.js?v=20261231-task-member-picker-v1"></script>
 </body>
 </html>
