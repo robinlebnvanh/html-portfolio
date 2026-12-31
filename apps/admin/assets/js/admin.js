@@ -8,6 +8,11 @@ const $ = id => document.getElementById(id);
 
 const loginView = $('login-view');
 const dashboardView = $('dashboard-view');
+// The task dialog is declared inside the Tasks section for markup locality, but
+// it must live outside that hidden section to be usable from Project details.
+// A hidden ancestor otherwise keeps showModal() from rendering the dialog.
+const taskDialog = $('task-dialog');
+if (taskDialog) dashboardView.append(taskDialog);
 const loginForm = $('login-form');
 const emailInput = $('admin-email');
 const passwordInput = $('admin-password');
@@ -3478,7 +3483,9 @@ function fillTaskDialog(task = null) {
 function openTaskDialog(taskId = null, projectId = null) {
   fillTaskDialog(taskId ? taskState.tasks.find(item => item.id === Number(taskId)) : null);
   if (!taskId && projectId) $('task-project-id').value = String(projectId);
-  $('task-dialog').showModal();
+  const dialog = $('task-dialog');
+  if (typeof dialog.showModal === 'function') dialog.showModal();
+  else dialog.setAttribute('open', '');
 }
 
 function taskPayloadFromForm() {
