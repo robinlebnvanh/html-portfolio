@@ -3585,6 +3585,14 @@ function openTaskDialog(taskId = null, projectId = null) {
   else dialog.setAttribute('open', '');
 }
 
+function openBlockedTaskDialog(taskId) {
+  openTaskDialog(taskId);
+  $('task-status').value = 'blocked';
+  syncTaskStatusControl($('task-status'));
+  toggleBlockedReason();
+  $('task-blocked-reason').focus();
+}
+
 function taskPayloadFromForm() {
   const customValues = {};
   document.querySelectorAll('[data-custom-key]').forEach(input => {
@@ -4291,7 +4299,17 @@ $('tasks').addEventListener('click', event => {
 $('tasks').addEventListener('change', event => {
   const inline = event.target.closest('[data-task-inline]');
   const checklist = event.target.closest('[data-checklist-toggle]');
-  if (inline) { if (inline.dataset.taskInline === 'status') syncTaskStatusControl(inline); updateTaskInline(Number(inline.dataset.taskId), inline.dataset.taskInline, inline.value); }
+  if (inline) {
+    const taskId = Number(inline.dataset.taskId);
+    const task = taskState.tasks.find(item => item.id === taskId);
+    if (inline.dataset.taskInline === 'status' && inline.value === 'blocked' && task?.status !== 'blocked' && !task?.blocked_reason) {
+      renderTasks();
+      openBlockedTaskDialog(taskId);
+      return;
+    }
+    if (inline.dataset.taskInline === 'status') syncTaskStatusControl(inline);
+    updateTaskInline(taskId, inline.dataset.taskInline, inline.value);
+  }
   if (checklist) changeChecklistItem(Number(checklist.dataset.checklistToggle), { is_done: checklist.checked });
 });
 $('task-kanban-view').addEventListener('dragstart', event => {
@@ -4309,10 +4327,7 @@ $('task-kanban-view').addEventListener('drop', event => {
   const nextStatus = column.dataset.kanbanStatus;
   draggedTaskId = null;
   if (task && task.status !== nextStatus && nextStatus === 'blocked' && !task.blocked_reason) {
-    openTaskDialog(task.id);
-    $('task-status').value = 'blocked';
-    toggleBlockedReason();
-    $('task-blocked-reason').focus();
+    openBlockedTaskDialog(task.id);
     return;
   }
   if (task && task.status !== nextStatus) updateTaskInline(task.id, 'status', nextStatus);
