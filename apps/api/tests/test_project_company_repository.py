@@ -47,3 +47,17 @@ def test_custom_fields_and_project_rename_sync_task_label() -> None:
     assert task["project"] == "Original"
     from app.task_repository import get_task
     assert get_task(db, task["id"])["project"] == "Renamed"
+
+
+def test_project_people_replacement_clear_and_owner_overlap() -> None:
+    db = session()
+    owner = create_person(db, {"full_name": "Owner Person"})
+    member = create_person(db, {"full_name": "Team Member"})
+    project = create_project(db, {"name": "Members", "owner_person_id": owner["id"], "people": [{"person_id": member["id"], "role": "designer"}]})
+
+    assert {person["person_id"] for person in project["people"]} == {owner["id"], member["id"]}
+    updated = update_project(db, project["id"], {"owner_person_id": owner["id"], "people": [{"person_id": member["id"], "role": "reviewer"}]})
+    assert [(person["person_id"], person["role"]) for person in updated["people"]] == [(owner["id"], "owner"), (member["id"], "reviewer")]
+
+    cleared = update_project(db, project["id"], {"owner_person_id": None, "people": []})
+    assert cleared["people"] == []

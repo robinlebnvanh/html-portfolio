@@ -87,6 +87,7 @@ let payrollExpanded = false;
 let expandedPayrollWeek = null;
 let taskState = { tasks: [], fields: [], loaded: false, filter: 'today', view: 'table', returnProjectId: null };
 let taskMemberIds = new Set();
+let projectMemberIds = new Set();
 let draggedTaskId = null;
 let peopleState = { people: [], fields: [], selectedId: null, loaded: false, pageBlocks: [], pageSaveTimer: null, pagePreview: false };
 let companyState = { companies: [], fields: [], selectedId: null, loaded: false };
@@ -2955,6 +2956,31 @@ function peopleOptions(selected = []) {
   return peopleState.people.map(person => `<option value="${person.id}" ${ids.has(person.id) ? 'selected' : ''}>${escapeHtml(person.display_name)}</option>`).join('');
 }
 
+function renderProjectMemberPicker(query = '') {
+  const selected = peopleState.people.filter(person => projectMemberIds.has(Number(person.id)));
+  $('project-people-selected').innerHTML = selected.length
+    ? selected.map(person => `<span class="chip"><span>${escapeHtml(person.display_name)}</span><button type="button" data-project-member-remove="${person.id}" aria-label="Xoá ${escapeHtml(person.display_name)}">×</button></span>`).join('')
+    : '<span class="empty-note">Chưa có thành viên</span>';
+  const normalizedQuery = query.trim().toLowerCase();
+  const matches = normalizedQuery
+    ? peopleState.people.filter(person => !projectMemberIds.has(Number(person.id)) && [person.display_name, person.email].filter(Boolean).some(value => value.toLowerCase().includes(normalizedQuery))).slice(0, 8)
+    : [];
+  $('project-people-options').innerHTML = matches.map(person => `<button type="button" class="multi-select-option" data-project-member-add="${person.id}" role="option"><strong>${escapeHtml(person.display_name)}</strong>${person.email ? `<span>${escapeHtml(person.email)}</span>` : ''}</button>`).join('');
+  $('project-people-options').hidden = !normalizedQuery || !matches.length;
+}
+
+function addProjectMember(personId) {
+  projectMemberIds.add(Number(personId));
+  $('project-people-search').value = '';
+  renderProjectMemberPicker();
+  $('project-people-search').focus();
+}
+
+function removeProjectMember(personId) {
+  projectMemberIds.delete(Number(personId));
+  renderProjectMemberPicker($('project-people-search').value);
+}
+
 function renderCompanyList() {
   const query = $('companies-search').value.trim().toLowerCase();
   const items = companyState.companies.filter(company => !query || [company.name, company.legal_name, company.industry, company.email].filter(Boolean).join(' ').toLowerCase().includes(query));
@@ -3011,10 +3037,10 @@ async function loadProjects(selectId = null) {
 }
 function fillProjectDialog(project = null) {
   const mapping = { name: 'name', code: 'code', 'start-date': 'start_date', 'due-date': 'due_date', 'progress-percent': 'progress_percent', 'budget-amount': 'budget_amount', 'budget-currency': 'budget_currency', 'repository-url': 'repository_url', 'document-url': 'document_url', description: 'description', notes: 'notes' };
-  $('project-id').value = project?.id || ''; $('project-dialog-title').textContent = project ? 'Chỉnh sửa Project' : 'Project mới'; Object.entries(mapping).forEach(([id, key]) => { $(`project-${id}`).value = project?.[key] ?? (key === 'budget_currency' ? 'AUD' : ''); }); $('project-status').value = project?.status || 'planned'; $('project-priority').value = project?.priority || 'medium'; $('project-company-id').innerHTML = '<option value="">Không có</option>' + companyState.companies.map(company => `<option value="${company.id}">${escapeHtml(company.name)}</option>`).join(''); $('project-company-id').value = project?.company_id || ''; $('project-owner-person-id').innerHTML = '<option value="">Chưa giao</option>' + peopleState.people.map(person => `<option value="${person.id}">${escapeHtml(person.display_name)}</option>`).join(''); $('project-owner-person-id').value = project?.owner_person_id || ''; $('project-people').innerHTML = peopleOptions(project?.people || []); $('project-tags').value = (project?.tags || []).join(', '); $('project-custom-editor').innerHTML = projectState.fields.map(field => entityCustomInput('project', field, project?.custom_values?.[field.field_key])).join(''); $('project-archive').hidden = !project;
+  $('project-id').value = project?.id || ''; $('project-dialog-title').textContent = project ? 'Chỉnh sửa Project' : 'Project mới'; Object.entries(mapping).forEach(([id, key]) => { $(`project-${id}`).value = project?.[key] ?? (key === 'budget_currency' ? 'AUD' : ''); }); $('project-status').value = project?.status || 'planned'; $('project-priority').value = project?.priority || 'medium'; $('project-company-id').innerHTML = '<option value="">Không có</option>' + companyState.companies.map(company => `<option value="${company.id}">${escapeHtml(company.name)}</option>`).join(''); $('project-company-id').value = project?.company_id || ''; $('project-owner-person-id').innerHTML = '<option value="">Chưa giao</option>' + peopleState.people.map(person => `<option value="${person.id}">${escapeHtml(person.display_name)}</option>`).join(''); $('project-owner-person-id').value = project?.owner_person_id || ''; projectMemberIds = new Set((project?.people || []).map(member => Number(member.person_id))); renderProjectMemberPicker(); $('project-tags').value = (project?.tags || []).join(', '); $('project-custom-editor').innerHTML = projectState.fields.map(field => entityCustomInput('project', field, project?.custom_values?.[field.field_key])).join(''); $('project-archive').hidden = !project;
 }
 async function openProjectDialog(id = null) { let project = null; if (id) project = (await adminRequest(`/api/v1/admin/projects/${id}`)).project; fillProjectDialog(project); $('project-dialog').showModal(); }
-function projectPayloadFromForm() { const text = id => $(`project-${id}`).value.trim() || null; const current = projectState.projects.find(item => item.id === Number($('project-id').value)); return { name: text('name'), code: text('code'), description: text('description'), status: $('project-status').value, priority: $('project-priority').value, company_id: $('project-company-id').value ? Number($('project-company-id').value) : null, owner_person_id: $('project-owner-person-id').value ? Number($('project-owner-person-id').value) : null, start_date: text('start-date'), due_date: text('due-date'), progress_percent: Number($('project-progress-percent').value || 0), budget_amount: $('project-budget-amount').value ? Number($('project-budget-amount').value) : null, budget_currency: text('budget-currency') || 'AUD', repository_url: text('repository-url'), document_url: text('document-url'), notes: text('notes'), tags: $('project-tags').value.split(',').map(value => value.trim()).filter(Boolean), people: selectedPeople('project-people', current?.people || []), custom_values: entityCustomValues('project') }; }
+function projectPayloadFromForm() { const text = id => $(`project-${id}`).value.trim() || null; const current = projectState.projects.find(item => item.id === Number($('project-id').value)); const roleById = Object.fromEntries((current?.people || []).map(member => [String(member.person_id), member.role])); return { name: text('name'), code: text('code'), description: text('description'), status: $('project-status').value, priority: $('project-priority').value, company_id: $('project-company-id').value ? Number($('project-company-id').value) : null, owner_person_id: $('project-owner-person-id').value ? Number($('project-owner-person-id').value) : null, start_date: text('start-date'), due_date: text('due-date'), progress_percent: Number($('project-progress-percent').value || 0), budget_amount: $('project-budget-amount').value ? Number($('project-budget-amount').value) : null, budget_currency: text('budget-currency') || 'AUD', repository_url: text('repository-url'), document_url: text('document-url'), notes: text('notes'), tags: $('project-tags').value.split(',').map(value => value.trim()).filter(Boolean), people: [...projectMemberIds].map(personId => ({ person_id: personId, role: roleById[String(personId)] || 'member' })), custom_values: entityCustomValues('project') }; }
 async function saveProject(event) { event.preventDefault(); const id = Number($('project-id').value || 0); try { const payload = await adminRequest(id ? `/api/v1/admin/projects/${id}` : '/api/v1/admin/projects', { method: id ? 'PATCH' : 'POST', body: JSON.stringify(projectPayloadFromForm()) }); $('project-dialog').close(); taskState.loaded = false; peopleState.loaded = false; companyState.loaded = false; await loadProjects(payload.project.id); } catch (error) { setStatus($('projects-status'), error.message, 'error'); } }
 async function saveEntityField(event, type) { event.preventDefault(); const options = $(`${type}-field-options`).value.split(',').map(value => value.trim()).filter(Boolean); try { await adminRequest(`/api/v1/admin/${type}-fields`, { method: 'POST', body: JSON.stringify({ name: $(`${type}-field-name`).value.trim(), field_type: $(`${type}-field-type`).value, config: options.length ? { options } : {} }) }); $(`${type}-field-dialog`).close(); if (type === 'company') await loadCompanies(companyState.selectedId); else await loadProjects(projectState.selectedId); } catch (error) { setStatus($(`${type === 'company' ? 'companies' : 'projects'}-status`), error.message, 'error'); } }
 async function archiveDirectoryEntity(type) { const id = Number($(`${type}-id`).value); if (!id || !confirm(`Archive ${type} này?`)) return; try { await adminRequest(`/api/v1/admin/${type === 'company' ? 'companies' : 'projects'}/${id}`, { method: 'DELETE' }); $(`${type}-dialog`).close(); if (type === 'company') { companyState.selectedId = null; await loadCompanies(); } else { projectState.selectedId = null; await loadProjects(); } } catch (error) { setStatus($(`${type === 'company' ? 'companies' : 'projects'}-status`), error.message, 'error'); } }
@@ -4123,6 +4149,24 @@ $('project-field-close').addEventListener('click', () => $('project-field-dialog
 bindFormSubmit($('project-form'), saveProject);
 bindFormSubmit($('project-field-form'), event => saveEntityField(event, 'project'));
 $('project-archive').addEventListener('click', () => archiveDirectoryEntity('project'));
+$('project-people-search').addEventListener('input', event => renderProjectMemberPicker(event.target.value));
+$('project-people-search').addEventListener('keydown', event => {
+  if (event.key === 'Enter' && event.target.value.trim()) {
+    const firstMatch = $('project-people-options').querySelector('[data-project-member-add]');
+    if (firstMatch) { event.preventDefault(); addProjectMember(firstMatch.dataset.projectMemberAdd); }
+  }
+  if (event.key === 'Escape') { event.target.value = ''; renderProjectMemberPicker(); }
+});
+$('project-people-picker').addEventListener('click', event => {
+  const addButton = event.target.closest('[data-project-member-add]');
+  const removeButton = event.target.closest('[data-project-member-remove]');
+  if (addButton) addProjectMember(addButton.dataset.projectMemberAdd);
+  if (removeButton) removeProjectMember(removeButton.dataset.projectMemberRemove);
+});
+$('project-people-picker').addEventListener('focusout', event => {
+  if (!event.relatedTarget || !$('project-people-picker').contains(event.relatedTarget)) $('project-people-options').hidden = true;
+});
+$('project-people-search').addEventListener('focus', event => renderProjectMemberPicker(event.target.value));
 $('projects').addEventListener('click', async event => {
   const select = event.target.closest('[data-project-select]'); const edit = event.target.closest('[data-project-edit]'); const person = event.target.closest('[data-person-open]'); const task = event.target.closest('[data-related-task-open]'); const newTask = event.target.closest('[data-project-task-new]');
   if (select) await selectProject(Number(select.dataset.projectSelect));
