@@ -13,6 +13,7 @@ from sqlalchemy.orm import Session
 
 from app.sqlalchemy_tables import (
     people,
+    person_entity_links,
     projects,
     task_activities,
     task_checklist_items,
@@ -154,7 +155,19 @@ def _serialize_tasks(session: Session, rows: list[dict[str, Any]]) -> list[dict[
     ids = [int(row["id"]) for row in rows]
     customs = _custom_values(session, ids)
     checklists = _checklists(session, ids)
+    member_links = session.execute(
+        select(person_entity_links.c.entity_id, person_entity_links.c.person_id)
+        .where(
+            person_entity_links.c.entity_type == "task",
+            person_entity_links.c.relationship == "member",
+            person_entity_links.c.entity_id.in_(ids),
+        )
+    ).mappings().all() if ids else []
+    member_ids_by_task: dict[int, list[int]] = {task_id: [] for task_id in ids}
+    for link in member_links:
+        member_ids_by_task[int(link["entity_id"])].append(int(link["person_id"]))
     person_ids = {int(row["owner_person_id"]) for row in rows if row.get("owner_person_id") is not None}
+    person_ids.update(person_id for ids_for_task in member_ids_by_task.values() for person_id in ids_for_task)
     person_rows = session.execute(select(people.c.id, people.c.full_name, people.c.preferred_name, people.c.email, people.c.avatar_url).where(people.c.id.in_(person_ids))).mappings().all() if person_ids else []
     people_by_id = {int(person["id"]): {**dict(person), "display_name": person["preferred_name"] or person["full_name"]} for person in person_rows}
     project_ids = {int(row["project_id"]) for row in rows if row.get("project_id") is not None}
@@ -167,6 +180,7 @@ def _serialize_tasks(session: Session, rows: list[dict[str, Any]]) -> list[dict[
         item["custom_values"] = customs.get(item["id"], {})
         item["checklist"] = checklists.get(item["id"], [])
         item["owner_person"] = people_by_id.get(item.get("owner_person_id"))
+        item["members"] = [people_by_id[person_id] for person_id in member_ids_by_task.get(int(item["id"]), []) if person_id in people_by_id]
         item["project_record"] = projects_by_id.get(item.get("project_id"))
         item["created_at"] = _iso(item["created_at"])
         item["updated_at"] = _iso(item["updated_at"])
@@ -246,6 +260,32 @@ def _save_custom_values(session: Session, task_id: int, values: dict[str, Any]) 
             session.execute(insert(task_custom_field_values).values(task_id=task_id, field_id=field_id, value_json=payload))
 
 
+def _validated_member_person_ids(session: Session, values: list[Any]) -> list[int]:
+    person_ids = list(dict.fromkeys(int(value) for value in values if value is not None))
+    if not person_ids:
+        return []
+    rows = session.execute(
+        select(people.c.id).where(people.c.id.in_(person_ids), people.c.archived_at.is_(None))
+    ).scalars().all()
+    valid = {int(person_id) for person_id in rows}
+    missing = [person_id for person_id in person_ids if person_id not in valid]
+    if missing:
+        raise ValueError(f"member person not found: {missing[0]}")
+    return person_ids
+
+
+def sync_task_member_links(session: Session, task_id: int, person_ids: list[int]) -> None:
+    session.execute(delete(person_entity_links).where(
+        person_entity_links.c.entity_type == "task",
+        person_entity_links.c.entity_id == task_id,
+        person_entity_links.c.relationship == "member",
+    ))
+    for person_id in person_ids:
+        session.execute(insert(person_entity_links).values(
+            person_id=person_id, entity_type="task", entity_id=task_id, relationship="member",
+        ))
+
+
 def create_task(session: Session, values: dict[str, Any]) -> dict[str, Any]:
     project_id = values.get("project_id")
     if project_id is not None:
@@ -260,10 +300,12 @@ def create_task(session: Session, values: dict[str, Any]) -> dict[str, Any]:
             raise ValueError("owner person not found")
         values = {**values, "owner": person["preferred_name"] or person["full_name"]}
     custom_values = dict(values.get("custom_values") or {})
+    member_person_ids = _validated_member_person_ids(session, values.get("member_person_ids") or [])
     normalized = _normalize(values)
     result = session.execute(insert(tasks).values(**normalized))
     task_id = int(result.inserted_primary_key[0])
     sync_task_owner_link(session, task_id, owner_person_id)
+    sync_task_member_links(session, task_id, member_person_ids)
     _save_custom_values(session, task_id, custom_values)
     _log(session, task_id, "created", after=normalized)
     session.commit()
@@ -293,11 +335,14 @@ def update_task(session: Session, task_id: int, values: dict[str, Any]) -> dict[
         else:
             values = {**values, "project": None}
     custom_values = dict(values.get("custom_values") or {})
+    member_person_ids = _validated_member_person_ids(session, values.get("member_person_ids") or []) if "member_person_ids" in values else None
     normalized = _normalize(values, existing)
     normalized["updated_at"] = _now()
     session.execute(update(tasks).where(tasks.c.id == task_id).values(**normalized))
     if "owner_person_id" in values:
         sync_task_owner_link(session, task_id, values.get("owner_person_id"))
+    if member_person_ids is not None:
+        sync_task_member_links(session, task_id, member_person_ids)
     _save_custom_values(session, task_id, custom_values)
     for key in values:
         if key in TASK_FIELDS and key != "custom_values" and existing.get(key) != values.get(key):
@@ -314,6 +359,7 @@ def archive_task(session: Session, task_id: int) -> bool:
         session.rollback()
         return False
     sync_task_owner_link(session, task_id, None)
+    sync_task_member_links(session, task_id, [])
     _log(session, task_id, "archived")
     session.commit()
     return True

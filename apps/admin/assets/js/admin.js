@@ -3472,6 +3472,8 @@ function fillTaskDialog(task = null) {
   $('task-progress').value = task?.progress_percent || 0; $('task-planned-date').value = task?.planned_date || localDateIso(); $('task-due-at').value = task?.due_at?.slice(0, 16) || '';
   $('task-owner-person').innerHTML = '<option value="">Chưa giao</option>' + peopleState.people.map(person => `<option value="${person.id}">${escapeHtml(person.display_name)}</option>`).join('');
   $('task-owner-person').value = task?.owner_person_id ? String(task.owner_person_id) : '';
+  const memberIds = new Set((task?.members || []).map(person => Number(person.id)));
+  $('task-members').innerHTML = peopleState.people.map(person => `<option value="${person.id}" ${memberIds.has(Number(person.id)) ? 'selected' : ''}>${escapeHtml(person.display_name)}</option>`).join('');
   $('task-project-id').innerHTML = '<option value="">Không thuộc dự án</option>' + projectState.projects.map(project => `<option value="${project.id}">${escapeHtml(project.name)}</option>`).join('');
   $('task-project-id').value = task?.project_id ? String(task.project_id) : ''; $('task-estimated').value = task?.estimated_minutes ?? ''; $('task-actual').value = task?.actual_minutes ?? '';
   $('task-blocked-reason').value = task?.blocked_reason || ''; $('task-tags').value = (task?.tags || []).join(', '); $('task-description').value = task?.description || '';
@@ -3499,7 +3501,9 @@ function taskPayloadFromForm() {
   return {
     title: $('task-title').value.trim(), description: $('task-description').value.trim() || null, status: $('task-status').value, priority: $('task-priority').value,
     progress_percent: Number($('task-progress').value || 0), planned_date: $('task-planned-date').value || null, due_at: $('task-due-at').value || null,
-    owner_person_id: $('task-owner-person').value ? Number($('task-owner-person').value) : null, project_id: $('task-project-id').value ? Number($('task-project-id').value) : null,
+    owner_person_id: $('task-owner-person').value ? Number($('task-owner-person').value) : null,
+    member_person_ids: [...$('task-members').selectedOptions].map(option => Number(option.value)),
+    project_id: $('task-project-id').value ? Number($('task-project-id').value) : null,
     estimated_minutes: $('task-estimated').value ? Number($('task-estimated').value) : null, actual_minutes: $('task-actual').value ? Number($('task-actual').value) : null,
     blocked_reason: $('task-blocked-reason').value.trim() || null, tags: $('task-tags').value.split(',').map(tag => tag.trim()).filter(Boolean), custom_values: customValues,
   };

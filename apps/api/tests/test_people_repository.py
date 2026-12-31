@@ -46,23 +46,30 @@ class PeopleRepositoryTests(unittest.TestCase):
 
     def test_task_assignee_appears_as_people_backlink(self) -> None:
         person = create_person(self.session, {"full_name": "Robin Le", "email": "robin@example.com"})
+        teammate = create_person(self.session, {"full_name": "Minh Anh", "email": "minh@example.com"})
         task = create_task(self.session, {
             "title": "Prepare launch",
             "status": "planned",
             "owner_person_id": person["id"],
+            "member_person_ids": [person["id"], teammate["id"]],
         })
         self.assertEqual(task["owner"], "Robin Le")
         self.assertEqual(task["owner_person"]["id"], person["id"])
+        self.assertEqual({member["id"] for member in task["members"]}, {person["id"], teammate["id"]})
 
         profile = get_person(self.session, person["id"])
-        self.assertEqual(profile["related_count"], 1)
+        self.assertEqual(profile["related_count"], 2)
         self.assertEqual(profile["related"]["task"][0]["title"], "Prepare launch")
 
         updated = update_person(self.session, person["id"], {"preferred_name": "Robin"})
         self.assertEqual(updated["display_name"], "Robin")
         reassigned = update_task(self.session, task["id"], {"owner_person_id": None})
         self.assertIsNone(reassigned["owner_person_id"])
-        self.assertEqual(get_person(self.session, person["id"])["related_count"], 0)
+        self.assertEqual(get_person(self.session, person["id"])["related_count"], 1)
+
+        updated_members = update_task(self.session, task["id"], {"member_person_ids": [teammate["id"]]})
+        self.assertEqual([member["id"] for member in updated_members["members"]], [teammate["id"]])
+        self.assertEqual(get_person(self.session, teammate["id"])["related_count"], 1)
 
 
 if __name__ == "__main__":
