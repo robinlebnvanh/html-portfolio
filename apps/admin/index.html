@@ -16,7 +16,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="assets/css/admin.css?v=20261231-task-status-colors-v1">
+  <link rel="stylesheet" href="assets/css/admin.css?v=20261231-address-autocomplete-v1">
   <script src="assets/js/config.js"></script>
 </head>
 <body>
@@ -916,7 +916,7 @@
                 <label class="field"><span>Kết thúc *</span><input id="shift-end" type="time" required></label>
                 <label class="field"><span>Nghỉ (phút)</span><input id="shift-break" type="number" min="0" max="1440" step="5" value="0"></label>
                 <label class="field"><span>Đơn giá (AUD/giờ) *</span><input id="shift-rate" type="number" min="0" max="10000" step="0.01" value="40" required></label>
-                <label class="field"><span>Địa chỉ / Suburb *</span><input id="shift-address" maxlength="240" placeholder="Kelvin Grove" required></label>
+                <label class="field shift-address-field"><span>Địa chỉ / Suburb *</span><div class="shift-address-picker"><input id="shift-address" maxlength="240" placeholder="Kelvin Grove" autocomplete="street-address" required aria-controls="shift-address-suggestions" aria-autocomplete="list"><div id="shift-address-suggestions" class="shift-address-suggestions" role="listbox" hidden></div></div><small class="panel-note">Gõ số nhà, tên đường hoặc suburb để nhận gợi ý; chọn một kết quả để mở nhanh trên Google Maps.</small></label>
               </div>
               <label class="field"><span>Ghi chú</span><textarea id="shift-note" rows="3" maxlength="2000" placeholder="Tên khách, Regular / Deep / Bond clean"></textarea></label>
               <div id="shift-form-preview" class="shift-form-preview" aria-live="polite">Nhập giờ bắt đầu và kết thúc để xem dự tính.</div>
@@ -1035,6 +1035,6 @@
     </section>
   </main>
 
-  <script src="assets/js/admin.js?v=20261231-global-search-content-v1"></script>
+  <script src="assets/js/admin.js?v=20261231-address-autocomplete-v1"></script>
 </body>
 </html>

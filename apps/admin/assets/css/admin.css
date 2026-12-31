@@ -1642,6 +1642,31 @@ kbd {
   font-weight: 700;
 }
 
+.shift-address-picker { position: relative; }
+.shift-address-suggestions {
+  position: absolute;
+  z-index: 8;
+  top: calc(100% + 6px);
+  left: 0;
+  right: 0;
+  display: grid;
+  max-height: 300px;
+  overflow-y: auto;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 5px;
+  background: #fff;
+  box-shadow: 0 14px 34px rgba(23, 32, 51, .16);
+}
+.shift-address-suggestion { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; align-items: center; border-radius: 6px; padding: 9px 10px; }
+.shift-address-suggestion:hover, .shift-address-suggestion:focus-within { background: var(--surface-muted); }
+.shift-address-suggestion-main { min-width: 0; border: 0; padding: 0; background: transparent; color: var(--text); cursor: pointer; text-align: left; }
+.shift-address-suggestion-main strong, .shift-address-suggestion-main span { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.shift-address-suggestion-main strong { font-size: .88rem; }
+.shift-address-suggestion-main span { margin-top: 2px; color: var(--muted); font-size: .75rem; }
+.shift-address-map-link { flex: 0 0 auto; color: var(--info); font-size: .75rem; font-weight: 800; white-space: nowrap; }
+.shift-address-suggestion-status { padding: 9px 10px; color: var(--muted); font-size: .78rem; }
+
 .shift-list {
   display: grid;
   gap: 12px;

@@ -48,6 +48,8 @@ const projectsJsonToggle = $('portfolio-toggle-json');
 const portfolioDirtyStatus = $('portfolio-dirty-status');
 const portfolioPreview = $('portfolio-preview');
 const shiftForm = $('shift-form');
+const shiftAddressInput = $('shift-address');
+const shiftAddressSuggestions = $('shift-address-suggestions');
 const shiftFilter = $('shift-filter');
 const shiftTaxRate = $('shift-tax-rate');
 const shiftSearch = $('shift-search');
@@ -78,6 +80,9 @@ let siteChecks = {};
 let blogImageUploadTarget = 'cover';
 let cleaningShifts = [];
 let weeklyPayments = [];
+let shiftAddressResults = [];
+let shiftAddressSearchTimer = null;
+let shiftAddressSearchController = null;
 let shiftsLoaded = false;
 let shiftCurrentPage = 1;
 let shiftSearchTimer = null;
@@ -2708,6 +2713,63 @@ function shiftFormPayload() {
   };
 }
 
+function googleMapsAddressUrl(address) {
+  return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(address)}`;
+}
+
+function closeShiftAddressSuggestions() {
+  shiftAddressSuggestions.hidden = true;
+  shiftAddressSuggestions.innerHTML = '';
+  shiftAddressResults = [];
+}
+
+function renderShiftAddressSuggestions(results, statusMessage = '') {
+  shiftAddressResults = results;
+  if (statusMessage) {
+    shiftAddressSuggestions.innerHTML = `<div class="shift-address-suggestion-status">${escapeHtml(statusMessage)}</div>`;
+  } else if (!results.length) {
+    shiftAddressSuggestions.innerHTML = '<div class="shift-address-suggestion-status">Không tìm thấy địa chỉ phù hợp.</div>';
+  } else {
+    shiftAddressSuggestions.innerHTML = results.map((result, index) => {
+      const label = result.display_name || '';
+      const parts = label.split(',').map(part => part.trim()).filter(Boolean);
+      const title = parts.slice(0, 2).join(', ');
+      const detail = parts.slice(2).join(', ');
+      return `<div class="shift-address-suggestion"><button class="shift-address-suggestion-main" type="button" data-shift-address-index="${index}" role="option"><strong>${escapeHtml(title || label)}</strong>${detail ? `<span>${escapeHtml(detail)}</span>` : ''}</button><a class="shift-address-map-link" href="${escapeHtml(googleMapsAddressUrl(label))}" target="_blank" rel="noopener" aria-label="Mở ${escapeHtml(label)} trên Google Maps">Google Maps ↗</a></div>`;
+    }).join('');
+  }
+  shiftAddressSuggestions.hidden = false;
+}
+
+async function searchShiftAddresses(query) {
+  if (shiftAddressSearchController) shiftAddressSearchController.abort();
+  const trimmedQuery = query.trim();
+  if (trimmedQuery.length < 3) {
+    closeShiftAddressSuggestions();
+    return;
+  }
+  shiftAddressSearchController = new AbortController();
+  renderShiftAddressSuggestions([], 'Đang tìm địa chỉ…');
+  try {
+    const params = new URLSearchParams({
+      format: 'jsonv2',
+      addressdetails: '1',
+      limit: '5',
+      countrycodes: 'au',
+      q: trimmedQuery,
+    });
+    const response = await fetch(`https://nominatim.openstreetmap.org/search?${params}`, {
+      signal: shiftAddressSearchController.signal,
+      headers: { Accept: 'application/json' },
+    });
+    if (!response.ok) throw new Error('Address lookup failed');
+    renderShiftAddressSuggestions(await response.json());
+  } catch (error) {
+    if (error.name === 'AbortError') return;
+    renderShiftAddressSuggestions([], 'Không thể tải gợi ý lúc này. Bạn vẫn có thể nhập địa chỉ thủ công.');
+  }
+}
+
 function previewShiftCalculation() {
   const start = $('shift-start').value;
   const end = $('shift-end').value;
@@ -4553,6 +4615,25 @@ $('shift-page-next').addEventListener('click', () => {
   renderShiftDashboard();
 });
 bindFormSubmit(shiftForm, saveCleaningShift);
+shiftAddressInput.addEventListener('input', event => {
+  clearTimeout(shiftAddressSearchTimer);
+  shiftAddressSearchTimer = setTimeout(() => searchShiftAddresses(event.target.value), 320);
+});
+shiftAddressInput.addEventListener('focus', () => {
+  if (shiftAddressInput.value.trim().length >= 3 && shiftAddressSuggestions.innerHTML) shiftAddressSuggestions.hidden = false;
+});
+shiftAddressSuggestions.addEventListener('click', event => {
+  const button = event.target.closest('[data-shift-address-index]');
+  if (!button) return;
+  const result = shiftAddressResults[Number(button.dataset.shiftAddressIndex)];
+  if (!result) return;
+  shiftAddressInput.value = result.display_name || '';
+  closeShiftAddressSuggestions();
+  shiftAddressInput.focus();
+});
+document.addEventListener('click', event => {
+  if (!event.target.closest('.shift-address-picker')) closeShiftAddressSuggestions();
+});
 $('shift-cancel').addEventListener('click', resetShiftForm);
 ['shift-start', 'shift-end', 'shift-break', 'shift-rate'].forEach(id => {
   $(id).addEventListener('input', previewShiftCalculation);
