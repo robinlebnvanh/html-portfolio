@@ -88,6 +88,7 @@ let expandedPayrollWeek = null;
 let taskState = { tasks: [], fields: [], loaded: false, filter: 'today', view: 'table', returnProjectId: null };
 let taskMemberIds = new Set();
 let projectMemberIds = new Set();
+let companyMemberIds = new Set();
 let draggedTaskId = null;
 let peopleState = { people: [], fields: [], selectedId: null, loaded: false, pageBlocks: [], pageSaveTimer: null, pagePreview: false };
 let companyState = { companies: [], fields: [], selectedId: null, loaded: false };
@@ -2981,6 +2982,31 @@ function removeProjectMember(personId) {
   renderProjectMemberPicker($('project-people-search').value);
 }
 
+function renderCompanyMemberPicker(query = '') {
+  const selected = peopleState.people.filter(person => companyMemberIds.has(Number(person.id)));
+  $('company-people-selected').innerHTML = selected.length
+    ? selected.map(person => `<span class="chip"><span>${escapeHtml(person.display_name)}</span><button type="button" data-company-member-remove="${person.id}" aria-label="Xoá ${escapeHtml(person.display_name)}">×</button></span>`).join('')
+    : '<span class="empty-note">Chưa có People liên quan</span>';
+  const normalizedQuery = query.trim().toLowerCase();
+  const matches = normalizedQuery
+    ? peopleState.people.filter(person => !companyMemberIds.has(Number(person.id)) && [person.display_name, person.email].filter(Boolean).some(value => value.toLowerCase().includes(normalizedQuery))).slice(0, 8)
+    : [];
+  $('company-people-options').innerHTML = matches.map(person => `<button type="button" class="multi-select-option" data-company-member-add="${person.id}" role="option"><strong>${escapeHtml(person.display_name)}</strong>${person.email ? `<span>${escapeHtml(person.email)}</span>` : ''}</button>`).join('');
+  $('company-people-options').hidden = !normalizedQuery || !matches.length;
+}
+
+function addCompanyMember(personId) {
+  companyMemberIds.add(Number(personId));
+  $('company-people-search').value = '';
+  renderCompanyMemberPicker();
+  $('company-people-search').focus();
+}
+
+function removeCompanyMember(personId) {
+  companyMemberIds.delete(Number(personId));
+  renderCompanyMemberPicker($('company-people-search').value);
+}
+
 function renderCompanyList() {
   const query = $('companies-search').value.trim().toLowerCase();
   const items = companyState.companies.filter(company => !query || [company.name, company.legal_name, company.industry, company.email].filter(Boolean).join(' ').toLowerCase().includes(query));
@@ -3001,13 +3027,14 @@ async function loadCompanies(selectId = null) {
 
 function fillCompanyDialog(company = null) {
   const mapping = { name: 'name', 'legal-name': 'legal_name', type: 'company_type', industry: 'industry', country: 'country', email: 'email', phone: 'phone', 'website-url': 'website_url', 'tax-id': 'tax_id', 'registration-number': 'registration_number', 'employee-count': 'employee_count', address: 'address', description: 'description', notes: 'notes' };
-  $('company-id').value = company?.id || ''; $('company-dialog-title').textContent = company ? 'Chỉnh sửa Company' : 'Company mới'; Object.entries(mapping).forEach(([id, key]) => { $(`company-${id}`).value = company?.[key] ?? ''; }); $('company-status').value = company?.status || 'active'; $('company-tags').value = (company?.tags || []).join(', '); $('company-people').innerHTML = peopleOptions(company?.people || []); $('company-custom-editor').innerHTML = companyState.fields.map(field => entityCustomInput('company', field, company?.custom_values?.[field.field_key])).join(''); $('company-archive').hidden = !company;
+  $('company-id').value = company?.id || ''; $('company-dialog-title').textContent = company ? 'Chỉnh sửa Company' : 'Company mới'; Object.entries(mapping).forEach(([id, key]) => { $(`company-${id}`).value = company?.[key] ?? ''; }); $('company-status').value = company?.status || 'active'; $('company-tags').value = (company?.tags || []).join(', '); companyMemberIds = new Set((company?.people || []).map(member => Number(member.person_id))); renderCompanyMemberPicker(); $('company-custom-editor').innerHTML = companyState.fields.map(field => entityCustomInput('company', field, company?.custom_values?.[field.field_key])).join(''); $('company-archive').hidden = !company;
 }
 async function openCompanyDialog(id = null) { let company = null; if (id) company = (await adminRequest(`/api/v1/admin/companies/${id}`)).company; fillCompanyDialog(company); $('company-dialog').showModal(); }
 function companyPayloadFromForm() {
   const text = id => $(`company-${id}`).value.trim() || null;
   const current = companyState.companies.find(item => item.id === Number($('company-id').value));
-  return { name: text('name'), legal_name: text('legal-name'), company_type: text('type'), industry: text('industry'), status: $('company-status').value, country: text('country'), email: text('email'), phone: text('phone'), website_url: text('website-url'), tax_id: text('tax-id'), registration_number: text('registration-number'), employee_count: $('company-employee-count').value ? Number($('company-employee-count').value) : null, address: text('address'), description: text('description'), notes: text('notes'), tags: $('company-tags').value.split(',').map(value => value.trim()).filter(Boolean), people: selectedPeople('company-people', current?.people || []), custom_values: entityCustomValues('company') };
+  const roleById = Object.fromEntries((current?.people || []).map(member => [String(member.person_id), member.role]));
+  return { name: text('name'), legal_name: text('legal-name'), company_type: text('type'), industry: text('industry'), status: $('company-status').value, country: text('country'), email: text('email'), phone: text('phone'), website_url: text('website-url'), tax_id: text('tax-id'), registration_number: text('registration-number'), employee_count: $('company-employee-count').value ? Number($('company-employee-count').value) : null, address: text('address'), description: text('description'), notes: text('notes'), tags: $('company-tags').value.split(',').map(value => value.trim()).filter(Boolean), people: [...companyMemberIds].map(personId => ({ person_id: personId, role: roleById[String(personId)] || 'member' })), custom_values: entityCustomValues('company') };
 }
 async function saveCompany(event) { event.preventDefault(); const id = Number($('company-id').value || 0); try { const payload = await adminRequest(id ? `/api/v1/admin/companies/${id}` : '/api/v1/admin/companies', { method: id ? 'PATCH' : 'POST', body: JSON.stringify(companyPayloadFromForm()) }); $('company-dialog').close(); projectState.loaded = false; peopleState.loaded = false; await loadCompanies(payload.company.id); } catch (error) { setStatus($('companies-status'), error.message, 'error'); } }
 
@@ -4130,6 +4157,24 @@ $('company-field-close').addEventListener('click', () => $('company-field-dialog
 bindFormSubmit($('company-form'), saveCompany);
 bindFormSubmit($('company-field-form'), event => saveEntityField(event, 'company'));
 $('company-archive').addEventListener('click', () => archiveDirectoryEntity('company'));
+$('company-people-search').addEventListener('input', event => renderCompanyMemberPicker(event.target.value));
+$('company-people-search').addEventListener('keydown', event => {
+  if (event.key === 'Enter' && event.target.value.trim()) {
+    const firstMatch = $('company-people-options').querySelector('[data-company-member-add]');
+    if (firstMatch) { event.preventDefault(); addCompanyMember(firstMatch.dataset.companyMemberAdd); }
+  }
+  if (event.key === 'Escape') { event.target.value = ''; renderCompanyMemberPicker(); }
+});
+$('company-people-picker').addEventListener('click', event => {
+  const addButton = event.target.closest('[data-company-member-add]');
+  const removeButton = event.target.closest('[data-company-member-remove]');
+  if (addButton) addCompanyMember(addButton.dataset.companyMemberAdd);
+  if (removeButton) removeCompanyMember(removeButton.dataset.companyMemberRemove);
+});
+$('company-people-picker').addEventListener('focusout', event => {
+  if (!event.relatedTarget || !$('company-people-picker').contains(event.relatedTarget)) $('company-people-options').hidden = true;
+});
+$('company-people-search').addEventListener('focus', event => renderCompanyMemberPicker(event.target.value));
 $('companies').addEventListener('click', async event => {
   const select = event.target.closest('[data-company-select]'); const edit = event.target.closest('[data-company-edit]'); const person = event.target.closest('[data-person-open]'); const project = event.target.closest('[data-project-open]');
   if (select) await selectCompany(Number(select.dataset.companySelect));

@@ -4,7 +4,7 @@ from sqlalchemy.orm import Session
 from app.people_repository import create_person, get_person
 from app.project_company_repository import (
     create_company, create_entity_field, create_project, get_company, get_project,
-    update_project,
+    update_company, update_project,
 )
 from app.sqlalchemy_tables import metadata
 from app.task_repository import create_task
@@ -47,6 +47,19 @@ def test_custom_fields_and_project_rename_sync_task_label() -> None:
     assert task["project"] == "Original"
     from app.task_repository import get_task
     assert get_task(db, task["id"])["project"] == "Renamed"
+
+
+def test_company_people_replacement_and_clear() -> None:
+    db = session()
+    first = create_person(db, {"full_name": "First Person"})
+    second = create_person(db, {"full_name": "Second Person"})
+    company = create_company(db, {"name": "People Company", "people": [{"person_id": first["id"], "role": "employee"}]})
+
+    updated = update_company(db, company["id"], {"people": [{"person_id": second["id"], "role": "contact"}]})
+    assert [(person["person_id"], person["role"]) for person in updated["people"]] == [(second["id"], "contact")]
+
+    cleared = update_company(db, company["id"], {"people": []})
+    assert cleared["people"] == []
 
 
 def test_project_people_replacement_clear_and_owner_overlap() -> None:
