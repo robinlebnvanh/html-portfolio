@@ -3056,7 +3056,7 @@ function renderProjectList() {
 }
 function renderProjectDetail(project) {
   projectState.selectedId = project.id; renderProjectList(); const members = project.people || []; const projectTasks = project.tasks || [];
-  $('project-detail').innerHTML = `<div class="person-detail-header"><div><h4>${escapeHtml(project.name)}</h4><p>${escapeHtml([project.code, project.company?.name, projectStatusLabels[project.status]].filter(Boolean).join(' · '))}</p></div><button class="module-action" data-project-edit="${project.id}" type="button">Chỉnh sửa</button></div><div class="person-profile-grid">${personProfileItem('Owner', project.owner_person?.display_name)}${personProfileItem('Bắt đầu', project.start_date)}${personProfileItem('Deadline', project.due_date)}${personProfileItem('Tiến độ', `${project.progress_percent}%`)}${personProfileItem('Ngân sách', project.budget_amount != null ? `${project.budget_currency} ${Number(project.budget_amount).toLocaleString()}` : '')}${personProfileItem('Repository', project.repository_url, project.repository_url)}${personProfileItem('Tài liệu', project.document_url, project.document_url)}${projectState.fields.map(field => personProfileItem(field.name, project.custom_values?.[field.field_key])).join('')}</div>${project.description ? `<div class="person-notes">${escapeHtml(project.description)}</div>` : ''}<section class="person-related-section"><div class="person-related-heading"><h5>People</h5><span>${members.length}</span></div><div class="person-related-list">${members.map(member => `<article class="person-related-item"><button type="button" data-person-open="${member.person_id}">${escapeHtml(member.display_name)}</button><span>${escapeHtml(member.role)}</span></article>`).join('') || '<p class="empty-note">Chưa có thành viên.</p>'}</div></section><section class="person-related-section"><div class="person-related-heading"><h5>Tasks</h5><button class="module-action compact-action" type="button" data-project-task-new="${project.id}">+ Task liên quan</button></div><div class="person-related-list">${projectTasks.map(task => `<article class="person-related-item"><button type="button" data-related-task-open="${task.id}">${escapeHtml(task.title)}</button><span>${escapeHtml(taskStatusLabels[task.status] || task.status)}</span></article>`).join('') || '<p class="empty-note">Chưa có công việc.</p>'}</div></section>`;
+  $('project-detail').innerHTML = `<div class="person-detail-header"><div><h4>${escapeHtml(project.name)}</h4><p>${escapeHtml([project.code, project.company?.name, projectStatusLabels[project.status]].filter(Boolean).join(' · '))}</p></div><button class="module-action" data-project-edit="${project.id}" type="button">Chỉnh sửa</button></div><div class="person-profile-grid">${personProfileItem('Owner', project.owner_person?.display_name)}${personProfileItem('Bắt đầu', project.start_date)}${personProfileItem('Deadline', project.due_date)}${personProfileItem('Tiến độ', `${project.progress_percent}%`)}${personProfileItem('Ngân sách', project.budget_amount != null ? `${project.budget_currency} ${Number(project.budget_amount).toLocaleString()}` : '')}${personProfileItem('Repository', project.repository_url, project.repository_url)}${personProfileItem('Tài liệu', project.document_url, project.document_url)}${projectState.fields.map(field => personProfileItem(field.name, project.custom_values?.[field.field_key])).join('')}</div>${project.description ? `<div class="person-notes">${escapeHtml(project.description)}</div>` : ''}<section class="person-related-section"><div class="person-related-heading"><h5>People</h5><span>${members.length}</span></div><div class="person-related-list">${members.map(member => `<article class="person-related-item"><button type="button" data-person-open="${member.person_id}">${escapeHtml(member.display_name)}</button><span>${escapeHtml(member.role)}</span></article>`).join('') || '<p class="empty-note">Chưa có thành viên.</p>'}</div></section><section class="person-related-section"><div class="person-related-heading"><h5>Tasks</h5><button class="module-action compact-action" type="button" data-project-task-new="${project.id}">+ Task liên quan</button></div><div class="person-related-list">${projectTasks.map(task => `<article class="person-related-item"><button type="button" data-related-task-open="${task.id}">${escapeHtml(task.title)}</button>${taskStatusBadge(task.status)}</article>`).join('') || '<p class="empty-note">Chưa có công việc.</p>'}</div></section>`;
 }
 async function selectProject(id) { try { const payload = await adminRequest(`/api/v1/admin/projects/${id}`); renderProjectDetail(payload.project); } catch (error) { setStatus($('projects-status'), error.message, 'error'); } }
 async function loadProjects(selectId = null) {
@@ -3265,7 +3265,7 @@ function renderPersonRelated(person) {
   const labels = { task: 'Công việc', project: 'Dự án', company: 'Công ty', meeting: 'Cuộc họp', lead: 'Khách hàng/Lead' };
   const entries = Object.entries(groups);
   if (!entries.length) return '<section class="person-related-section"><div class="person-related-heading"><h5>Nội dung liên quan</h5><span>0</span></div><p class="empty-note">Chưa có task hoặc nội dung nào liên kết với người này.</p></section>';
-  return entries.map(([type, items]) => `<section class="person-related-section"><div class="person-related-heading"><h5>${escapeHtml(labels[type] || type)}</h5><span>${items.length}</span></div><div class="person-related-list">${items.map(item => type === 'task' ? `<article class="person-related-item"><button type="button" data-related-task-open="${item.entity_id}">${escapeHtml(item.title)}</button><span class="person-related-meta">${escapeHtml(taskStatusLabels[item.status] || item.status)}${item.planned_date ? ` · ${escapeHtml(item.planned_date)}` : ''}</span></article>` : type === 'project' ? `<article class="person-related-item"><button type="button" data-project-open="${item.entity_id}">${escapeHtml(item.name)}</button><span class="person-related-meta">${escapeHtml(item.relationship)}</span></article>` : type === 'company' ? `<article class="person-related-item"><button type="button" data-company-open="${item.entity_id}">${escapeHtml(item.name)}</button><span class="person-related-meta">${escapeHtml(item.relationship)}</span></article>` : `<article class="person-related-item"><strong>${escapeHtml(item.metadata?.title || `${type} #${item.entity_id}`)}</strong><span class="person-related-meta">${escapeHtml(item.relationship)}</span></article>`).join('')}</div></section>`).join('');
+  return entries.map(([type, items]) => `<section class="person-related-section"><div class="person-related-heading"><h5>${escapeHtml(labels[type] || type)}</h5><span>${items.length}</span></div><div class="person-related-list">${items.map(item => type === 'task' ? `<article class="person-related-item"><button type="button" data-related-task-open="${item.entity_id}">${escapeHtml(item.title)}</button><span class="person-related-meta">${taskStatusBadge(item.status)}${item.planned_date ? ` · ${escapeHtml(item.planned_date)}` : ''}</span></article>` : type === 'project' ? `<article class="person-related-item"><button type="button" data-project-open="${item.entity_id}">${escapeHtml(item.name)}</button><span class="person-related-meta">${escapeHtml(item.relationship)}</span></article>` : type === 'company' ? `<article class="person-related-item"><button type="button" data-company-open="${item.entity_id}">${escapeHtml(item.name)}</button><span class="person-related-meta">${escapeHtml(item.relationship)}</span></article>` : `<article class="person-related-item"><strong>${escapeHtml(item.metadata?.title || `${type} #${item.entity_id}`)}</strong><span class="person-related-meta">${escapeHtml(item.relationship)}</span></article>`).join('')}</div></section>`).join('');
 }
 
 function renderPersonDetail(person) {
@@ -3381,6 +3381,21 @@ const taskStatusLabels = { inbox: 'Inbox', planned: 'Đã lên kế hoạch', in
 const taskPriorityLabels = { urgent: 'Khẩn cấp', high: 'Cao', medium: 'Trung bình', low: 'Thấp', none: 'Không' };
 const taskActiveStatuses = ['inbox', 'planned', 'in_progress', 'blocked', 'waiting'];
 
+function taskStatusKey(status) {
+  return Object.prototype.hasOwnProperty.call(taskStatusLabels, status) ? status : 'inbox';
+}
+
+function taskStatusBadge(status) {
+  const key = taskStatusKey(status);
+  return `<span class="task-status-badge task-status-${key}">${escapeHtml(taskStatusLabels[status] || status || '—')}</span>`;
+}
+
+function syncTaskStatusControl(control) {
+  if (!control) return;
+  control.classList.remove(...Object.keys(taskStatusLabels).map(status => `task-status-${status}`));
+  control.classList.add(`task-status-${taskStatusKey(control.value)}`);
+}
+
 function localDateIso(date = new Date()) {
   const offset = date.getTimezoneOffset() * 60000;
   return new Date(date.getTime() - offset).toISOString().slice(0, 10);
@@ -3424,7 +3439,7 @@ function renderTaskOwnerFilter() {
 }
 
 function taskStatusSelect(task) {
-  return `<select class="task-inline-select" data-task-inline="status" data-task-id="${task.id}">${Object.entries(taskStatusLabels).map(([value, label]) => `<option value="${value}" ${task.status === value ? 'selected' : ''}>${label}</option>`).join('')}</select>`;
+  return `<select class="task-inline-select task-status-control task-status-${taskStatusKey(task.status)}" data-task-inline="status" data-task-id="${task.id}">${Object.entries(taskStatusLabels).map(([value, label]) => `<option value="${value}" ${task.status === value ? 'selected' : ''}>${label}</option>`).join('')}</select>`;
 }
 
 function taskPrioritySelect(task) {
@@ -3461,7 +3476,7 @@ function renderTaskTable(tasks) {
 function renderTaskKanban(tasks) {
   $('task-kanban-view').innerHTML = taskActiveStatuses.map(status => {
     const items = tasks.filter(task => task.status === status);
-    return `<section class="task-kanban-column" data-kanban-status="${status}"><h4><span>${taskStatusLabels[status]}</span><span>${items.length}</span></h4>${items.map(task => `<article class="task-kanban-card" draggable="true" data-task-open="${task.id}"><strong>${escapeHtml(task.title)}</strong><p>${escapeHtml(task.owner || 'Chưa giao')} · ${escapeHtml(task.planned_date || 'Chưa lên lịch')}</p></article>`).join('') || '<p class="empty-note">Chưa có công việc</p>'}</section>`;
+    return `<section class="task-kanban-column" data-kanban-status="${status}"><h4>${taskStatusBadge(status)}<span>${items.length}</span></h4>${items.map(task => `<article class="task-kanban-card" draggable="true" data-task-open="${task.id}"><strong>${escapeHtml(task.title)}</strong><p>${escapeHtml(task.owner || 'Chưa giao')} · ${escapeHtml(task.planned_date || 'Chưa lên lịch')}</p></article>`).join('') || '<p class="empty-note">Chưa có công việc</p>'}</section>`;
   }).join('');
 }
 
@@ -3474,7 +3489,7 @@ function renderTaskCalendar(tasks) {
   const byDate = tasks.reduce((map, task) => { if (task.planned_date) (map[task.planned_date] ||= []).push(task); return map; }, {});
   $('task-calendar-view').innerHTML = `<div class="task-calendar-head">${['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'].map(day => `<span>${day}</span>`).join('')}</div><div class="task-calendar-grid">${days.map(day => {
     const date = localDateIso(day); const items = byDate[date] || [];
-    return `<div class="task-calendar-day ${day.getMonth() !== month ? 'is-other' : ''} ${date === localDateIso() ? 'is-today' : ''}"><span class="task-calendar-number">${day.getDate()}</span>${items.slice(0, 4).map(task => `<button class="task-calendar-item" type="button" data-task-open="${task.id}">${escapeHtml(task.title)}</button>`).join('')}${items.length > 4 ? `<span class="empty-note">+${items.length - 4} việc</span>` : ''}</div>`;
+    return `<div class="task-calendar-day ${day.getMonth() !== month ? 'is-other' : ''} ${date === localDateIso() ? 'is-today' : ''}"><span class="task-calendar-number">${day.getDate()}</span>${items.slice(0, 4).map(task => `<button class="task-calendar-item task-status-${taskStatusKey(task.status)}" type="button" data-task-open="${task.id}">${escapeHtml(task.title)}</button>`).join('')}${items.length > 4 ? `<span class="empty-note">+${items.length - 4} việc</span>` : ''}</div>`;
   }).join('')}</div>`;
 }
 
@@ -3548,6 +3563,7 @@ function removeTaskMember(personId) {
 function fillTaskDialog(task = null) {
   $('task-id').value = task?.id || ''; $('task-dialog-title').textContent = task ? 'Chi tiết công việc' : 'Công việc mới';
   $('task-title').value = task?.title || ''; $('task-status').value = task?.status || 'inbox'; $('task-priority').value = task?.priority || 'medium';
+  syncTaskStatusControl($('task-status'));
   $('task-progress').value = task?.progress_percent || 0; $('task-planned-date').value = task?.planned_date || localDateIso(); $('task-due-at').value = task?.due_at?.slice(0, 16) || '';
   $('task-owner-person').innerHTML = '<option value="">Chưa giao</option>' + peopleState.people.map(person => `<option value="${person.id}">${escapeHtml(person.display_name)}</option>`).join('');
   $('task-owner-person').value = task?.owner_person_id ? String(task.owner_person_id) : '';
@@ -4249,7 +4265,7 @@ $('task-members-picker').addEventListener('focusout', event => {
 });
 $('task-members-search').addEventListener('focus', event => renderTaskMemberPicker(event.target.value));
 $('task-delete').addEventListener('click', deleteCurrentTask);
-$('task-status').addEventListener('change', toggleBlockedReason);
+$('task-status').addEventListener('change', event => { syncTaskStatusControl(event.target); toggleBlockedReason(); });
 $('task-checklist-add').addEventListener('click', addChecklistItem);
 $('task-field-type').addEventListener('change', () => {
   $('task-field-options-wrap').hidden = !['select', 'multi_select'].includes($('task-field-type').value);
@@ -4275,7 +4291,7 @@ $('tasks').addEventListener('click', event => {
 $('tasks').addEventListener('change', event => {
   const inline = event.target.closest('[data-task-inline]');
   const checklist = event.target.closest('[data-checklist-toggle]');
-  if (inline) updateTaskInline(Number(inline.dataset.taskId), inline.dataset.taskInline, inline.value);
+  if (inline) { if (inline.dataset.taskInline === 'status') syncTaskStatusControl(inline); updateTaskInline(Number(inline.dataset.taskId), inline.dataset.taskInline, inline.value); }
   if (checklist) changeChecklistItem(Number(checklist.dataset.checklistToggle), { is_done: checklist.checked });
 });
 $('task-kanban-view').addEventListener('dragstart', event => {

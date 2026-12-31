@@ -2541,6 +2541,23 @@ kbd {
 .task-status-waiting { background: #f3e8ff; color: #6941c6; }
 .task-status-done { background: #dcfae6; color: #067647; }
 .task-status-cancelled { background: #f2f4f7; color: #667085; }
+.task-status-control { border-color: transparent; font-weight: 800; }
+.task-status-control.task-status-inbox { background: #eef2f7; color: #475467; }
+.task-status-control.task-status-planned { background: #eaf2ff; color: #2459a9; }
+.task-status-control.task-status-in_progress { background: #fff4d8; color: #8a5a00; }
+.task-status-control.task-status-blocked { background: #fee4e2; color: #b42318; }
+.task-status-control.task-status-waiting { background: #f3e8ff; color: #6941c6; }
+.task-status-control.task-status-done { background: #dcfae6; color: #067647; }
+.task-status-control.task-status-cancelled { background: #f2f4f7; color: #667085; }
+.task-kanban-column h4 { align-items: center; display: flex; gap: 8px; }
+.task-kanban-column h4 .task-status-badge { margin-right: auto; }
+.task-calendar-item.task-status-inbox { background: #eef2f7; color: #475467; }
+.task-calendar-item.task-status-planned { background: #eaf2ff; color: #2459a9; }
+.task-calendar-item.task-status-in_progress { background: #fff4d8; color: #8a5a00; }
+.task-calendar-item.task-status-blocked { background: #fee4e2; color: #b42318; }
+.task-calendar-item.task-status-waiting { background: #f3e8ff; color: #6941c6; }
+.task-calendar-item.task-status-done { background: #dcfae6; color: #067647; }
+.task-calendar-item.task-status-cancelled { background: #f2f4f7; color: #667085; }
 .task-priority-urgent { background: #fee4e2; color: #b42318; }
 .task-priority-high { background: #ffead5; color: #b54708; }
 .task-priority-medium { background: #eaf2ff; color: #2459a9; }
