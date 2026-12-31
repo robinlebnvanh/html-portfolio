@@ -25,7 +25,8 @@ from app.sqlalchemy_tables import (
 VALID_FIELD_TYPES = {"text", "number", "date", "datetime", "checkbox", "select", "multi_select", "person", "currency", "url"}
 PERSON_FIELDS = {
     "full_name", "preferred_name", "first_name", "last_name", "email", "phone",
-    "birthday", "pronouns", "relationship", "organization", "job_title", "address",
+    "birthday", "birthday_lunar", "anniversary_date", "anniversary_lunar", "death_date", "death_lunar",
+    "date_reminders_enabled", "pronouns", "relationship", "organization", "job_title", "address",
     "avatar_url", "website_url", "notes", "page_content", "tags", "custom_values",
 }
 
@@ -73,6 +74,12 @@ def _normalize(values: dict[str, Any], existing: dict[str, Any] | None = None) -
         "email": _optional(merged.get("email")),
         "phone": _optional(merged.get("phone")),
         "birthday": _optional(merged.get("birthday")),
+        "birthday_lunar": _optional(merged.get("birthday_lunar")),
+        "anniversary_date": _optional(merged.get("anniversary_date")),
+        "anniversary_lunar": _optional(merged.get("anniversary_lunar")),
+        "death_date": _optional(merged.get("death_date")),
+        "death_lunar": _optional(merged.get("death_lunar")),
+        "date_reminders_enabled": bool(merged.get("date_reminders_enabled", True)),
         "pronouns": _optional(merged.get("pronouns")),
         "relationship": _optional(merged.get("relationship")),
         "organization": _optional(merged.get("organization")),

@@ -3364,7 +3364,9 @@ function renderPersonDetail(person) {
   $('people-index-view').hidden = true;
   $('person-record-view').hidden = false;
   const customItems = peopleState.fields.map(field => personProfileItem(field.name, Array.isArray(person.custom_values?.[field.field_key]) ? person.custom_values[field.field_key].join(', ') : person.custom_values?.[field.field_key])).join('');
-  $('person-detail').innerHTML = `<div class="person-detail-header"><div class="person-detail-identity">${personAvatar(person, true)}<div><p class="eyebrow">People profile</p><h4>${escapeHtml(person.display_name)}</h4><p>${escapeHtml([person.job_title, person.organization].filter(Boolean).join(' · ') || person.relationship || 'People profile')}</p></div></div><button class="module-action" type="button" data-person-edit="${person.id}">Chỉnh sửa properties</button></div><div class="person-profile-grid">${personProfileItem('Họ tên đầy đủ', person.full_name)}${personProfileItem('Email', person.email, person.email ? `mailto:${person.email}` : '')}${personProfileItem('Điện thoại', person.phone, person.phone ? `tel:${person.phone}` : '')}${personProfileItem('Ngày sinh', person.birthday)}${personProfileItem('Đại từ', person.pronouns)}${personProfileItem('Mối quan hệ', person.relationship)}${personProfileItem('Tổ chức', person.organization)}${personProfileItem('Chức danh', person.job_title)}${personProfileItem('Địa chỉ', person.address)}${personProfileItem('Website', person.website_url, person.website_url)}${personProfileItem('Tags', (person.tags || []).join(', '))}${customItems}</div><section id="person-page-editor" class="person-page-section person-page-editor"></section>${renderPersonRelated(person)}`;
+  const due = reminderEventsForToday(person);
+  const reminderBanner = due.length ? `<div class="person-reminder-banner"><p><strong>Nhắc hôm nay:</strong> ${escapeHtml(due.map(event => event.label).join(' · '))}</p></div>` : (person.date_reminders_enabled && 'Notification' in window && Notification.permission !== 'granted' ? `<div class="person-reminder-banner"><p><strong>Nhắc hằng năm đang bật.</strong> Cấp quyền để nhận thông báo khi Admin đang mở.</p><button class="module-action compact-action" type="button" data-person-enable-notifications>Bật thông báo</button></div>` : '');
+  $('person-detail').innerHTML = `<div class="person-detail-header"><div class="person-detail-identity">${personAvatar(person, true)}<div><p class="eyebrow">People profile</p><h4>${escapeHtml(person.display_name)}</h4><p>${escapeHtml([person.job_title, person.organization].filter(Boolean).join(' · ') || person.relationship || 'People profile')}</p></div></div><button class="module-action" type="button" data-person-edit="${person.id}">Chỉnh sửa properties</button></div>${reminderBanner}<div class="person-profile-grid">${personProfileItem('Họ tên đầy đủ', person.full_name)}${personProfileItem('Email', person.email, person.email ? `mailto:${person.email}` : '')}${personProfileItem('Điện thoại', person.phone, person.phone ? `tel:${person.phone}` : '')}${importantDateSummary(person)}${personProfileItem('Đại từ', person.pronouns)}${personProfileItem('Mối quan hệ', person.relationship)}${personProfileItem('Tổ chức', person.organization)}${personProfileItem('Chức danh', person.job_title)}${personProfileItem('Địa chỉ', person.address)}${personProfileItem('Website', person.website_url, person.website_url)}${personProfileItem('Tags', (person.tags || []).join(', '))}${customItems}</div><section id="person-page-editor" class="person-page-section person-page-editor"></section>${renderPersonRelated(person)}`;
   renderPersonPageEditor();
   renderPeopleList();
 }
@@ -3387,6 +3389,7 @@ async function loadPeople(selectId = null) {
     peopleState.people = peoplePayload.people || []; peopleState.fields = fieldsPayload.fields || []; peopleState.loaded = true;
     renderPeopleFilters();
     renderPeopleList();
+    checkPeopleDateReminders();
     if (selectId) await selectPerson(selectId);
     else showPeopleIndex();
     setStatus($('people-status'), `Đã tải ${peopleState.people.length} hồ sơ.`, 'success');
@@ -3402,11 +3405,98 @@ function peopleFieldInput(field, value) {
   return `<label class="field"><span>${escapeHtml(field.name)}</span><input id="${id}" data-person-custom-key="${field.field_key}" data-person-custom-type="${field.field_type}" type="${types[field.field_type] || 'text'}" value="${escapeHtml(displayValue)}"></label>`;
 }
 
+function dateParts(value) {
+  const match = String(value || '').match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  return match ? { year: Number(match[1]), month: Number(match[2]), day: Number(match[3]) } : null;
+}
+
+function solarDateMatches(value, date = new Date()) {
+  const parts = dateParts(value);
+  return parts && parts.month === date.getMonth() + 1 && parts.day === date.getDate();
+}
+
+// Lunar conversion adapted from the standard Ho Ngoc Duc algorithm. We keep
+// the stored lunar year as a reference and use the matching lunar year for the
+// current Gregorian year, so annual reminders remain correct after Tet.
+function jdFromDate(day, month, year) {
+  const a = Math.floor((14 - month) / 12); const y = year + 4800 - a; const m = month + 12 * a - 3;
+  let jd = day + Math.floor((153 * m + 2) / 5) + 365 * y + Math.floor(y / 4) - Math.floor(y / 100) + Math.floor(y / 400) - 32045;
+  if (jd < 2299161) jd = day + Math.floor((153 * m + 2) / 5) + 365 * y + Math.floor(y / 4) - 32083;
+  return jd;
+}
+function jdToDate(jd) {
+  let a = jd + 32044; const b = Math.floor((4 * a + 3) / 146097); const c = a - Math.floor((146097 * b) / 4);
+  const d = Math.floor((4 * c + 3) / 1461); const e = c - Math.floor((1461 * d) / 4); const m = Math.floor((5 * e + 2) / 153);
+  return { day: e - Math.floor((153 * m + 2) / 5) + 1, month: m + 3 - 12 * Math.floor(m / 10), year: 100 * b + d - 4800 + Math.floor(m / 10) };
+}
+function newMoon(k) {
+  const T = k / 1236.85; const T2 = T * T; const T3 = T2 * T; const dr = Math.PI / 180;
+  let jd1 = 2415020.75933 + 29.53058868 * k + 0.0001178 * T2 - 0.000000155 * T3;
+  jd1 += 0.00033 * Math.sin((166.56 + 132.87 * T - 0.009173 * T2) * dr);
+  const M = 359.2242 + 29.10535608 * k - 0.0000333 * T2 - 0.00000347 * T3;
+  const Mpr = 306.0253 + 385.81691806 * k + 0.0107306 * T2 + 0.00001236 * T3;
+  const F = 21.2964 + 390.67050646 * k - 0.0016528 * T2 - 0.00000239 * T3;
+  let C1 = (0.1734 - 0.000393 * T) * Math.sin(M * dr) + 0.0021 * Math.sin(2 * M * dr) - 0.4068 * Math.sin(Mpr * dr) + 0.0161 * Math.sin(2 * Mpr * dr) - 0.0004 * Math.sin(3 * Mpr * dr);
+  C1 += 0.0104 * Math.sin(2 * F * dr) - 0.0051 * Math.sin((M + Mpr) * dr) - 0.0074 * Math.sin((M - Mpr) * dr) + 0.0004 * Math.sin((2 * F + M) * dr) - 0.0004 * Math.sin((2 * F - M) * dr) - 0.0006 * Math.sin((2 * F + Mpr) * dr) + 0.001 * Math.sin((2 * F - Mpr) * dr) + 0.0005 * Math.sin((2 * Mpr + M) * dr);
+  const deltat = T < -11 ? 0.001 + 0.000839 * T + 0.0002261 * T2 - 0.00000845 * T3 - 0.000000081 * T * T3 : -0.000278 + 0.000265 * T + 0.000262 * T2;
+  return jd1 + C1 - deltat;
+}
+function sunLongitude(jdn) {
+  const T = (jdn - 2451545.0) / 36525; const T2 = T * T; const dr = Math.PI / 180;
+  const M = 357.52910 + 35999.05030 * T - 0.0001559 * T2 - 0.00000048 * T * T2;
+  const L0 = 280.46645 + 36000.76983 * T + 0.0003032 * T2;
+  let DL = (1.914600 - 0.004817 * T - 0.000014 * T2) * Math.sin(dr * M) + (0.019993 - 0.000101 * T) * Math.sin(2 * dr * M) + 0.000290 * Math.sin(3 * dr * M);
+  return (L0 + DL) * dr % (2 * Math.PI);
+}
+function lunarMonth11(year, timeZone) { const off = jdFromDate(31, 12, year) - 2415021; const k = Math.floor(off / 29.530588853); let nm = Math.floor(newMoon(k + 1) + 0.5 + timeZone / 24); if (sunLongitude(nm - 0.5) >= 3 * Math.PI) nm = Math.floor(newMoon(k) + 0.5 + timeZone / 24); return nm; }
+function leapMonthOffset(a11, timeZone) { const k = Math.floor(0.5 + (a11 - 2415021.076998695) / 29.530588853); let last = 0; let i = 1; let arc = Math.floor(sunLongitude(Math.floor(newMoon(k + i) + 0.5 + timeZone / 24) - 0.5) * 6 / Math.PI); do { last = arc; i += 1; arc = Math.floor(sunLongitude(Math.floor(newMoon(k + i) + 0.5 + timeZone / 24) - 0.5) * 6 / Math.PI); } while (arc !== last && i < 15); return i - 1; }
+function lunarToSolar(day, month, year, timeZone = 7) {
+  let a11 = lunarMonth11(year - 1, timeZone); let b11 = lunarMonth11(year, timeZone); const lunarYearLength = b11 - a11; let leap = 0; let off;
+  if (lunarYearLength > 365) { const leapMonth = leapMonthOffset(a11, timeZone); leap = month === leapMonth + 1 ? 1 : 0; if (month > leapMonth + 1 || (month === leapMonth + 1 && !leap)) month -= 1; }
+  off = month >= 11 ? month - 11 : month + 1; const jd = Math.floor(a11 + off * 29.530588853 + day - 1 + 0.5); return jdToDate(jd);
+}
+function lunarDateMatches(value, date = new Date()) {
+  const parts = dateParts(value); if (!parts) return false;
+  for (const lunarYear of [date.getFullYear() - 1, date.getFullYear()]) {
+    const solar = lunarToSolar(parts.day, parts.month, lunarYear);
+    if (solar.year === date.getFullYear() && solar.month === date.getMonth() + 1 && solar.day === date.getDate()) return true;
+  }
+  return false;
+}
+function importantDateEvents(person) {
+  return [
+    { label: 'Sinh nhật', solar: person.birthday, lunar: person.birthday_lunar },
+    { label: 'Kỷ niệm', solar: person.anniversary_date, lunar: person.anniversary_lunar },
+    { label: 'Ngày mất', solar: person.death_date, lunar: person.death_lunar },
+  ].filter(event => event.solar || event.lunar);
+}
+function reminderEventsForToday(person, date = new Date()) {
+  if (!person?.date_reminders_enabled) return [];
+  return importantDateEvents(person).filter(event => solarDateMatches(event.solar, date) || lunarDateMatches(event.lunar, date));
+}
+function humanDate(value, label) { return value ? `${String(value).slice(8, 10)}/${String(value).slice(5, 7)}/${String(value).slice(0, 4)} (${label})` : ''; }
+function importantDateSummary(person) {
+  return importantDateEvents(person).map(event => personProfileItem(event.label, [humanDate(event.solar, 'dương'), humanDate(event.lunar, 'âm')].filter(Boolean).join(' · '))).join('');
+}
+function requestPeopleNotifications() {
+  if (!('Notification' in window)) { setStatus($('people-status'), 'Trình duyệt này không hỗ trợ thông báo.', 'error'); return; }
+  Notification.requestPermission().then(permission => setStatus($('people-status'), permission === 'granted' ? 'Đã bật thông báo ngày quan trọng.' : 'Thông báo chưa được cấp quyền.', permission === 'granted' ? 'success' : 'error'));
+}
+function checkPeopleDateReminders() {
+  const due = peopleState.people.flatMap(person => reminderEventsForToday(person).map(event => ({ person, event })));
+  if (!due.length) return;
+  const names = due.map(item => `${item.event.label}: ${item.person.display_name}`).join(' · ');
+  setStatus($('people-status'), `Hôm nay: ${names}`, 'success');
+  const key = `prj008PeopleReminder:${new Date().toISOString().slice(0, 10)}:${due.map(item => `${item.person.id}-${item.event.label}`).join(',')}`;
+  if ('Notification' in window && Notification.permission === 'granted' && !localStorage.getItem(key)) { new Notification('Ngày quan trọng hôm nay', { body: names }); localStorage.setItem(key, '1'); }
+}
+
 function fillPersonDialog(person = null) {
-  const fields = ['full-name', 'preferred-name', 'first-name', 'last-name', 'email', 'phone', 'birthday', 'pronouns', 'relationship', 'organization', 'job-title', 'address', 'avatar-url', 'website-url', 'notes'];
-  const keys = ['full_name', 'preferred_name', 'first_name', 'last_name', 'email', 'phone', 'birthday', 'pronouns', 'relationship', 'organization', 'job_title', 'address', 'avatar_url', 'website_url', 'notes'];
+  const fields = ['full-name', 'preferred-name', 'first-name', 'last-name', 'email', 'phone', 'birthday', 'birthday-lunar', 'anniversary-date', 'anniversary-lunar', 'death-date', 'death-lunar', 'pronouns', 'relationship', 'organization', 'job-title', 'address', 'avatar-url', 'website-url', 'notes'];
+  const keys = ['full_name', 'preferred_name', 'first_name', 'last_name', 'email', 'phone', 'birthday', 'birthday_lunar', 'anniversary_date', 'anniversary_lunar', 'death_date', 'death_lunar', 'pronouns', 'relationship', 'organization', 'job_title', 'address', 'avatar_url', 'website_url', 'notes'];
   $('person-id').value = person?.id || ''; $('person-dialog-title').textContent = person ? 'Chỉnh sửa hồ sơ' : 'Thêm người';
   fields.forEach((field, index) => { $(`person-${field}`).value = person?.[keys[index]] || ''; });
+  $('person-date-reminders-enabled').checked = person?.date_reminders_enabled !== false;
   $('person-tags').value = (person?.tags || []).join(', '); $('person-archive').hidden = !person;
   $('person-custom-editor').innerHTML = peopleState.fields.map(field => peopleFieldInput(field, person?.custom_values?.[field.field_key])).join('');
 }
@@ -3418,8 +3508,9 @@ function openPersonDialog(personId = null) {
 
 function personPayloadFromForm() {
   const payload = {};
-  const mapping = { 'full-name': 'full_name', 'preferred-name': 'preferred_name', 'first-name': 'first_name', 'last-name': 'last_name', email: 'email', phone: 'phone', birthday: 'birthday', pronouns: 'pronouns', relationship: 'relationship', organization: 'organization', 'job-title': 'job_title', address: 'address', 'avatar-url': 'avatar_url', 'website-url': 'website_url', notes: 'notes' };
+  const mapping = { 'full-name': 'full_name', 'preferred-name': 'preferred_name', 'first-name': 'first_name', 'last-name': 'last_name', email: 'email', phone: 'phone', birthday: 'birthday', 'birthday-lunar': 'birthday_lunar', 'anniversary-date': 'anniversary_date', 'anniversary-lunar': 'anniversary_lunar', 'death-date': 'death_date', 'death-lunar': 'death_lunar', pronouns: 'pronouns', relationship: 'relationship', organization: 'organization', 'job-title': 'job_title', address: 'address', 'avatar-url': 'avatar_url', 'website-url': 'website_url', notes: 'notes' };
   Object.entries(mapping).forEach(([id, key]) => { payload[key] = $(`person-${id}`).value.trim() || null; });
+  payload.date_reminders_enabled = $('person-date-reminders-enabled').checked;
   payload.tags = $('person-tags').value.split(',').map(tag => tag.trim()).filter(Boolean);
   payload.custom_values = {};
   document.querySelectorAll('[data-person-custom-key]').forEach(input => {
@@ -4216,11 +4307,13 @@ $('people').addEventListener('click', async event => {
   }
   const selectTarget = event.target.closest('[data-person-select]');
   const editTarget = event.target.closest('[data-person-edit]');
+  const notificationTarget = event.target.closest('[data-person-enable-notifications]');
   const taskTarget = event.target.closest('[data-related-task-open]');
   const projectTarget = event.target.closest('[data-project-open]');
   const companyTarget = event.target.closest('[data-company-open]');
   if (selectTarget) await selectPerson(Number(selectTarget.dataset.personSelect));
   if (editTarget) openPersonDialog(Number(editTarget.dataset.personEdit));
+  if (notificationTarget) requestPeopleNotifications();
   if (taskTarget) {
     const taskId = Number(taskTarget.dataset.relatedTaskOpen);
     window.location.hash = '#tasks';

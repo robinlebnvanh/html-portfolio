@@ -71,6 +71,23 @@ class PeopleRepositoryTests(unittest.TestCase):
         self.assertEqual([member["id"] for member in updated_members["members"]], [teammate["id"]])
         self.assertEqual(get_person(self.session, teammate["id"])["related_count"], 1)
 
+    def test_person_profile_supports_solar_lunar_recurring_dates(self) -> None:
+        person = create_person(self.session, {
+            "full_name": "Nguyễn Văn B",
+            "birthday": "1990-05-12",
+            "birthday_lunar": "1990-04-18",
+            "anniversary_date": "2020-09-20",
+            "anniversary_lunar": "2020-08-03",
+            "death_date": "2024-02-10",
+            "death_lunar": "2024-01-01",
+            "date_reminders_enabled": False,
+        })
+        profile = get_person(self.session, person["id"])
+        self.assertEqual(profile["birthday_lunar"], "1990-04-18")
+        self.assertEqual(profile["anniversary_lunar"], "2020-08-03")
+        self.assertEqual(profile["death_date"], "2024-02-10")
+        self.assertFalse(profile["date_reminders_enabled"])
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -16,7 +16,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="assets/css/admin.css?v=20261231-address-autocomplete-v1">
+  <link rel="stylesheet" href="assets/css/admin.css?v=20261231-people-important-dates-v1">
   <script src="assets/js/config.js"></script>
 </head>
 <body>
@@ -724,6 +724,17 @@
                 <label class="field"><span>Email</span><input id="person-email" type="email" maxlength="254"></label>
                 <label class="field"><span>Điện thoại</span><input id="person-phone" type="tel" maxlength="50"></label>
                 <label class="field"><span>Ngày sinh</span><input id="person-birthday" type="date"></label>
+                <div class="person-date-fields">
+                  <div class="person-date-fields-heading"><strong>Ngày quan trọng</strong><small>Lưu được cả ngày dương và ngày âm tương ứng để nhắc lại hằng năm.</small></div>
+                  <div class="form-grid two">
+                    <label class="field"><span>Sinh nhật — lịch âm</span><input id="person-birthday-lunar" type="date"><small>Năm chỉ để tham chiếu; nhắc dùng tháng/ngày âm.</small></label>
+                    <label class="field"><span>Kỷ niệm — lịch dương</span><input id="person-anniversary-date" type="date"></label>
+                    <label class="field"><span>Kỷ niệm — lịch âm</span><input id="person-anniversary-lunar" type="date"></label>
+                    <label class="field"><span>Ngày mất — lịch dương</span><input id="person-death-date" type="date"></label>
+                    <label class="field"><span>Ngày mất — lịch âm</span><input id="person-death-lunar" type="date"><small>Phù hợp khi gia đình ghi nhớ theo lịch âm.</small></label>
+                  </div>
+                  <label class="person-reminder-toggle"><input id="person-date-reminders-enabled" type="checkbox"><span><strong>Nhắc hằng năm</strong><small>Hiện nhắc trong Admin và gửi thông báo trình duyệt khi đến ngày.</small></span></label>
+                </div>
                 <label class="field"><span>Đại từ xưng hô</span><input id="person-pronouns" maxlength="60"></label>
                 <label class="field"><span>Mối quan hệ</span><input id="person-relationship" maxlength="100" placeholder="Bạn bè, đồng nghiệp, khách hàng…"></label>
                 <label class="field"><span>Tổ chức/Công ty</span><input id="person-organization" maxlength="160"></label>
@@ -1035,6 +1046,6 @@
     </section>
   </main>
 
-  <script src="assets/js/admin.js?v=20261231-companies-table-v1"></script>
+  <script src="assets/js/admin.js?v=20261231-people-important-dates-v1"></script>
 </body>
 </html>
