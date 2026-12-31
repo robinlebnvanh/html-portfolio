@@ -2257,7 +2257,27 @@ function normalizedSearchValue(value) {
     .toLocaleLowerCase('vi');
 }
 
-function globalSearchRecord({ type, section, id, title, subtitle = '', detail = '', action = null }) {
+function searchableContent(...values) {
+  const parts = [];
+  const visit = value => {
+    if (value == null || typeof value === 'boolean') return;
+    if (Array.isArray(value)) { value.forEach(visit); return; }
+    if (typeof value === 'object') { Object.values(value).forEach(visit); return; }
+    parts.push(String(value));
+  };
+  values.forEach(visit);
+  return parts.join(' ');
+}
+
+function customFieldSearchContent(entity, fields = []) {
+  const values = entity?.custom_values || {};
+  return fields.flatMap(field => {
+    const value = values[field.field_key];
+    return value == null ? [] : [field.name, value];
+  });
+}
+
+function globalSearchRecord({ type, section, id, title, subtitle = '', detail = '', action = null, source = null, fields = [] }) {
   return {
     type,
     section,
@@ -2265,6 +2285,7 @@ function globalSearchRecord({ type, section, id, title, subtitle = '', detail = 
     title: String(title || '').trim(),
     subtitle: String(subtitle || '').trim(),
     detail: String(detail || '').trim(),
+    searchText: searchableContent(title, subtitle, detail, source, customFieldSearchContent(source, fields)),
     action,
   };
 }
@@ -2276,10 +2297,10 @@ function globalSearchRecordsFromData() {
   blogPosts.forEach(post => add(globalSearchRecord({ type: 'Blog', section: 'blog', id: post.id, title: post.title, subtitle: `${post.status || 'draft'} · ${post.category || 'post'}`, detail: post.summary || post.slug, action: 'blog' })));
   serviceLeads.forEach(lead => add(globalSearchRecord({ type: 'Leads', section: 'leads', id: lead.id, title: lead.customer_name || lead.business_name || `Lead #${lead.id}`, subtitle: `${lead.status || 'new'} · ${lead.package_name || 'Inquiry'}`, detail: [lead.email, lead.message].filter(Boolean).join(' · '), action: 'lead' })));
   cleaningShifts.forEach(shift => add(globalSearchRecord({ type: 'Giờ làm', section: 'shifts', id: shift.id, title: shift.address || shift.date || `Shift #${shift.id}`, subtitle: `${shift.date || ''} · ${shift.start || ''}–${shift.end || ''}`, detail: shift.notes || '', action: 'shift' })));
-  peopleState.people.forEach(person => add(globalSearchRecord({ type: 'People', section: 'people', id: person.id, title: person.display_name || person.full_name, subtitle: [person.job_title, person.organization].filter(Boolean).join(' · '), detail: [person.email, person.relationship].filter(Boolean).join(' · '), action: 'person' })));
-  companyState.companies.forEach(company => add(globalSearchRecord({ type: 'Companies', section: 'companies', id: company.id, title: company.name, subtitle: [company.industry, company.country].filter(Boolean).join(' · '), detail: company.description || company.email || '', action: 'company' })));
-  projectState.projects.forEach(project => add(globalSearchRecord({ type: 'Projects', section: 'projects', id: project.id, title: project.name, subtitle: [project.code, project.status].filter(Boolean).join(' · '), detail: project.description || project.company?.name || '', action: 'project' })));
-  taskState.tasks.forEach(task => add(globalSearchRecord({ type: 'Công việc', section: 'tasks', id: task.id, title: task.title, subtitle: [task.status, task.planned_date].filter(Boolean).join(' · '), detail: [task.owner, task.project, task.description].filter(Boolean).join(' · '), action: 'task' })));
+  peopleState.people.forEach(person => add(globalSearchRecord({ type: 'People', section: 'people', id: person.id, title: person.display_name || person.full_name, subtitle: [person.job_title, person.organization].filter(Boolean).join(' · '), detail: [person.email, person.relationship].filter(Boolean).join(' · '), source: person, fields: peopleState.fields, action: 'person' })));
+  companyState.companies.forEach(company => add(globalSearchRecord({ type: 'Companies', section: 'companies', id: company.id, title: company.name, subtitle: [company.industry, company.country].filter(Boolean).join(' · '), detail: company.description || company.email || '', source: company, fields: companyState.fields, action: 'company' })));
+  projectState.projects.forEach(project => add(globalSearchRecord({ type: 'Projects', section: 'projects', id: project.id, title: project.name, subtitle: [project.code, project.status].filter(Boolean).join(' · '), detail: project.description || project.company?.name || '', source: project, fields: projectState.fields, action: 'project' })));
+  taskState.tasks.forEach(task => add(globalSearchRecord({ type: 'Công việc', section: 'tasks', id: task.id, title: task.title, subtitle: [task.status, task.planned_date].filter(Boolean).join(' · '), detail: [task.owner, task.project, task.description].filter(Boolean).join(' · '), source: task, fields: taskState.fields, action: 'task' })));
   moneyState.wallets.forEach(wallet => add(globalSearchRecord({ type: 'Money · Ví', section: 'money', id: wallet.id, title: wallet.name, subtitle: `${wallet.currency} · Wallet`, detail: wallet.balance == null ? '' : `${wallet.currency} ${Number(wallet.balance).toLocaleString()}`, action: 'wallet' })));
   moneyState.categories.forEach(category => add(globalSearchRecord({ type: 'Money · Danh mục', section: 'money', id: category.id, title: category.name, subtitle: `${category.type || 'category'} · Category`, detail: category.parent?.name || '', action: 'category' })));
   moneyState.transactions.forEach(transaction => add(globalSearchRecord({ type: 'Money · Giao dịch', section: 'money', id: transaction.id, title: transaction.merchant || transaction.note || `Transaction #${transaction.id}`, subtitle: `${transaction.date || ''} · ${transaction.type || ''}`, detail: [transaction.wallet?.name, transaction.category?.name, transaction.amount && `${transaction.currency || ''} ${transaction.amount}`].filter(Boolean).join(' · '), action: 'transaction' })));
@@ -2294,9 +2315,13 @@ async function ensureGlobalSearchData() {
     adminRequest('/api/v1/admin/leads?status_filter=all').then(payload => { serviceLeads = payload.leads || []; }),
     adminRequest('/api/v1/admin/shifts').then(payload => { cleaningShifts = payload.shifts || []; }),
     adminRequest('/api/v1/admin/people').then(payload => { peopleState.people = payload.people || []; peopleState.loaded = true; }),
+    adminRequest('/api/v1/admin/people-fields').then(payload => { peopleState.fields = payload.fields || []; }),
     adminRequest('/api/v1/admin/companies').then(payload => { companyState.companies = payload.companies || []; companyState.loaded = true; }),
+    adminRequest('/api/v1/admin/company-fields').then(payload => { companyState.fields = payload.fields || []; }),
     adminRequest('/api/v1/admin/projects').then(payload => { projectState.projects = payload.projects || []; projectState.loaded = true; }),
+    adminRequest('/api/v1/admin/project-fields').then(payload => { projectState.fields = payload.fields || []; }),
     adminRequest('/api/v1/admin/tasks').then(payload => { taskState.tasks = payload.tasks || []; taskState.loaded = true; }),
+    adminRequest('/api/v1/admin/task-fields').then(payload => { taskState.fields = payload.fields || []; }),
     adminRequest('/api/v1/admin/money/dashboard').then(payload => { moneyState.wallets = payload.wallets?.wallets || []; moneyState.categories = payload.categories?.categories || []; moneyState.transactions = payload.transactions?.transactions || []; moneyState.loaded = true; }),
   ]).then(results => {
     globalSearchIndex = globalSearchRecordsFromData();
@@ -2311,7 +2336,7 @@ function globalSearchMatches(query) {
   const normalizedQuery = normalizedSearchValue(query);
   if (!normalizedQuery) return [];
   return globalSearchIndex
-    .map(record => ({ record, haystack: normalizedSearchValue([record.title, record.subtitle, record.detail, record.type].join(' ')) }))
+    .map(record => ({ record, haystack: normalizedSearchValue([record.searchText, record.type].join(' ')) }))
     .filter(item => item.haystack.includes(normalizedQuery))
     .sort((a, b) => {
       const aTitle = normalizedSearchValue(a.record.title);
