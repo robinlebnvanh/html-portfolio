@@ -236,6 +236,7 @@
             <button id="money-tab-transactions" class="money-tab" type="button" role="tab" aria-selected="false" aria-controls="money-transactions-panel" data-money-view="transactions">Giao dịch</button>
             <button id="money-tab-loans" class="money-tab" type="button" role="tab" aria-selected="false" aria-controls="money-loans-panel" data-money-view="loans">Khoản vay</button>
             <button id="money-tab-categories" class="money-tab" type="button" role="tab" aria-selected="false" aria-controls="money-categories-panel" data-money-view="categories">Danh mục</button>
+            <button id="money-tab-reports" class="money-tab" type="button" role="tab" aria-selected="false" aria-controls="money-reports-panel" data-money-view="reports">Báo cáo</button>
           </div>
           <div id="money-overview-panel" class="money-view-panel" role="tabpanel" aria-labelledby="money-tab-overview">
             <div class="admin-block money-wallet-block">
@@ -269,6 +270,20 @@
             <div class="admin-block">
               <div class="block-heading"><div><p class="eyebrow">Categories</p><h4>Danh mục</h4><p class="block-subtitle">Chọn nhóm để xem mục con · Sửa hoặc xóa ngay tại đây</p></div><div class="money-category-toolbar"><label class="money-category-search"><span class="sr-only">Tìm danh mục</span><span aria-hidden="true">⌕</span><input id="money-category-search" type="search" placeholder="Tìm danh mục…" autocomplete="off" aria-label="Tìm danh mục"></label><button id="money-category-new" class="module-action compact-action" type="button"><span aria-hidden="true">＋</span> Thêm danh mục</button></div></div>
               <div id="money-categories" class="item-list"><p class="empty-cell">Đang tải danh mục…</p></div>
+            </div>
+          </div>
+          <div id="money-reports-panel" class="money-view-panel" role="tabpanel" aria-labelledby="money-tab-reports" hidden>
+            <div class="admin-block money-reports-block">
+              <div class="block-heading"><div><p class="eyebrow">Financial reports</p><h4>Báo cáo tài chính</h4><p class="block-subtitle">Phân tích thu, chi và các nhóm danh mục theo kỳ đang chọn.</p></div></div>
+              <div id="money-report-pies" class="money-report-pies"></div>
+            </div>
+            <div class="admin-block money-report-category-block">
+              <div class="block-heading"><div><p class="eyebrow">Category analysis</p><h4>Báo cáo theo nhóm</h4><p class="block-subtitle">Nhóm cha và danh mục con được cộng dồn từ các giao dịch trong kỳ.</p></div></div>
+              <div id="money-report-categories" class="money-report-category-grid"></div>
+            </div>
+            <div class="admin-block money-report-monthly-block">
+              <div class="block-heading"><div><p class="eyebrow">Monthly detail</p><h4>Chi tiết khoản chi theo tháng</h4><p class="block-subtitle">Mỗi tháng được phân tách theo nhóm để dễ đối chiếu.</p></div></div>
+              <div id="money-report-monthly" class="table-wrap"></div>
             </div>
           </div>
           <input id="money-transaction-id" type="hidden">
@@ -1107,6 +1122,6 @@
     </section>
   </main>
 
-  <script src="assets/js/admin.js?v=20270101-money-months-v2"></script>
+  <script src="assets/js/admin.js?v=20270101-money-reports-v1"></script>
 </body>
 </html>

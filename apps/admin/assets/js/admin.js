@@ -4098,8 +4098,8 @@ function renderMoneyWallets() {
 }
 
 function setMoneyView(view) {
-  moneyActiveView = ['overview', 'transactions', 'loans', 'categories'].includes(view) ? view : 'overview';
-  ['overview', 'transactions', 'loans', 'categories'].forEach(panel => {
+  moneyActiveView = ['overview', 'transactions', 'loans', 'categories', 'reports'].includes(view) ? view : 'overview';
+  ['overview', 'transactions', 'loans', 'categories', 'reports'].forEach(panel => {
     $(`money-${panel}-panel`).hidden = panel !== moneyActiveView;
   });
   document.querySelectorAll('[data-money-view]').forEach(button => {
@@ -4189,6 +4189,62 @@ function renderMoneyLoans() {
   $('money-loans').innerHTML = loans.length ? `<table class="admin-table money-loan-table"><thead><tr><th>Loại</th><th>Đối tác</th><th>Ngày đến hạn</th><th>Dư nợ gốc</th><th>Trạng thái</th><th>Thao tác</th></tr></thead><tbody>${loans.map(loan => `<tr><td data-label="Loại"><span class="money-loan-badge ${loan.direction}">${directionLabels[loan.direction]}</span></td><td data-label="Đối tác"><strong>${escapeHtml(loan.counterparty)}</strong><small class="money-transaction-note">Gốc ${moneyFormat(loan.principal_amount, loan.currency)} · Đã trả ${moneyFormat(loan.principal_paid, loan.currency)}</small></td><td data-label="Đến hạn">${escapeHtml(loan.due_date || 'Không đặt')}</td><td data-label="Dư nợ" class="money-transaction-amount">${moneyFormat(loan.principal_outstanding, loan.currency)}</td><td data-label="Trạng thái"><span class="money-loan-status ${loan.status}">${statusLabels[loan.status] || loan.status}</span></td><td data-label="Thao tác"><div class="money-row-actions money-transaction-actions">${loan.status === 'active' ? `<button type="button" class="text-button" data-money-loan-pay="${loan.id}">Trả / thu</button>` : ''}</div></td></tr>`).join('')}</tbody></table>` : '<div class="money-empty-state">Chưa có khoản vay trong bộ lọc này.</div>';
 }
 
+const moneyReportColors = ['#0f766e', '#2563a8', '#d97706', '#7c3aed', '#db2777', '#0891b2', '#65a30d', '#b45309'];
+
+function moneyReportTransactions() {
+  const currency = moneyCurrencyFilter.value === 'all' ? null : moneyCurrencyFilter.value;
+  return moneyPeriodTransactions().filter(transaction => !currency || transaction.currency === currency);
+}
+
+function moneyReportCategoryName(transaction) {
+  if (transaction.category_name) return transaction.category_name;
+  return moneyState.categories.find(category => category.id === Number(transaction.category_id))?.name || 'Chưa phân loại';
+}
+
+function moneyReportGroups(transactions, type) {
+  const groups = new Map();
+  transactions.filter(transaction => transaction.type === type).forEach(transaction => {
+    const currency = transaction.currency || 'AUD';
+    const name = moneyReportCategoryName(transaction);
+    const key = `${currency}::${name}`;
+    const item = groups.get(key) || { currency, name, total: 0, count: 0 };
+    item.total += Number(transaction.amount || 0); item.count += 1; groups.set(key, item);
+  });
+  return [...groups.values()].sort((a, b) => b.total - a.total);
+}
+
+function moneyReportPie(title, type, transactions) {
+  const currencies = [...new Set(transactions.filter(item => item.type === type).map(item => item.currency || 'AUD'))];
+  if (!currencies.length) return `<article class="money-report-chart"><div class="block-heading"><div><h5>${title}</h5><p class="panel-note">Chưa có dữ liệu trong kỳ này.</p></div></div><div class="money-report-empty-chart">—</div></article>`;
+  return currencies.map(currency => {
+    const groups = moneyReportGroups(transactions.filter(item => (item.currency || 'AUD') === currency), type);
+    const total = groups.reduce((sum, item) => sum + item.total, 0);
+    let cursor = 0;
+    const stops = groups.map((item, index) => { const start = cursor; cursor += (item.total / total) * 100; return `${moneyReportColors[index % moneyReportColors.length]} ${start.toFixed(2)}% ${cursor.toFixed(2)}%`; }).join(', ');
+    const legend = groups.slice(0, 8).map((item, index) => `<li><span class="money-report-swatch" style="--report-color:${moneyReportColors[index % moneyReportColors.length]}"></span><span>${escapeHtml(item.name)}</span><strong>${escapeHtml(moneyFormat(item.total, currency))}</strong><small>${((item.total / total) * 100).toFixed(0)}%</small></li>`).join('');
+    return `<article class="money-report-chart"><div class="block-heading"><div><h5>${title}</h5><p class="panel-note">${escapeHtml(currency)} · ${escapeHtml(moneyFormat(total, currency))}</p></div></div><div class="money-report-chart-body"><div class="money-report-pie" style="background:conic-gradient(${stops})" role="img" aria-label="${escapeHtml(title)} ${escapeHtml(currency)}"></div><ul class="money-report-legend">${legend}</ul></div></article>`;
+  }).join('');
+}
+
+function renderMoneyReports() {
+  const transactions = moneyReportTransactions();
+  $('money-report-pies').innerHTML = `${moneyReportPie('Khoản thu', 'income', transactions)}${moneyReportPie('Khoản chi', 'expense', transactions)}`;
+  const sections = ['expense', 'income'].flatMap(type => {
+    const groups = moneyReportGroups(transactions, type);
+    return [...new Set(groups.map(item => item.currency))].map(currency => ({ type, currency, label: `${type === 'expense' ? 'Nhóm chi tiêu' : 'Nhóm thu nhập'} · ${currency}`, groups: groups.filter(item => item.currency === currency) }));
+  }).filter(section => section.groups.length);
+  $('money-report-categories').innerHTML = sections.length ? sections.map(section => {
+    const total = section.groups.reduce((sum, item) => sum + item.total, 0);
+    return `<section class="money-report-category-section"><div class="money-report-category-title"><h5>${section.label}</h5><strong>${escapeHtml(moneyFormat(total, section.groups[0].currency))}</strong></div>${section.groups.map((item, index) => `<div class="money-report-category-row"><div class="money-report-category-label"><span class="money-report-swatch" style="--report-color:${moneyReportColors[index % moneyReportColors.length]}"></span><span>${escapeHtml(item.name)}</span><small>${item.count} giao dịch</small></div><div class="money-report-category-bar"><span style="width:${Math.min(100, (item.total / total) * 100)}%;background:${moneyReportColors[index % moneyReportColors.length]}"></span></div><strong>${escapeHtml(moneyFormat(item.total, item.currency))}</strong></div>`).join('')}</section>`;
+  }).join('') : '<div class="money-empty-state">Chưa có giao dịch thu hoặc chi trong kỳ này.</div>';
+  const currency = moneyCurrencyFilter.value === 'all' ? null : moneyCurrencyFilter.value;
+  const monthly = moneyState.transactions.filter(transaction => transaction.type === 'expense' && (!currency || transaction.currency === currency) && (moneyPeriod === 'all' || moneyPeriodKey(transaction.date) === moneyPeriod));
+  const monthGroups = new Map();
+  monthly.forEach(transaction => { const key = `${moneyPeriodKey(transaction.date)}::${transaction.currency || 'AUD'}::${moneyReportCategoryName(transaction)}`; const item = monthGroups.get(key) || { month: moneyPeriodKey(transaction.date), currency: transaction.currency || 'AUD', name: moneyReportCategoryName(transaction), total: 0, count: 0 }; item.total += Number(transaction.amount || 0); item.count += 1; monthGroups.set(key, item); });
+  const rows = [...monthGroups.values()].sort((a, b) => b.month.localeCompare(a.month) || b.total - a.total);
+  $('money-report-monthly').innerHTML = rows.length ? `<table class="admin-table money-report-monthly-table"><thead><tr><th>Kỳ</th><th>Nhóm</th><th>Số giao dịch</th><th class="money-table-amount-heading">Khoản chi</th></tr></thead><tbody>${rows.map(row => `<tr><td data-label="Kỳ"><strong>${escapeHtml(moneyMonthLabel(row.month))}</strong></td><td data-label="Nhóm">${escapeHtml(row.name)}</td><td data-label="Số giao dịch">${row.count}</td><td data-label="Khoản chi" class="money-transaction-amount expense">${escapeHtml(moneyFormat(row.total, row.currency))}</td></tr>`).join('')}</tbody></table>` : '<div class="money-empty-state">Chưa có khoản chi trong kỳ này.</div>';
+}
+
 function syncMoneyTransactionFilters() {
   const selectedWallet = moneyTransactionWallet;
   const selectedCategory = moneyTransactionCategory;
@@ -4237,7 +4293,7 @@ async function loadMoney() {
     const selectedCurrency = moneyCurrencyFilter.value;
     const periodTransactions = moneyPeriodTransactions().filter(transaction => selectedCurrency === 'all' || transaction.currency === selectedCurrency);
     const balances = payload.overview?.balances || {};
-    renderMoneyMetrics(moneyPeriodOverview(periodTransactions, selectedCurrency, balances), periodTransactions); renderMoneyWallets(); renderMoneyCategories(); syncMoneyTransactionOptions(); syncMoneyTransactionFilters(); renderMoneyTransactions(); renderMoneyLoans();
+    renderMoneyMetrics(moneyPeriodOverview(periodTransactions, selectedCurrency, balances), periodTransactions); renderMoneyWallets(); renderMoneyCategories(); syncMoneyTransactionOptions(); syncMoneyTransactionFilters(); renderMoneyTransactions(); renderMoneyLoans(); renderMoneyReports();
     setStatus($('money-status'), `Đã tải ${moneyState.wallets.length} ví và ${moneyState.transactions.length} giao dịch.`, 'success');
   } catch (error) { setStatus($('money-status'), error.message, 'error'); }
 }
@@ -4453,7 +4509,7 @@ moneyPeriodFilter.addEventListener('change', event => {
   const currency = moneyCurrencyFilter.value;
   const periodTransactions = moneyPeriodTransactions().filter(transaction => currency === 'all' || transaction.currency === currency);
   const balances = moneyState.wallets.reduce((result, wallet) => { if (wallet.include_in_total) result[wallet.currency] = (result[wallet.currency] || 0) + Number(wallet.balance || 0); return result; }, {});
-  renderMoneyMetrics(moneyPeriodOverview(periodTransactions, currency, balances), periodTransactions); renderMoneyTransactions();
+  renderMoneyMetrics(moneyPeriodOverview(periodTransactions, currency, balances), periodTransactions); renderMoneyTransactions(); renderMoneyReports();
 });
 moneyCurrencyFilter.addEventListener('change', loadMoney);
 moneyTransactionSearchInput.addEventListener('input', event => { moneyTransactionSearch = event.target.value; moneyTransactionPage = 1; renderMoneyTransactions(); });
