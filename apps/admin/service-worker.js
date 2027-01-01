@@ -4,7 +4,7 @@ const APP_SHELL = [
   './index.html',
   './offline.html',
   './manifest.webmanifest',
-  './assets/css/admin.css?v=20270101-money-months-v1',
+  './assets/css/admin.css?v=20270101-money-reports-v1',
   './assets/js/config.js',
   './assets/js/admin.js?v=20270101-money-reports-v1',
   './assets/icons/admin-180.png',
