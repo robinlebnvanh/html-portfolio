@@ -1184,6 +1184,7 @@ kbd {
 .money-tab.is-active { color: #fff; box-shadow: 0 5px 12px rgba(15, 118, 110, .2); transform: translateY(-1px); }
 .money-tab[data-money-view="overview"].is-active { background: linear-gradient(135deg, #0f766e, #138971); }
 .money-tab[data-money-view="transactions"].is-active { background: linear-gradient(135deg, #2563a8, #3b82c4); box-shadow: 0 5px 12px rgba(37, 99, 168, .2); }
+.money-tab[data-money-view="loans"].is-active { background: linear-gradient(135deg, #b45309, #d97706); box-shadow: 0 5px 12px rgba(180, 83, 9, .2); }
 .money-tab[data-money-view="categories"].is-active { background: linear-gradient(135deg, #4f46a5, #6366c7); box-shadow: 0 5px 12px rgba(79, 70, 165, .2); }
 .money-view-panel { display: grid; gap: 16px; }
 .money-section .shift-metrics { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; margin: 0; }

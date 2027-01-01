@@ -1,12 +1,12 @@
-const CACHE_NAME = 'robin-admin-shell-v14-money-loans';
+const CACHE_NAME = 'robin-admin-shell-v15-money-loans-tab-color';
 const APP_SHELL = [
   './',
   './index.html',
   './offline.html',
   './manifest.webmanifest',
-  './assets/css/admin.css?v=20270101-money-loans-v1',
+  './assets/css/admin.css?v=20270101-money-loans-v2',
   './assets/js/config.js',
-  './assets/js/admin.js?v=20270101-money-loans-v1',
+  './assets/js/admin.js?v=20270101-money-loans-v2',
   './assets/icons/admin-180.png',
   './assets/icons/admin-192.png',
   './assets/icons/admin-512.png',
