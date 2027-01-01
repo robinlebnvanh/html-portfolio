@@ -16,7 +16,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="assets/css/admin.css?v=20270101-money-loans-v2">
+  <link rel="stylesheet" href="assets/css/admin.css?v=20270101-business-studio-v1">
   <script src="assets/js/config.js"></script>
 </head>
 <body>
@@ -58,6 +58,7 @@
           <a class="nav-item" href="#portfolio">Portfolio</a>
           <a class="nav-item" href="#sites">Sites</a>
           <a class="nav-item" href="#leads">Leads</a>
+          <a class="nav-item business-nav-item" href="#business">Business</a>
           <a class="nav-item" href="#companies">Companies</a>
           <a class="nav-item" href="#projects">Projects</a>
           <a class="nav-item" href="#people">People</a>
@@ -694,6 +695,50 @@
           <dialog id="project-field-dialog" class="task-field-dialog"><form id="project-field-form"><div class="task-dialog-heading"><div><p class="eyebrow">Project custom field</p><h4>Thêm cột</h4></div><button id="project-field-close" class="module-action" type="button">Đóng</button></div><label class="field"><span>Tên cột *</span><input id="project-field-name" required></label><label class="field"><span>Kiểu dữ liệu</span><select id="project-field-type"><option value="text">Text</option><option value="number">Number</option><option value="date">Date</option><option value="checkbox">Checkbox</option><option value="select">Select</option><option value="currency">Currency</option><option value="url">URL</option></select></label><label class="field"><span>Lựa chọn (nếu là Select)</span><input id="project-field-options"></label><div class="form-actions"><button class="primary-button" type="submit">Tạo cột</button></div></form></dialog>
         </section>
 
+        <section id="business" class="admin-section business-section" data-section="business" hidden aria-labelledby="business-title">
+          <div class="section-header business-section-header">
+            <div><p class="eyebrow">Venture studio · operating system</p><h3 id="business-title">Business</h3><p>Biến ý tưởng thành một business có cấu trúc, hành động và kết quả đo được.</p></div>
+            <div class="business-header-actions"><button id="business-refresh" class="module-action" type="button">Tải lại dữ liệu</button><button id="business-new-idea" class="primary-button" type="button">+ Ý tưởng mới</button></div>
+          </div>
+          <p id="business-status" class="status-text" role="status" aria-live="polite"></p>
+          <div class="subnav business-subnav" role="tablist" aria-label="Business views">
+            <button class="subnav-item active" type="button" role="tab" aria-selected="true" data-business-view="overview">Tổng quan</button>
+            <button class="subnav-item" type="button" role="tab" aria-selected="false" data-business-view="ideas">Ý tưởng &amp; thực thi</button>
+            <button class="subnav-item" type="button" role="tab" aria-selected="false" data-business-view="cleaning">Cleaning Company</button>
+            <button class="subnav-item" type="button" role="tab" aria-selected="false" data-business-view="quotes">Báo giá</button>
+          </div>
+
+          <div id="business-overview-panel" class="business-view-panel">
+            <div id="business-metrics" class="business-metrics" aria-label="Business metrics"></div>
+            <div class="business-overview-grid">
+              <article class="business-hero-card"><div><span class="business-card-kicker">01 / DECIDE</span><h4>Từ ý tưởng đến business thật</h4><p>Mỗi ý tưởng có một bước tiếp theo, một owner và một chỉ số hoàn thành. Business Studio gom lại để bạn không đánh mất đà triển khai.</p></div><button class="module-action" type="button" data-business-goto="ideas">Mở idea pipeline →</button></article>
+              <article class="business-focus-card"><div class="business-icon business-icon-cleaning">✦</div><div><span class="business-card-kicker">BUSINESS 01</span><h4>Cleaning Company</h4><p>Dịch vụ cleaning tại Australia, vận hành theo ca làm, khách hàng và báo giá rõ ràng.</p></div><button class="module-action" type="button" data-business-goto="cleaning">Mở business →</button></article>
+            </div>
+            <div class="business-next-actions"><div class="block-heading"><div><p class="eyebrow">Next actions</p><h4>Việc nên làm tiếp theo</h4></div></div><div id="business-next-actions-list" class="business-action-list"></div></div>
+          </div>
+
+          <div id="business-ideas-panel" class="business-view-panel" hidden>
+            <div class="business-panel-heading"><div><p class="eyebrow">Idea pipeline</p><h4>Ý tưởng &amp; thực thi</h4><p class="panel-note">Projects là nguồn dữ liệu chung: lưu ý tưởng, kiểm chứng, triển khai và hoàn thành trong một pipeline.</p></div><button id="business-idea-new-inline" class="primary-button compact-action" type="button">+ Tạo idea</button></div>
+            <div class="business-idea-filters"><label class="people-search"><span class="sr-only">Tìm ý tưởng</span><input id="business-idea-search" type="search" placeholder="Tìm ý tưởng, mã, tags…"></label><select id="business-idea-status" aria-label="Lọc trạng thái ý tưởng"><option value="all">Tất cả trạng thái</option><option value="idea">Ý tưởng</option><option value="planned">Đã lên kế hoạch</option><option value="active">Đang chạy</option><option value="on_hold">Tạm dừng</option><option value="completed">Hoàn thành</option></select></div>
+            <div id="business-ideas-table" class="table-wrap"></div>
+          </div>
+
+          <div id="business-cleaning-panel" class="business-view-panel" hidden>
+            <div class="business-panel-heading"><div><p class="eyebrow">Business 01 · service operations</p><h4>Cleaning Company</h4><p class="panel-note">Một workspace riêng cho hồ sơ công ty, khách hàng, báo giá và quy trình chốt dịch vụ.</p></div><div class="form-actions"><button id="business-cleaning-company" class="module-action" type="button">Mở hồ sơ công ty</button><button id="business-cleaning-quote" class="primary-button compact-action" type="button">+ Tạo báo giá</button></div></div>
+            <div class="cleaning-business-layout"><article id="business-cleaning-profile" class="cleaning-profile-card"></article><div class="cleaning-operating-card"><div class="block-heading"><div><p class="eyebrow">Operating model</p><h4>Quy trình chuẩn</h4></div></div><ol class="operating-steps"><li><strong>Nhận nhu cầu</strong><span>Địa chỉ, loại nhà, tần suất và ngày mong muốn.</span></li><li><strong>Tính giá</strong><span>Giá theo giờ + độ phức tạp + extra, có thể giải thích.</span></li><li><strong>Gửi proposal</strong><span>Lưu quote thành lead để theo dõi follow-up.</span></li><li><strong>Thực hiện &amp; thu tiền</strong><span>Liên kết ca làm và theo dõi tình trạng thanh toán.</span></li></ol></div></div>
+          </div>
+
+          <div id="business-quotes-panel" class="business-view-panel" hidden>
+            <div class="business-panel-heading"><div><p class="eyebrow">Cleaning sales desk</p><h4>Báo giá nhanh</h4><p class="panel-note">Tạo một quote nhất quán, gửi cho khách và lưu lại vào Leads để không mất lịch sử.</p></div><span class="quote-form-badge">AUD · GST-ready</span></div>
+            <form id="business-quote-form" class="business-quote-layout">
+              <div class="business-quote-form-card"><h5>Thông tin khách hàng</h5><div class="form-grid two"><label class="field"><span>Tên khách hàng *</span><input id="quote-customer-name" required maxlength="160"></label><label class="field"><span>Email *</span><input id="quote-customer-email" type="email" required maxlength="254"></label><label class="field"><span>Điện thoại</span><input id="quote-customer-phone" maxlength="40"></label><label class="field"><span>Ngày dự kiến</span><input id="quote-preferred-date" type="date"></label></div><label class="field"><span>Địa chỉ / Suburb *</span><input id="quote-address" required maxlength="240" placeholder="Ví dụ: Richmond, VIC"></label><label class="field"><span>Ghi chú cho khách</span><textarea id="quote-notes" rows="3" maxlength="1000" placeholder="Thú cưng, cầu thang, yêu cầu đặc biệt…"></textarea></label></div>
+              <div class="business-quote-form-card"><h5>Phạm vi &amp; cách tính</h5><div class="form-grid two"><label class="field"><span>Gói dịch vụ</span><select id="quote-service"><option value="Regular clean">Regular clean</option><option value="Deep clean">Deep clean</option><option value="End of lease clean">End of lease clean</option><option value="Office clean">Office clean</option></select></label><label class="field"><span>Giá / giờ (AUD)</span><input id="quote-rate" type="number" min="0" step="1" value="55" required></label><label class="field"><span>Số giờ dự kiến</span><input id="quote-hours" type="number" min="0.5" step="0.5" value="3" required></label><label class="field"><span>Số phòng ngủ</span><input id="quote-bedrooms" type="number" min="0" step="1" value="2"></label><label class="field"><span>Số phòng tắm</span><input id="quote-bathrooms" type="number" min="0" step="1" value="1"></label><label class="field"><span>Extra (AUD)</span><input id="quote-extras" type="number" min="0" step="1" value="0"></label><label class="field"><span>Giảm giá (%)</span><input id="quote-discount" type="number" min="0" max="100" step="1" value="0"></label><label class="field"><span>GST (%)</span><input id="quote-tax" type="number" min="0" max="100" step="0.5" value="10"></label></div><div class="quote-form-actions"><button class="module-action" type="button" id="business-quote-copy">Copy quote</button><button class="primary-button" type="submit">Lưu báo giá vào Leads</button></div></div>
+              <aside class="business-quote-summary"><p class="eyebrow">Quote preview</p><h5 id="quote-preview-service">Regular clean</h5><div id="quote-breakdown" class="quote-breakdown"></div><div class="quote-total-row"><span>Total incl. GST</span><strong id="quote-total">AUD 0</strong></div><p id="business-quote-status" class="status-text" role="status" aria-live="polite"></p></aside>
+            </form>
+            <div class="business-saved-quotes"><div class="block-heading"><div><p class="eyebrow">Quote history</p><h4>Đã lưu gần đây</h4></div><button class="module-action" id="business-quotes-refresh" type="button">Tải lại</button></div><div id="business-quotes-list" class="business-quotes-list"></div></div>
+          </div>
+        </section>
+
         <section id="people" class="admin-section" data-section="people" hidden aria-labelledby="people-title">
           <div class="section-header people-section-header">
             <div>
@@ -1061,6 +1106,6 @@
     </section>
   </main>
 
-  <script src="assets/js/admin.js?v=20270101-money-loans-v2"></script>
+  <script src="assets/js/admin.js?v=20270101-business-studio-v1"></script>
 </body>
 </html>

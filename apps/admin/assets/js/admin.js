@@ -98,6 +98,7 @@ let draggedTaskId = null;
 let peopleState = { people: [], fields: [], selectedId: null, loaded: false, pageBlocks: [], pageSaveTimer: null, pagePreview: false };
 let companyState = { companies: [], fields: [], selectedId: null, loaded: false };
 let projectState = { projects: [], fields: [], selectedId: null, loaded: false };
+let businessState = { activeView: 'overview', loaded: false };
 let moneyState = { wallets: [], categories: [], transactions: [], loans: [], loaded: false };
 const moneyExpandedCategories = new Set();
 let moneyPendingCleaningPaymentId = null;
@@ -750,6 +751,7 @@ function showSection(name) {
   }
   if (target === 'companies' && !companyState.loaded && adminToken()) loadCompanies();
   if (target === 'projects' && !projectState.loaded && adminToken()) loadProjects();
+  if (target === 'business' && adminToken()) loadBusiness();
   if (target === 'money' && !moneyState.loaded && adminToken()) loadMoney();
 }
 
@@ -3096,6 +3098,124 @@ function removeCompanyMember(personId) {
   renderCompanyMemberPicker($('company-people-search').value);
 }
 
+function businessCompany() {
+  return companyState.companies.find(company => /clean/i.test(`${company.name || ''} ${company.industry || ''}`));
+}
+
+function businessSetView(view) {
+  const valid = ['overview', 'ideas', 'cleaning', 'quotes'];
+  businessState.activeView = valid.includes(view) ? view : 'overview';
+  document.querySelectorAll('[data-business-view]').forEach(button => {
+    const active = button.dataset.businessView === businessState.activeView;
+    button.classList.toggle('active', active);
+    button.setAttribute('aria-selected', String(active));
+  });
+  valid.forEach(name => { const panel = $(`business-${name}-panel`); if (panel) panel.hidden = name !== businessState.activeView; });
+  if (businessState.activeView === 'ideas') renderBusinessIdeas();
+  if (businessState.activeView === 'cleaning') renderBusinessCleaning();
+  if (businessState.activeView === 'quotes') { renderBusinessQuotes(); updateBusinessQuotePreview(); }
+}
+
+function businessProjectStatus(project) {
+  return projectStatusLabels[project.status] || project.status || '—';
+}
+
+function renderBusinessMetrics() {
+  const projects = projectState.projects || [];
+  const cleaning = businessCompany();
+  const quotes = serviceLeads.filter(lead => lead.source === 'business-cleaning' || lead.business_name === 'Cleaning Company');
+  const active = projects.filter(project => ['planned', 'active'].includes(project.status)).length;
+  $('business-metrics').innerHTML = [
+    ['Business ideas', projects.length, 'Projects được quản lý'],
+    ['Đang triển khai', active, 'Ý tưởng đã có hành động'],
+    ['Cleaning quotes', quotes.length, 'Báo giá đã lưu'],
+    ['Cleaning status', cleaning ? (companyStatusLabels[cleaning.status] || cleaning.status) : 'Chưa tạo', cleaning ? 'Hồ sơ công ty' : 'Tạo hồ sơ đầu tiên'],
+  ].map(([label, value, detail]) => `<article class="business-metric"><span>${escapeHtml(label)}</span><strong>${escapeHtml(String(value))}</strong><small>${escapeHtml(detail)}</small></article>`).join('');
+}
+
+function renderBusinessNextActions() {
+  const next = [];
+  const ideas = (projectState.projects || []).filter(project => ['idea', 'planned', 'on_hold'].includes(project.status)).slice(0, 3);
+  if (!ideas.length) next.push({ title: 'Ghi lại một ý tưởng mới', detail: 'Tạo project đầu tiên để biến ý tưởng thành kế hoạch.', view: 'ideas' });
+  ideas.forEach(project => next.push({ title: `${project.name} · ${businessProjectStatus(project)}`, detail: project.due_date ? `Deadline ${project.due_date}` : 'Chưa có deadline — thêm một bước tiếp theo.', view: 'ideas' }));
+  if (!businessCompany()) next.push({ title: 'Tạo hồ sơ Cleaning Company', detail: 'Lưu thông tin pháp lý, liên hệ và mô hình dịch vụ.', view: 'cleaning' });
+  $('business-next-actions-list').innerHTML = next.slice(0, 4).map(item => `<button type="button" class="business-action-item" data-business-goto="${item.view}"><span class="business-action-dot"></span><span><strong>${escapeHtml(item.title)}</strong><small>${escapeHtml(item.detail)}</small></span><span aria-hidden="true">→</span></button>`).join('');
+}
+
+function renderBusinessIdeas() {
+  const query = $('business-idea-search').value.trim().toLowerCase();
+  const status = $('business-idea-status').value;
+  const projects = (projectState.projects || []).filter(project => {
+    const haystack = [project.name, project.code, project.description, ...(project.tags || [])].filter(Boolean).join(' ').toLowerCase();
+    return (!query || haystack.includes(query)) && (status === 'all' || project.status === status);
+  });
+  $('business-ideas-table').innerHTML = projects.length ? `<table class="admin-table business-ideas-table"><thead><tr><th>Idea / project</th><th>Giai đoạn</th><th>Company</th><th>Owner</th><th>Tiến độ</th><th>Next</th></tr></thead><tbody>${projects.map(project => `<tr><td><button class="business-table-link" type="button" data-business-project-open="${project.id}"><strong>${escapeHtml(project.name)}</strong><small>${escapeHtml(project.code || 'Chưa có mã')}</small></button></td><td><span class="business-status-pill business-status-${escapeHtml(project.status || 'idea')}">${escapeHtml(businessProjectStatus(project))}</span></td><td>${escapeHtml(project.company?.name || '—')}</td><td>${escapeHtml(project.owner_person?.display_name || 'Chưa giao')}</td><td><div class="business-progress"><strong>${Number(project.progress_percent || 0)}%</strong><span><i style="width:${Math.min(100, Math.max(0, Number(project.progress_percent || 0)))}%"></i></span></div></td><td>${escapeHtml(project.due_date || 'Thêm deadline')}</td></tr>`).join('')}</tbody></table>` : '<div class="business-empty-state"><strong>Chưa có idea phù hợp</strong><p>Tạo một project để bắt đầu pipeline.</p><button class="primary-button compact-action" type="button" id="business-empty-new-idea">+ Tạo idea</button></div>';
+}
+
+function renderBusinessCleaning() {
+  const company = businessCompany();
+  $('business-cleaning-profile').innerHTML = company ? `<div class="cleaning-profile-top"><div class="business-icon business-icon-cleaning">✦</div><div><p class="eyebrow">Company profile</p><h4>${escapeHtml(company.name)}</h4><p>${escapeHtml([company.industry, company.country, companyStatusLabels[company.status] || company.status].filter(Boolean).join(' · '))}</p></div></div><dl class="cleaning-profile-details"><div><dt>Contact</dt><dd>${escapeHtml(company.email || company.phone || 'Chưa cập nhật')}</dd></div><div><dt>Projects</dt><dd>${escapeHtml(String(company.project_count || 0))}</dd></div><div><dt>People</dt><dd>${escapeHtml(String((company.people || []).length))}</dd></div><div><dt>Address</dt><dd>${escapeHtml(company.address || 'Chưa cập nhật')}</dd></div></dl><div class="cleaning-profile-note">${escapeHtml(company.description || 'Thêm mô tả dịch vụ, khu vực phục vụ và positioning của công ty.')}</div>` : `<div class="cleaning-profile-empty"><div class="business-icon business-icon-cleaning">✦</div><h4>Cleaning Company chưa có hồ sơ</h4><p>Tạo hồ sơ đầu tiên để bắt đầu quản lý business này trong Companies.</p><button id="business-cleaning-create" class="primary-button compact-action" type="button">+ Tạo hồ sơ</button></div>`;
+}
+
+function quoteNumber(value) { return Number(value || 0).toLocaleString('en-AU', { maximumFractionDigits: 0 }); }
+function businessQuoteValues() {
+  const rate = Number($('quote-rate').value || 0); const hours = Number($('quote-hours').value || 0); const bedrooms = Number($('quote-bedrooms').value || 0); const bathrooms = Number($('quote-bathrooms').value || 0); const extras = Number($('quote-extras').value || 0); const discount = Number($('quote-discount').value || 0); const tax = Number($('quote-tax').value || 0);
+  const labour = rate * hours; const space = bedrooms * 18 + bathrooms * 22; const subtotal = labour + space + extras; const discounted = subtotal * (1 - Math.min(100, Math.max(0, discount)) / 100); const total = discounted * (1 + Math.max(0, tax) / 100);
+  return { rate, hours, bedrooms, bathrooms, extras, discount, tax, labour, space, subtotal, discounted, total };
+}
+
+function updateBusinessQuotePreview() {
+  const values = businessQuoteValues(); const service = $('quote-service').value; $('quote-preview-service').textContent = service;
+  $('quote-breakdown').innerHTML = `<div><span>Labour · ${quoteNumber(values.hours)}h × $${quoteNumber(values.rate)}</span><strong>AUD ${quoteNumber(values.labour)}</strong></div><div><span>Bedrooms / bathrooms</span><strong>AUD ${quoteNumber(values.space)}</strong></div><div><span>Extra services</span><strong>AUD ${quoteNumber(values.extras)}</strong></div><div><span>Subtotal</span><strong>AUD ${quoteNumber(values.subtotal)}</strong></div>${values.discount ? `<div class="quote-breakdown-muted"><span>Discount · ${values.discount}%</span><strong>− AUD ${quoteNumber(values.subtotal - values.discounted)}</strong></div>` : ''}<div class="quote-breakdown-muted"><span>GST · ${values.tax}%</span><strong>AUD ${quoteNumber(values.discounted * values.tax / 100)}</strong></div>`;
+  $('quote-total').textContent = `AUD ${quoteNumber(values.total)}`;
+}
+
+function businessQuoteMessage() {
+  const values = businessQuoteValues();
+  return [`${$('quote-service').value} quote for ${$('quote-address').value.trim()}.`, `Scope: ${values.hours} hours, ${values.bedrooms} bedroom(s), ${values.bathrooms} bathroom(s), extras AUD ${values.extras}.`, `Subtotal AUD ${quoteNumber(values.subtotal)}; discount ${values.discount}%; GST ${values.tax}%; total AUD ${quoteNumber(values.total)}.`, $('quote-notes').value.trim() ? `Notes: ${$('quote-notes').value.trim()}` : ''].filter(Boolean).join(' ');
+}
+
+function businessQuoteCopyText() {
+  const values = businessQuoteValues(); return [`Hi ${$('quote-customer-name').value.trim() || 'there'},`, '', `Thanks for your cleaning enquiry at ${$('quote-address').value.trim() || 'your property'}.`, `Service: ${$('quote-service').value}.`, `Estimated total: AUD ${quoteNumber(values.total)} (including GST).`, `Estimated duration: ${values.hours} hours.`, '', 'This estimate is subject to confirmation after reviewing the property details.', 'Cleaning Company'].join('\n');
+}
+
+async function copyBusinessQuote() {
+  try { await navigator.clipboard.writeText(businessQuoteCopyText()); setStatus($('business-quote-status'), 'Quote summary đã được copy.', 'success'); } catch (error) { setStatus($('business-quote-status'), `Copy failed: ${error.message}`, 'error'); }
+}
+
+function renderBusinessQuotes() {
+  const quotes = serviceLeads.filter(lead => lead.source === 'business-cleaning' || lead.business_name === 'Cleaning Company').slice(0, 8);
+  $('business-quotes-list').innerHTML = quotes.length ? quotes.map(lead => `<article class="business-quote-row"><div><strong>${escapeHtml(lead.customer_name)}</strong><small>${escapeHtml(lead.package_name)} · ${escapeHtml(lead.created_at ? formatDateLabel(lead.created_at) : 'Mới')}</small></div><span class="business-status-pill business-status-${escapeHtml(lead.status || 'new')}">${escapeHtml(leadStatusLabels[lead.status] || lead.status || 'New')}</span><strong class="business-quote-amount">${escapeHtml(moneyLabel(lead.quoted_amount, lead.quote_currency))}</strong><button class="module-action compact-action" type="button" data-business-lead-open="${lead.id}">Mở lead</button></article>`).join('') : '<p class="empty-note">Chưa có báo giá. Tạo quote đầu tiên ở form bên trên.</p>';
+}
+
+async function saveBusinessQuote(event) {
+  event.preventDefault(); const email = $('quote-customer-email').value.trim(); const customer = $('quote-customer-name').value.trim();
+  if (!email || !customer) return;
+  const values = businessQuoteValues();
+  try {
+    setStatus($('business-quote-status'), 'Đang lưu báo giá…');
+    const created = await adminRequest('/api/v1/admin/leads', { method: 'POST', body: JSON.stringify({ source: 'business-cleaning', channel: 'form', business_name: 'Cleaning Company', customer_name: customer, email, phone: $('quote-customer-phone').value.trim() || null, preferred_date: $('quote-preferred-date').value || null, package_name: `${$('quote-service').value} · Cleaning quote`, message: businessQuoteMessage() }) });
+    if (created.lead?.id) await adminRequest(`/api/v1/admin/leads/${created.lead.id}`, { method: 'PATCH', body: JSON.stringify({ status: 'proposal_sent', quoted_amount: Math.round(values.total), quote_currency: 'AUD', admin_note: `Quote generated from Business Studio · ${$('quote-address').value.trim()}` }) });
+    const refreshed = await adminRequest('/api/v1/admin/leads?status_filter=all'); serviceLeads = refreshed.leads || [];
+    renderBusinessQuotes(); renderBusinessMetrics(); setStatus($('business-quote-status'), 'Đã lưu báo giá vào Leads.', 'success');
+  } catch (error) { setStatus($('business-quote-status'), error.message, 'error'); }
+}
+
+async function loadBusiness() {
+  setStatus($('business-status'), 'Đang tải Business Studio…');
+  try {
+    await Promise.all([projectState.loaded ? Promise.resolve() : loadProjects(), companyState.loaded ? Promise.resolve() : loadCompanies(), serviceLeads.length ? Promise.resolve() : loadLeads()]);
+    businessState.loaded = true; renderBusinessMetrics(); renderBusinessNextActions(); renderBusinessCleaning(); businessSetView(businessState.activeView); setStatus($('business-status'), 'Business Studio đã sẵn sàng.', 'success');
+  } catch (error) { setStatus($('business-status'), error.message, 'error'); }
+}
+
+function openCleaningCompanyDialog() {
+  const company = businessCompany();
+  if (company) { window.location.hash = '#companies'; loadCompanies(company.id); return; }
+  fillCompanyDialog({ name: 'Cleaning Company', company_type: 'Service business', industry: 'Cleaning services', country: 'Australia', status: 'prospect', description: 'Cleaning services for homes and small offices in Australia.' });
+  $('company-dialog').showModal();
+}
+
 function renderCompanyList() {
   const query = $('companies-search').value.trim().toLowerCase();
   const items = companyState.companies.filter(company => !query || [company.name, company.legal_name, company.industry, company.email].filter(Boolean).join(' ').toLowerCase().includes(query));
@@ -4485,6 +4605,35 @@ $('companies').addEventListener('click', async event => {
   if (person) { window.location.hash = '#people'; await loadPeople(Number(person.dataset.personOpen)); }
   if (project) { window.location.hash = '#projects'; await loadProjects(Number(project.dataset.projectOpen)); }
 });
+
+document.querySelectorAll('[data-business-view]').forEach(button => button.addEventListener('click', () => businessSetView(button.dataset.businessView)));
+$('business-refresh').addEventListener('click', () => { businessState.loaded = false; projectState.loaded = false; companyState.loaded = false; serviceLeads = []; loadBusiness(); });
+$('business-new-idea').addEventListener('click', () => { if (!projectState.loaded) loadProjects().then(() => openProjectDialog()); else openProjectDialog(); });
+$('business-idea-new-inline').addEventListener('click', () => { if (!projectState.loaded) loadProjects().then(() => openProjectDialog()); else openProjectDialog(); });
+$('business-idea-search').addEventListener('input', renderBusinessIdeas);
+$('business-idea-status').addEventListener('change', renderBusinessIdeas);
+$('business-ideas-table').addEventListener('click', event => {
+  const open = event.target.closest('[data-business-project-open]');
+  const empty = event.target.closest('#business-empty-new-idea');
+  if (open) { window.location.hash = '#projects'; if (projectState.loaded) selectProject(Number(open.dataset.businessProjectOpen)); else loadProjects(Number(open.dataset.businessProjectOpen)); }
+  if (empty) openProjectDialog();
+});
+$('business').addEventListener('click', event => {
+  const goto = event.target.closest('[data-business-goto]');
+  if (goto) businessSetView(goto.dataset.businessGoto);
+  const openLead = event.target.closest('[data-business-lead-open]');
+  if (openLead) { window.location.hash = '#leads'; if (!serviceLeads.length) loadLeads().then(() => openLeadDetail(Number(openLead.dataset.businessLeadOpen))); else openLeadDetail(Number(openLead.dataset.businessLeadOpen)); }
+});
+$('business-cleaning-company').addEventListener('click', openCleaningCompanyDialog);
+$('business-cleaning-quote').addEventListener('click', () => businessSetView('quotes'));
+$('business-cleaning-profile').addEventListener('click', event => { if (event.target.closest('#business-cleaning-create')) openCleaningCompanyDialog(); });
+bindFormSubmit($('business-quote-form'), saveBusinessQuote);
+['quote-rate', 'quote-hours', 'quote-bedrooms', 'quote-bathrooms', 'quote-extras', 'quote-discount', 'quote-tax'].forEach(id => $(id).addEventListener('input', updateBusinessQuotePreview));
+$('quote-service').addEventListener('input', updateBusinessQuotePreview);
+$('quote-service').addEventListener('change', updateBusinessQuotePreview);
+$('business-quote-copy').addEventListener('click', copyBusinessQuote);
+$('business-quotes-refresh').addEventListener('click', async () => { await loadLeads(); renderBusinessQuotes(); renderBusinessMetrics(); });
+
 $('projects-load').addEventListener('click', () => loadProjects(projectState.selectedId));
 $('projects-search').addEventListener('input', renderProjectList);
 $('projects-filter-status').addEventListener('change', renderProjectList);
