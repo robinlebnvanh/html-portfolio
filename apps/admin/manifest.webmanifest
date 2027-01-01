@@ -15,7 +15,7 @@
     { "src": "assets/icons/admin-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
   ],
   "shortcuts": [
-    { "name": "Giờ làm và kỳ lương", "short_name": "Giờ làm", "url": "./#shifts" },
+    { "name": "Shifts and pay periods", "short_name": "Shifts", "url": "./#shifts" },
     { "name": "Blog", "short_name": "Blog", "url": "./#blog" },
     { "name": "Stocks", "short_name": "Stocks", "url": "./#stocks" }
   ]

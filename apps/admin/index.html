@@ -16,7 +16,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="assets/css/admin.css?v=20270101-money-reports-v1">
+  <link rel="stylesheet" href="assets/css/admin.css?v=20270101-english-ui-v1">
   <script src="assets/js/config.js"></script>
 </head>
 <body>
@@ -38,7 +38,7 @@
           </label>
           <button id="login-submit" class="primary-button" type="submit">Sign in</button>
           <p id="login-status" class="status-text" role="status" aria-live="polite"></p>
-          <p class="install-hint">Trên iPhone: mở bằng Safari, chọn Chia sẻ → Thêm vào Màn hình chính.</p>
+          <p class="install-hint">On iPhone: open in Safari, choose Share → Add to Home Screen.</p>
         </form>
       </div>
     </section>
@@ -62,8 +62,8 @@
           <a class="nav-item" href="#companies">Companies</a>
           <a class="nav-item" href="#projects">Projects</a>
           <a class="nav-item" href="#people">People</a>
-          <a class="nav-item" href="#tasks">Công việc</a>
-          <a class="nav-item" href="#shifts">Giờ làm</a>
+          <a class="nav-item" href="#tasks">Tasks</a>
+          <a class="nav-item" href="#shifts">Shifts</a>
           <a class="nav-item" href="#system">System</a>
         </nav>
         <button id="logout-button" class="ghost-button" type="button">Sign out</button>
@@ -182,27 +182,27 @@
             <div>
               <span class="module-kicker">Relationship hub</span>
               <h3>People directory</h3>
-              <p>Quản lý hồ sơ cá nhân và xem toàn bộ task, project hoặc dữ liệu liên quan.</p>
+              <p>Manage personal profiles and view related tasks, projects, and data.</p>
             </div>
-            <a class="module-action" href="#people">Quản lý People</a>
+            <a class="module-action" href="#people">Manage People</a>
           </article>
 
           <article class="module-card">
             <div>
               <span class="module-kicker">Daily operations</span>
               <h3>Task planner</h3>
-              <p>Lập kế hoạch hằng ngày, giao người phụ trách và mở rộng bằng custom column.</p>
+              <p>Plan daily work, assign owners, and extend with custom columns.</p>
             </div>
-            <a class="module-action" href="#tasks">Quản lý công việc</a>
+            <a class="module-action" href="#tasks">Manage Tasks</a>
           </article>
 
           <article class="module-card">
             <div>
               <span class="module-kicker">Operations</span>
               <h3>Cleaning shifts</h3>
-              <p>Nhập ca làm, theo dõi giờ và thu nhập AUD từ database dùng chung.</p>
+              <p>Log shifts, track hours, and monitor AUD income from the shared database.</p>
             </div>
-            <a class="module-action" href="#shifts">Quản lý giờ làm</a>
+            <a class="module-action" href="#shifts">Manage Shifts</a>
           </article>
 
           <article class="module-card">
@@ -221,77 +221,77 @@
             <div>
               <p class="eyebrow">Personal finance · at a glance</p>
               <h3 id="money-title">Money</h3>
-              <p class="panel-note">Một nơi rõ ràng để nhìn thấy tiền đang ở đâu, đi đâu và còn lại bao nhiêu.</p>
+              <p class="panel-note">A clear view of where your money is, where it goes, and what remains.</p>
             </div>
             <div class="form-actions">
-              <label class="money-filter"><span class="sr-only">Chọn kỳ xem</span><select id="money-period-filter" class="module-action" aria-label="Chọn kỳ xem"></select></label>
-              <label class="money-filter"><span class="sr-only">Lọc tiền tệ</span><select id="money-currency-filter" class="module-action" aria-label="Lọc tiền tệ"><option value="all">All</option><option value="AUD">AUD</option><option value="VND">VND</option></select></label>
-              <button id="money-refresh" class="module-action" type="button"><span aria-hidden="true">↻</span> Tải lại</button>
+              <label class="money-filter"><span class="sr-only">Select period</span><select id="money-period-filter" class="module-action" aria-label="Select period"></select></label>
+              <label class="money-filter"><span class="sr-only">Filter currency</span><select id="money-currency-filter" class="module-action" aria-label="Filter currency"><option value="all">All</option><option value="AUD">AUD</option><option value="VND">VND</option></select></label>
+              <button id="money-refresh" class="module-action" type="button"><span aria-hidden="true">↻</span> Refresh</button>
             </div>
           </div>
           <p id="money-status" class="status-text" role="status" aria-live="polite"></p>
-          <div id="money-metrics" class="shift-metrics" aria-label="Tổng quan tài chính"></div>
-          <div class="money-tabs" role="tablist" aria-label="Các phần Money">
-            <button id="money-tab-overview" class="money-tab is-active" type="button" role="tab" aria-selected="true" aria-controls="money-overview-panel" data-money-view="overview">Tổng quan</button>
-            <button id="money-tab-transactions" class="money-tab" type="button" role="tab" aria-selected="false" aria-controls="money-transactions-panel" data-money-view="transactions">Giao dịch</button>
-            <button id="money-tab-loans" class="money-tab" type="button" role="tab" aria-selected="false" aria-controls="money-loans-panel" data-money-view="loans">Khoản vay</button>
-            <button id="money-tab-categories" class="money-tab" type="button" role="tab" aria-selected="false" aria-controls="money-categories-panel" data-money-view="categories">Danh mục</button>
-            <button id="money-tab-reports" class="money-tab" type="button" role="tab" aria-selected="false" aria-controls="money-reports-panel" data-money-view="reports">Báo cáo</button>
+          <div id="money-metrics" class="shift-metrics" aria-label="Financial overview"></div>
+          <div class="money-tabs" role="tablist" aria-label="Money sections">
+            <button id="money-tab-overview" class="money-tab is-active" type="button" role="tab" aria-selected="true" aria-controls="money-overview-panel" data-money-view="overview">Overview</button>
+            <button id="money-tab-transactions" class="money-tab" type="button" role="tab" aria-selected="false" aria-controls="money-transactions-panel" data-money-view="transactions">Transactions</button>
+            <button id="money-tab-loans" class="money-tab" type="button" role="tab" aria-selected="false" aria-controls="money-loans-panel" data-money-view="loans">Loans</button>
+            <button id="money-tab-categories" class="money-tab" type="button" role="tab" aria-selected="false" aria-controls="money-categories-panel" data-money-view="categories">Categories</button>
+            <button id="money-tab-reports" class="money-tab" type="button" role="tab" aria-selected="false" aria-controls="money-reports-panel" data-money-view="reports">Reports</button>
           </div>
           <div id="money-overview-panel" class="money-view-panel" role="tabpanel" aria-labelledby="money-tab-overview">
             <div class="admin-block money-wallet-block">
-              <div class="block-heading"><div><p class="eyebrow">Wallets</p><h4>Ví tiền</h4><p class="block-subtitle">Số dư và nơi lưu tiền</p></div><button id="money-wallet-new" class="primary-button compact-action" type="button"><span aria-hidden="true">＋</span> Thêm ví</button></div>
-              <div id="money-wallets" class="item-list"><p class="empty-cell">Đang tải ví…</p></div>
+              <div class="block-heading"><div><p class="eyebrow">Wallets</p><h4>Wallets</h4><p class="block-subtitle">Balances and where money is held</p></div><button id="money-wallet-new" class="primary-button compact-action" type="button"><span aria-hidden="true">＋</span> Add wallet</button></div>
+              <div id="money-wallets" class="item-list"><p class="empty-cell">Loading wallets…</p></div>
             </div>
           </div>
           <div id="money-transactions-panel" class="money-view-panel" role="tabpanel" aria-labelledby="money-tab-transactions" hidden>
             <div class="admin-block money-transactions-block">
-              <div class="block-heading"><div><p class="eyebrow">Ledger</p><h4>Giao dịch</h4><p class="block-subtitle">Lịch sử dòng tiền</p></div><button id="money-transaction-new" class="primary-button compact-action" type="button"><span aria-hidden="true">＋</span> Thêm giao dịch</button></div>
-              <div class="money-transaction-toolbar" aria-label="Tìm kiếm và lọc giao dịch">
-                <label class="money-transaction-search"><span class="sr-only">Tìm giao dịch</span><span aria-hidden="true">⌕</span><input id="money-transaction-search" type="search" placeholder="Tìm mô tả, ghi chú, ví…" autocomplete="off" aria-label="Tìm giao dịch"></label>
-                <label class="money-transaction-filter"><span class="sr-only">Lọc loại giao dịch</span><select id="money-transaction-type-filter" aria-label="Lọc loại giao dịch"><option value="all">Tất cả loại</option><option value="income">Thu nhập</option><option value="expense">Chi tiêu</option><option value="transfer">Chuyển ví</option><option value="adjustment">Điều chỉnh</option></select></label>
-                <label class="money-transaction-filter"><span class="sr-only">Lọc ví</span><select id="money-transaction-wallet-filter" aria-label="Lọc ví"><option value="all">Tất cả ví</option></select></label>
-                <label class="money-transaction-filter"><span class="sr-only">Lọc danh mục</span><select id="money-transaction-category-filter" aria-label="Lọc danh mục"><option value="all">Tất cả danh mục</option></select></label>
-                <label class="money-transaction-filter"><span class="sr-only">Sắp xếp giao dịch</span><select id="money-transaction-sort" aria-label="Sắp xếp giao dịch"><option value="date_desc">Mới nhất</option><option value="date_asc">Cũ nhất</option><option value="amount_desc">Số tiền cao → thấp</option><option value="amount_asc">Số tiền thấp → cao</option></select></label>
-                <button id="money-transaction-reset" class="module-action compact-action" type="button">Đặt lại</button>
-                <span id="money-transaction-count" class="panel-note" aria-live="polite">0 giao dịch</span>
+              <div class="block-heading"><div><p class="eyebrow">Ledger</p><h4>Transactions</h4><p class="block-subtitle">Cash-flow history</p></div><button id="money-transaction-new" class="primary-button compact-action" type="button"><span aria-hidden="true">＋</span> Add transaction</button></div>
+              <div class="money-transaction-toolbar" aria-label="Search and filter transactions">
+                <label class="money-transaction-search"><span class="sr-only">Search transactions</span><span aria-hidden="true">⌕</span><input id="money-transaction-search" type="search" placeholder="Search description, notes, wallet…" autocomplete="off" aria-label="Search transactions"></label>
+                <label class="money-transaction-filter"><span class="sr-only">Filter transaction type</span><select id="money-transaction-type-filter" aria-label="Filter transaction type"><option value="all">All types</option><option value="income">Income</option><option value="expense">Expense</option><option value="transfer">Transfer</option><option value="adjustment">Adjustment</option></select></label>
+                <label class="money-transaction-filter"><span class="sr-only">Filter wallet</span><select id="money-transaction-wallet-filter" aria-label="Filter wallet"><option value="all">All wallets</option></select></label>
+                <label class="money-transaction-filter"><span class="sr-only">Filter category</span><select id="money-transaction-category-filter" aria-label="Filter category"><option value="all">All categories</option></select></label>
+                <label class="money-transaction-filter"><span class="sr-only">Sort transactions</span><select id="money-transaction-sort" aria-label="Sort transactions"><option value="date_desc">Newest</option><option value="date_asc">Oldest</option><option value="amount_desc">Amount high → low</option><option value="amount_asc">Amount low → high</option></select></label>
+                <button id="money-transaction-reset" class="module-action compact-action" type="button">Reset</button>
+                <span id="money-transaction-count" class="panel-note" aria-live="polite">0 transactions</span>
               </div>
-              <div id="money-transactions" class="table-wrap"><p class="empty-cell">Đang tải giao dịch…</p></div>
+              <div id="money-transactions" class="table-wrap"><p class="empty-cell">Loading transactions…</p></div>
             </div>
           </div>
           <div id="money-loans-panel" class="money-view-panel" role="tabpanel" aria-labelledby="money-tab-loans" hidden>
             <div class="admin-block money-loans-block">
-              <div class="block-heading"><div><p class="eyebrow">Debt tracking</p><h4>Khoản vay</h4><p class="block-subtitle">Theo dõi tiền cho vay và tiền đi vay theo từng người</p></div><button id="money-loan-new" class="primary-button compact-action" type="button"><span aria-hidden="true">＋</span> Thêm khoản vay</button></div>
+              <div class="block-heading"><div><p class="eyebrow">Debt tracking</p><h4>Loans</h4><p class="block-subtitle">Track money lent and borrowed by person</p></div><button id="money-loan-new" class="primary-button compact-action" type="button"><span aria-hidden="true">＋</span> Add loan</button></div>
               <div id="money-loan-summary" class="money-loan-summary"></div>
-              <div id="money-loans" class="table-wrap"><p class="empty-cell">Đang tải khoản vay…</p></div>
+              <div id="money-loans" class="table-wrap"><p class="empty-cell">Loading loans…</p></div>
             </div>
           </div>
           <div id="money-categories-panel" class="money-view-panel" role="tabpanel" aria-labelledby="money-tab-categories" hidden>
             <div class="admin-block">
-              <div class="block-heading"><div><p class="eyebrow">Categories</p><h4>Danh mục</h4><p class="block-subtitle">Chọn nhóm để xem mục con · Sửa hoặc xóa ngay tại đây</p></div><div class="money-category-toolbar"><label class="money-category-search"><span class="sr-only">Tìm danh mục</span><span aria-hidden="true">⌕</span><input id="money-category-search" type="search" placeholder="Tìm danh mục…" autocomplete="off" aria-label="Tìm danh mục"></label><button id="money-category-new" class="module-action compact-action" type="button"><span aria-hidden="true">＋</span> Thêm danh mục</button></div></div>
-              <div id="money-categories" class="item-list"><p class="empty-cell">Đang tải danh mục…</p></div>
+              <div class="block-heading"><div><p class="eyebrow">Categories</p><h4>Categories</h4><p class="block-subtitle">Select a group to view its children · Edit or delete inline</p></div><div class="money-category-toolbar"><label class="money-category-search"><span class="sr-only">Search categories</span><span aria-hidden="true">⌕</span><input id="money-category-search" type="search" placeholder="Search categories…" autocomplete="off" aria-label="Search categories"></label><button id="money-category-new" class="module-action compact-action" type="button"><span aria-hidden="true">＋</span> Add category</button></div></div>
+              <div id="money-categories" class="item-list"><p class="empty-cell">Loading categories…</p></div>
             </div>
           </div>
           <div id="money-reports-panel" class="money-view-panel" role="tabpanel" aria-labelledby="money-tab-reports" hidden>
             <div class="admin-block money-reports-block">
-              <div class="block-heading"><div><p class="eyebrow">Financial reports</p><h4>Báo cáo tài chính</h4><p class="block-subtitle">Phân tích thu, chi và các nhóm danh mục theo kỳ đang chọn.</p></div></div>
+              <div class="block-heading"><div><p class="eyebrow">Financial reports</p><h4>Financial reports</h4><p class="block-subtitle">Analyze income, expenses, and category groups for the selected period.</p></div></div>
               <div id="money-report-pies" class="money-report-pies"></div>
             </div>
             <div class="admin-block money-report-category-block">
-              <div class="block-heading"><div><p class="eyebrow">Category analysis</p><h4>Báo cáo theo nhóm</h4><p class="block-subtitle">Nhóm cha và danh mục con được cộng dồn từ các giao dịch trong kỳ.</p></div></div>
+              <div class="block-heading"><div><p class="eyebrow">Category analysis</p><h4>Category report</h4><p class="block-subtitle">Parent groups and child categories are aggregated from transactions in the selected period.</p></div></div>
               <div id="money-report-categories" class="money-report-category-grid"></div>
             </div>
             <div class="admin-block money-report-monthly-block">
-              <div class="block-heading"><div><p class="eyebrow">Monthly detail</p><h4>Chi tiết khoản chi theo tháng</h4><p class="block-subtitle">Mỗi tháng được phân tách theo nhóm để dễ đối chiếu.</p></div></div>
+              <div class="block-heading"><div><p class="eyebrow">Monthly detail</p><h4>Monthly expense detail</h4><p class="block-subtitle">Each month is split by category group for easy comparison.</p></div></div>
               <div id="money-report-monthly" class="table-wrap"></div>
             </div>
           </div>
           <input id="money-transaction-id" type="hidden">
-          <dialog id="money-wallet-dialog" class="payment-dialog"><form id="money-wallet-form" class="payment-dialog-form"><div class="block-heading"><h4 id="money-wallet-dialog-title">Thêm ví</h4><button type="button" class="module-action compact-action" data-money-close="money-wallet-dialog">×</button></div><input id="money-wallet-id" type="hidden"><label class="field"><span>Tên ví *</span><input id="money-wallet-name" required maxlength="160"></label><div class="form-grid"><label class="field"><span>Loại ví</span><select id="money-wallet-type"><option value="bank">Bank</option><option value="cash">Cash</option><option value="savings">Savings</option><option value="credit_card">Credit card</option><option value="tax">Tax reserve</option></select></label><label class="field"><span>Currency *</span><select id="money-wallet-currency"><option value="AUD">AUD</option><option value="VND">VND</option></select></label></div><label class="field"><span>Số dư ban đầu</span><input id="money-wallet-opening" type="number" min="0" step="0.01" value="0"></label><label class="checkbox-field"><input id="money-wallet-tax" type="checkbox"><span>Ví dự phòng thuế</span></label><label class="checkbox-field"><input id="money-wallet-total" type="checkbox" checked><span>Tính vào tổng số dư</span></label><div class="form-actions"><button type="button" class="module-action" data-money-close="money-wallet-dialog">Hủy</button><button class="primary-button" type="submit">Lưu ví</button></div></form></dialog>
-          <dialog id="money-category-dialog" class="payment-dialog"><form id="money-category-form" class="payment-dialog-form"><div class="block-heading"><h4 id="money-category-dialog-title">Thêm danh mục</h4><button type="button" class="module-action compact-action" data-money-close="money-category-dialog">×</button></div><input id="money-category-id" type="hidden"><p class="dialog-help">Danh mục chỉ có tối đa một cấp con. Danh mục đang được dùng trong giao dịch sẽ không thể xóa.</p><label class="field"><span>Tên danh mục *</span><input id="money-category-name" required maxlength="120"></label><div class="form-grid"><label class="field"><span>Loại</span><select id="money-category-type"><option value="expense">Chi tiêu</option><option value="income">Thu nhập</option></select></label><label class="field"><span>Thuộc nhóm</span><select id="money-category-parent"><option value="">Nhóm cha</option></select></label></div><div class="form-actions"><button id="money-category-delete" class="danger-button compact-action" type="button" disabled>Xóa category</button><button type="button" class="module-action" data-money-close="money-category-dialog">Hủy</button><button class="primary-button compact-action" type="submit">Lưu</button></div></form></dialog>
-          <dialog id="money-transaction-dialog" class="payment-dialog"><form id="money-transaction-form" class="payment-dialog-form"><div class="block-heading"><h4>Thêm giao dịch</h4><button type="button" class="module-action compact-action" data-money-close="money-transaction-dialog">×</button></div><label class="field"><span>Ngày *</span><input id="money-transaction-date" type="date" required></label><div class="form-grid"><label class="field"><span>Loại</span><select id="money-transaction-type"><option value="expense">Chi tiêu</option><option value="income">Thu nhập</option><option value="transfer">Chuyển ví</option></select></label><label class="field"><span>Số tiền *</span><input id="money-transaction-amount" type="number" min="0" step="0.01" required></label></div><div class="form-grid"><label class="field"><span>Ví *</span><select id="money-transaction-wallet" required></select></label><label class="field"><span>Danh mục</span><select id="money-transaction-category"><option value="">Không chọn</option></select></label></div><label id="money-transaction-to-wrap" class="field" hidden><span>Chuyển đến ví</span><select id="money-transaction-to"></select></label><label class="field"><span>Nơi chi / nguồn thu</span><input id="money-transaction-merchant" maxlength="160"></label><label class="field"><span>Ghi chú</span><textarea id="money-transaction-note" rows="2" maxlength="2000"></textarea></label><div class="form-actions"><button type="button" class="module-action" data-money-close="money-transaction-dialog">Hủy</button><button class="primary-button" type="submit">Lưu giao dịch</button></div></form></dialog>
-          <dialog id="money-loan-dialog" class="payment-dialog"><form id="money-loan-form" class="payment-dialog-form"><div class="block-heading"><div><p class="eyebrow">Debt tracking</p><h4>Thêm khoản vay</h4></div><button type="button" class="module-action compact-action" data-money-close="money-loan-dialog">×</button></div><p class="dialog-help">Khoản vay sẽ tự tạo giao dịch ban đầu trong ví: cho vay là tiền ra, đi vay là tiền vào.</p><div class="form-grid"><label class="field"><span>Loại *</span><select id="money-loan-direction"><option value="receivable">Cho vay · phải thu</option><option value="payable">Đi vay · phải trả</option></select></label><label class="field"><span>Currency *</span><select id="money-loan-currency"><option value="AUD">AUD</option><option value="VND">VND</option></select></label></div><label class="field"><span>Người / tổ chức liên quan *</span><input id="money-loan-counterparty" maxlength="160" required></label><div class="form-grid"><label class="field"><span>Tiền gốc *</span><input id="money-loan-principal" type="number" min="0.01" step="0.01" required></label><label class="field"><span>Ví *</span><select id="money-loan-wallet" required></select></label></div><div class="form-grid"><label class="field"><span>Ngày bắt đầu *</span><input id="money-loan-start-date" type="date" required></label><label class="field"><span>Ngày đến hạn</span><input id="money-loan-due-date" type="date"></label></div><label class="field"><span>Lãi suất (%)</span><input id="money-loan-interest-rate" type="number" min="0" step="0.01"></label><label class="field"><span>Ghi chú</span><textarea id="money-loan-note" rows="2" maxlength="2000"></textarea></label><div class="form-actions"><button type="button" class="module-action" data-money-close="money-loan-dialog">Hủy</button><button class="primary-button" type="submit">Tạo khoản vay</button></div></form></dialog>
-          <dialog id="money-loan-payment-dialog" class="payment-dialog"><form id="money-loan-payment-form" class="payment-dialog-form"><div class="block-heading"><div><p class="eyebrow">Debt tracking</p><h4>Ghi nhận trả / thu tiền</h4></div><button type="button" class="module-action compact-action" data-money-close="money-loan-payment-dialog">×</button></div><p id="money-loan-payment-help" class="dialog-help"></p><label class="field"><span>Ngày *</span><input id="money-loan-payment-date" type="date" required></label><div class="form-grid"><label class="field"><span>Trả / thu gốc</span><input id="money-loan-payment-principal" type="number" min="0" step="0.01" value="0"></label><label class="field"><span>Lãi</span><input id="money-loan-payment-interest" type="number" min="0" step="0.01" value="0"></label></div><label class="field"><span>Ví *</span><select id="money-loan-payment-wallet" required></select></label><label class="field"><span>Ghi chú</span><textarea id="money-loan-payment-note" rows="2" maxlength="2000"></textarea></label><div class="form-actions"><button type="button" class="module-action" data-money-close="money-loan-payment-dialog">Hủy</button><button class="primary-button" type="submit">Lưu khoản trả</button></div></form></dialog>
+          <dialog id="money-wallet-dialog" class="payment-dialog"><form id="money-wallet-form" class="payment-dialog-form"><div class="block-heading"><h4 id="money-wallet-dialog-title">Add wallet</h4><button type="button" class="module-action compact-action" data-money-close="money-wallet-dialog">×</button></div><input id="money-wallet-id" type="hidden"><label class="field"><span>Wallet name *</span><input id="money-wallet-name" required maxlength="160"></label><div class="form-grid"><label class="field"><span>Wallet type</span><select id="money-wallet-type"><option value="bank">Bank</option><option value="cash">Cash</option><option value="savings">Savings</option><option value="credit_card">Credit card</option><option value="tax">Tax reserve</option></select></label><label class="field"><span>Currency *</span><select id="money-wallet-currency"><option value="AUD">AUD</option><option value="VND">VND</option></select></label></div><label class="field"><span>Opening balance</span><input id="money-wallet-opening" type="number" min="0" step="0.01" value="0"></label><label class="checkbox-field"><input id="money-wallet-tax" type="checkbox"><span>Tax reserve wallet</span></label><label class="checkbox-field"><input id="money-wallet-total" type="checkbox" checked><span>Include in total balance</span></label><div class="form-actions"><button type="button" class="module-action" data-money-close="money-wallet-dialog">Cancel</button><button class="primary-button" type="submit">Save wallet</button></div></form></dialog>
+          <dialog id="money-category-dialog" class="payment-dialog"><form id="money-category-form" class="payment-dialog-form"><div class="block-heading"><h4 id="money-category-dialog-title">Add category</h4><button type="button" class="module-action compact-action" data-money-close="money-category-dialog">×</button></div><input id="money-category-id" type="hidden"><p class="dialog-help">Categories can have only one child level. Categories used by transactions cannot be deleted.</p><label class="field"><span>Category name *</span><input id="money-category-name" required maxlength="120"></label><div class="form-grid"><label class="field"><span>Type</span><select id="money-category-type"><option value="expense">Expense</option><option value="income">Income</option></select></label><label class="field"><span>Parent group</span><select id="money-category-parent"><option value="">Parent group</option></select></label></div><div class="form-actions"><button id="money-category-delete" class="danger-button compact-action" type="button" disabled>Delete category</button><button type="button" class="module-action" data-money-close="money-category-dialog">Cancel</button><button class="primary-button compact-action" type="submit">Save</button></div></form></dialog>
+          <dialog id="money-transaction-dialog" class="payment-dialog"><form id="money-transaction-form" class="payment-dialog-form"><div class="block-heading"><h4>Add transaction</h4><button type="button" class="module-action compact-action" data-money-close="money-transaction-dialog">×</button></div><label class="field"><span>Date *</span><input id="money-transaction-date" type="date" required></label><div class="form-grid"><label class="field"><span>Type</span><select id="money-transaction-type"><option value="expense">Expense</option><option value="income">Income</option><option value="transfer">Transfer</option></select></label><label class="field"><span>Amount *</span><input id="money-transaction-amount" type="number" min="0" step="0.01" required></label></div><div class="form-grid"><label class="field"><span>Wallet *</span><select id="money-transaction-wallet" required></select></label><label class="field"><span>Categories</span><select id="money-transaction-category"><option value="">None</option></select></label></div><label id="money-transaction-to-wrap" class="field" hidden><span>Transfer to wallet</span><select id="money-transaction-to"></select></label><label class="field"><span>Merchant / income source</span><input id="money-transaction-merchant" maxlength="160"></label><label class="field"><span>Notes</span><textarea id="money-transaction-note" rows="2" maxlength="2000"></textarea></label><div class="form-actions"><button type="button" class="module-action" data-money-close="money-transaction-dialog">Cancel</button><button class="primary-button" type="submit">Save transaction</button></div></form></dialog>
+          <dialog id="money-loan-dialog" class="payment-dialog"><form id="money-loan-form" class="payment-dialog-form"><div class="block-heading"><div><p class="eyebrow">Debt tracking</p><h4>Add loan</h4></div><button type="button" class="module-action compact-action" data-money-close="money-loan-dialog">×</button></div><p class="dialog-help">A loan automatically creates an initial wallet transaction: lending is money out, borrowing is money in.</p><div class="form-grid"><label class="field"><span>Type *</span><select id="money-loan-direction"><option value="receivable">Lend · receivable</option><option value="payable">Borrow · payable</option></select></label><label class="field"><span>Currency *</span><select id="money-loan-currency"><option value="AUD">AUD</option><option value="VND">VND</option></select></label></div><label class="field"><span>Person / organization *</span><input id="money-loan-counterparty" maxlength="160" required></label><div class="form-grid"><label class="field"><span>Principal *</span><input id="money-loan-principal" type="number" min="0.01" step="0.01" required></label><label class="field"><span>Wallet *</span><select id="money-loan-wallet" required></select></label></div><div class="form-grid"><label class="field"><span>Start date *</span><input id="money-loan-start-date" type="date" required></label><label class="field"><span>Due date</span><input id="money-loan-due-date" type="date"></label></div><label class="field"><span>Interest rate (%)</span><input id="money-loan-interest-rate" type="number" min="0" step="0.01"></label><label class="field"><span>Notes</span><textarea id="money-loan-note" rows="2" maxlength="2000"></textarea></label><div class="form-actions"><button type="button" class="module-action" data-money-close="money-loan-dialog">Cancel</button><button class="primary-button" type="submit">Create loan</button></div></form></dialog>
+          <dialog id="money-loan-payment-dialog" class="payment-dialog"><form id="money-loan-payment-form" class="payment-dialog-form"><div class="block-heading"><div><p class="eyebrow">Debt tracking</p><h4>Record repayment / collection</h4></div><button type="button" class="module-action compact-action" data-money-close="money-loan-payment-dialog">×</button></div><p id="money-loan-payment-help" class="dialog-help"></p><label class="field"><span>Date *</span><input id="money-loan-payment-date" type="date" required></label><div class="form-grid"><label class="field"><span>Principal repayment / collection</span><input id="money-loan-payment-principal" type="number" min="0" step="0.01" value="0"></label><label class="field"><span>Interest</span><input id="money-loan-payment-interest" type="number" min="0" step="0.01" value="0"></label></div><label class="field"><span>Wallet *</span><select id="money-loan-payment-wallet" required></select></label><label class="field"><span>Notes</span><textarea id="money-loan-payment-note" rows="2" maxlength="2000"></textarea></label><div class="form-actions"><button type="button" class="module-action" data-money-close="money-loan-payment-dialog">Cancel</button><button class="primary-button" type="submit">Save repayment</button></div></form></dialog>
         </section>
 
         <section id="blog" class="admin-section" data-section="blog" hidden aria-labelledby="blog-admin-title">
@@ -693,65 +693,65 @@
         </section>
 
         <section id="companies" class="admin-section" data-section="companies" hidden aria-labelledby="companies-title">
-          <div class="section-header people-section-header"><div><p class="eyebrow">Organization directory</p><h3 id="companies-title">Companies</h3><p>Quản lý tổ chức, người liên quan và toàn bộ dự án của công ty.</p></div><div class="people-header-actions"><button id="company-add-field" class="module-action" type="button">+ Thêm cột</button><button id="companies-load" class="module-action" type="button">Tải lại</button><button id="company-new" class="primary-button" type="button">+ Company mới</button></div></div>
+          <div class="section-header people-section-header"><div><p class="eyebrow">Organization directory</p><h3 id="companies-title">Companies</h3><p>Manage organizations, related people, and all company projects.</p></div><div class="people-header-actions"><button id="company-add-field" class="module-action" type="button">+ Add column</button><button id="companies-load" class="module-action" type="button">Refresh</button><button id="company-new" class="primary-button" type="button">+ New company</button></div></div>
           <p id="companies-status" class="status-text" role="status" aria-live="polite"></p>
-          <div class="people-toolbar"><label class="people-search"><span class="sr-only">Tìm công ty</span><input id="companies-search" type="search" placeholder="Tìm theo tên, ngành, email…"></label></div>
-          <div class="people-layout"><div id="companies-list" class="people-list" aria-label="Danh sách Companies"></div><div id="company-detail" class="person-detail"><div class="person-detail-empty"><strong>Companies</strong><p>Chọn một công ty để xem People và Projects liên quan.</p></div></div></div>
-          <dialog id="company-dialog" class="person-dialog"><form id="company-form" class="task-dialog-form"><div class="task-dialog-heading"><div><p class="eyebrow">Company profile</p><h4 id="company-dialog-title">Company mới</h4></div><button id="company-dialog-close" class="module-action" type="button">Đóng</button></div><input id="company-id" type="hidden">
-            <div class="form-grid three"><label class="field"><span>Tên *</span><input id="company-name" maxlength="200" required></label><label class="field"><span>Tên pháp lý</span><input id="company-legal-name" maxlength="240"></label><label class="field"><span>Trạng thái</span><select id="company-status"><option value="prospect">Tiềm năng</option><option value="active" selected>Đang hoạt động</option><option value="inactive">Tạm ngưng</option><option value="former">Đã kết thúc</option></select></label><label class="field"><span>Loại hình</span><input id="company-type" placeholder="Pty Ltd, Agency…"></label><label class="field"><span>Ngành</span><input id="company-industry"></label><label class="field"><span>Quốc gia</span><input id="company-country"></label><label class="field"><span>Email</span><input id="company-email" type="email"></label><label class="field"><span>Điện thoại</span><input id="company-phone"></label><label class="field"><span>Website</span><input id="company-website-url" type="url"></label><label class="field"><span>Tax ID / ABN</span><input id="company-tax-id"></label><label class="field"><span>Số đăng ký</span><input id="company-registration-number"></label><label class="field"><span>Số nhân viên</span><input id="company-employee-count" type="number" min="0"></label></div>
-            <label class="field"><span>Địa chỉ</span><textarea id="company-address" rows="2"></textarea></label><label class="field"><span>Mô tả</span><textarea id="company-description" rows="3"></textarea></label><label class="field"><span>Tags</span><input id="company-tags" placeholder="client, supplier, partner"></label><div class="field"><span>People liên quan</span><div id="company-people-picker" class="multi-select-picker"><div id="company-people-selected" class="chip-list" aria-live="polite"></div><input id="company-people-search" type="search" placeholder="Tìm People để thêm…" autocomplete="off" aria-label="Tìm People để thêm liên quan"><div id="company-people-options" class="multi-select-options" role="listbox" hidden></div></div><small class="panel-note">Gõ tên để thêm từng người; bấm × trên chip để xoá.</small></div><label class="field"><span>Ghi chú</span><textarea id="company-notes" rows="3"></textarea></label><div id="company-custom-editor" class="task-custom-editor"></div><div class="form-actions"><button class="primary-button" type="submit">Lưu Company</button><button id="company-archive" class="danger-button" type="button" hidden>Archive</button></div>
+          <div class="people-toolbar"><label class="people-search"><span class="sr-only">Search companies</span><input id="companies-search" type="search" placeholder="Search by name, industry, email…"></label></div>
+          <div class="people-layout"><div id="companies-list" class="people-list" aria-label="Company list"></div><div id="company-detail" class="person-detail"><div class="person-detail-empty"><strong>Companies</strong><p>Select a company to view related People and Projects.</p></div></div></div>
+          <dialog id="company-dialog" class="person-dialog"><form id="company-form" class="task-dialog-form"><div class="task-dialog-heading"><div><p class="eyebrow">Company profile</p><h4 id="company-dialog-title">New company</h4></div><button id="company-dialog-close" class="module-action" type="button">Close</button></div><input id="company-id" type="hidden">
+            <div class="form-grid three"><label class="field"><span>Name *</span><input id="company-name" maxlength="200" required></label><label class="field"><span>Legal name</span><input id="company-legal-name" maxlength="240"></label><label class="field"><span>Status</span><select id="company-status"><option value="prospect">Prospect</option><option value="active" selected>Active</option><option value="inactive">Inactive</option><option value="former">Former</option></select></label><label class="field"><span>Entity type</span><input id="company-type" placeholder="Pty Ltd, Agency…"></label><label class="field"><span>Industry</span><input id="company-industry"></label><label class="field"><span>Country</span><input id="company-country"></label><label class="field"><span>Email</span><input id="company-email" type="email"></label><label class="field"><span>Phone</span><input id="company-phone"></label><label class="field"><span>Website</span><input id="company-website-url" type="url"></label><label class="field"><span>Tax ID / ABN</span><input id="company-tax-id"></label><label class="field"><span>Registration number</span><input id="company-registration-number"></label><label class="field"><span>Employees</span><input id="company-employee-count" type="number" min="0"></label></div>
+            <label class="field"><span>Address</span><textarea id="company-address" rows="2"></textarea></label><label class="field"><span>Description</span><textarea id="company-description" rows="3"></textarea></label><label class="field"><span>Tags</span><input id="company-tags" placeholder="client, supplier, partner"></label><div class="field"><span>Related People</span><div id="company-people-picker" class="multi-select-picker"><div id="company-people-selected" class="chip-list" aria-live="polite"></div><input id="company-people-search" type="search" placeholder="Search People to add…" autocomplete="off" aria-label="Search People to add as related"><div id="company-people-options" class="multi-select-options" role="listbox" hidden></div></div><small class="panel-note">Type a name to add a person; click × on a chip to remove it.</small></div><label class="field"><span>Notes</span><textarea id="company-notes" rows="3"></textarea></label><div id="company-custom-editor" class="task-custom-editor"></div><div class="form-actions"><button class="primary-button" type="submit">Save Company</button><button id="company-archive" class="danger-button" type="button" hidden>Archive</button></div>
           </form></dialog>
-          <dialog id="company-field-dialog" class="task-field-dialog"><form id="company-field-form"><div class="task-dialog-heading"><div><p class="eyebrow">Company custom field</p><h4>Thêm cột</h4></div><button id="company-field-close" class="module-action" type="button">Đóng</button></div><label class="field"><span>Tên cột *</span><input id="company-field-name" required></label><label class="field"><span>Kiểu dữ liệu</span><select id="company-field-type"><option value="text">Text</option><option value="number">Number</option><option value="date">Date</option><option value="checkbox">Checkbox</option><option value="select">Select</option><option value="currency">Currency</option><option value="url">URL</option></select></label><label class="field"><span>Lựa chọn (nếu là Select)</span><input id="company-field-options"></label><div class="form-actions"><button class="primary-button" type="submit">Tạo cột</button></div></form></dialog>
+          <dialog id="company-field-dialog" class="task-field-dialog"><form id="company-field-form"><div class="task-dialog-heading"><div><p class="eyebrow">Company custom field</p><h4>Add cột</h4></div><button id="company-field-close" class="module-action" type="button">Close</button></div><label class="field"><span>Column name *</span><input id="company-field-name" required></label><label class="field"><span>Data type</span><select id="company-field-type"><option value="text">Text</option><option value="number">Number</option><option value="date">Date</option><option value="checkbox">Checkbox</option><option value="select">Select</option><option value="currency">Currency</option><option value="url">URL</option></select></label><label class="field"><span>Options (for Select)</span><input id="company-field-options"></label><div class="form-actions"><button class="primary-button" type="submit">Create column</button></div></form></dialog>
         </section>
 
         <section id="projects" class="admin-section" data-section="projects" hidden aria-labelledby="projects-title">
-          <div class="section-header people-section-header"><div><p class="eyebrow">Project portfolio</p><h3 id="projects-title">Projects</h3><p>Theo dõi kế hoạch, ngân sách, People, Company và Tasks trong một nơi.</p></div><div class="people-header-actions"><button id="project-add-field" class="module-action" type="button">+ Thêm cột</button><button id="projects-load" class="module-action" type="button">Tải lại</button><button id="project-new" class="primary-button" type="button">+ Project mới</button></div></div>
-          <p id="projects-status" class="status-text" role="status" aria-live="polite"></p><div class="people-toolbar directory-toolbar"><label class="people-search"><span class="sr-only">Tìm dự án</span><input id="projects-search" type="search" placeholder="Tìm theo tên, mã, company…"></label><label class="directory-filter"><span class="sr-only">Lọc trạng thái</span><select id="projects-filter-status"><option value="all">Mọi trạng thái</option><option value="idea">Ý tưởng</option><option value="planned">Đã lên kế hoạch</option><option value="active">Đang chạy</option><option value="on_hold">Tạm dừng</option><option value="completed">Hoàn thành</option><option value="cancelled">Đã huỷ</option></select></label><label class="directory-filter"><span class="sr-only">Lọc ưu tiên</span><select id="projects-filter-priority"><option value="all">Mọi ưu tiên</option><option value="urgent">Khẩn cấp</option><option value="high">Cao</option><option value="medium">Trung bình</option><option value="low">Thấp</option><option value="none">Không</option></select></label><label class="directory-filter"><span class="sr-only">Sắp xếp Projects</span><select id="projects-sort"><option value="name_asc">Tên A–Z</option><option value="name_desc">Tên Z–A</option><option value="due_asc">Deadline gần nhất</option><option value="progress_desc">Tiến độ cao nhất</option></select></label></div><div class="people-layout"><div id="projects-list" class="people-list" aria-label="Danh sách Projects"></div><div id="project-detail" class="person-detail"><div class="person-detail-empty"><strong>Projects</strong><p>Chọn một dự án để xem People và Tasks liên quan.</p></div></div></div>
-          <dialog id="project-dialog" class="person-dialog"><form id="project-form" class="task-dialog-form"><div class="task-dialog-heading"><div><p class="eyebrow">Project details</p><h4 id="project-dialog-title">Project mới</h4></div><button id="project-dialog-close" class="module-action" type="button">Đóng</button></div><input id="project-id" type="hidden"><div class="form-grid three"><label class="field"><span>Tên *</span><input id="project-name" required></label><label class="field"><span>Mã dự án</span><input id="project-code"></label><label class="field"><span>Company</span><select id="project-company-id"><option value="">Không có</option></select></label><label class="field"><span>Trạng thái</span><select id="project-status"><option value="idea">Ý tưởng</option><option value="planned">Đã lên kế hoạch</option><option value="active">Đang chạy</option><option value="on_hold">Tạm dừng</option><option value="completed">Hoàn thành</option><option value="cancelled">Đã huỷ</option></select></label><label class="field"><span>Ưu tiên</span><select id="project-priority"><option value="urgent">Khẩn cấp</option><option value="high">Cao</option><option value="medium" selected>Trung bình</option><option value="low">Thấp</option><option value="none">Không</option></select></label><label class="field"><span>Owner</span><select id="project-owner-person-id"><option value="">Chưa giao</option></select></label><label class="field"><span>Ngày bắt đầu</span><input id="project-start-date" type="date"></label><label class="field"><span>Deadline</span><input id="project-due-date" type="date"></label><label class="field"><span>Tiến độ %</span><input id="project-progress-percent" type="number" min="0" max="100"></label><label class="field"><span>Ngân sách</span><input id="project-budget-amount" type="number" min="0" step="0.01"></label><label class="field"><span>Tiền tệ</span><input id="project-budget-currency" maxlength="3" value="AUD"></label><label class="field"><span>Repository</span><input id="project-repository-url" type="url"></label><label class="field"><span>Tài liệu</span><input id="project-document-url" type="url"></label></div><label class="field"><span>Mô tả / Scope</span><textarea id="project-description" rows="4"></textarea></label><div class="field"><span>Thành viên</span><div id="project-people-picker" class="multi-select-picker"><div id="project-people-selected" class="chip-list" aria-live="polite"></div><input id="project-people-search" type="search" placeholder="Tìm People để thêm…" autocomplete="off" aria-label="Tìm People để thêm thành viên"><div id="project-people-options" class="multi-select-options" role="listbox" hidden></div></div><small class="panel-note">Gõ tên để thêm từng người; bấm × trên chip để xoá.</small></div><label class="field"><span>Tags</span><input id="project-tags"></label><label class="field"><span>Ghi chú</span><textarea id="project-notes" rows="3"></textarea></label><div id="project-custom-editor" class="task-custom-editor"></div><div class="form-actions"><button class="primary-button" type="submit">Lưu Project</button><button id="project-archive" class="danger-button" type="button" hidden>Archive</button></div></form></dialog>
-          <dialog id="project-field-dialog" class="task-field-dialog"><form id="project-field-form"><div class="task-dialog-heading"><div><p class="eyebrow">Project custom field</p><h4>Thêm cột</h4></div><button id="project-field-close" class="module-action" type="button">Đóng</button></div><label class="field"><span>Tên cột *</span><input id="project-field-name" required></label><label class="field"><span>Kiểu dữ liệu</span><select id="project-field-type"><option value="text">Text</option><option value="number">Number</option><option value="date">Date</option><option value="checkbox">Checkbox</option><option value="select">Select</option><option value="currency">Currency</option><option value="url">URL</option></select></label><label class="field"><span>Lựa chọn (nếu là Select)</span><input id="project-field-options"></label><div class="form-actions"><button class="primary-button" type="submit">Tạo cột</button></div></form></dialog>
+          <div class="section-header people-section-header"><div><p class="eyebrow">Project portfolio</p><h3 id="projects-title">Projects</h3><p>Track plans, budgets, People, Companies, and Tasks in one place.</p></div><div class="people-header-actions"><button id="project-add-field" class="module-action" type="button">+ Add column</button><button id="projects-load" class="module-action" type="button">Refresh</button><button id="project-new" class="primary-button" type="button">+ New Project</button></div></div>
+          <p id="projects-status" class="status-text" role="status" aria-live="polite"></p><div class="people-toolbar directory-toolbar"><label class="people-search"><span class="sr-only">Search projects</span><input id="projects-search" type="search" placeholder="Search by name, code, company…"></label><label class="directory-filter"><span class="sr-only">Filter status</span><select id="projects-filter-status"><option value="all">All statuses</option><option value="idea">Idea</option><option value="planned">Đã lên kế hoạch</option><option value="active">In progress</option><option value="on_hold">Paused</option><option value="completed">Completed</option><option value="cancelled">Cancelled</option></select></label><label class="directory-filter"><span class="sr-only">Filter priority</span><select id="projects-filter-priority"><option value="all">All priorities</option><option value="urgent">Urgent</option><option value="high">High</option><option value="medium">Medium</option><option value="low">Low</option><option value="none">None</option></select></label><label class="directory-filter"><span class="sr-only">Sort Projects</span><select id="projects-sort"><option value="name_asc">Name A–Z</option><option value="name_desc">Name Z–A</option><option value="due_asc">Nearest deadline</option><option value="progress_desc">Highest progress</option></select></label></div><div class="people-layout"><div id="projects-list" class="people-list" aria-label="Project list"></div><div id="project-detail" class="person-detail"><div class="person-detail-empty"><strong>Projects</strong><p>Select a project to view related People and Tasks.</p></div></div></div>
+          <dialog id="project-dialog" class="person-dialog"><form id="project-form" class="task-dialog-form"><div class="task-dialog-heading"><div><p class="eyebrow">Project details</p><h4 id="project-dialog-title">Project mới</h4></div><button id="project-dialog-close" class="module-action" type="button">Close</button></div><input id="project-id" type="hidden"><div class="form-grid three"><label class="field"><span>Name *</span><input id="project-name" required></label><label class="field"><span>Project code</span><input id="project-code"></label><label class="field"><span>Company</span><select id="project-company-id"><option value="">None có</option></select></label><label class="field"><span>Status</span><select id="project-status"><option value="idea">Idea</option><option value="planned">Đã lên kế hoạch</option><option value="active">In progress</option><option value="on_hold">Paused</option><option value="completed">Completed</option><option value="cancelled">Cancelled</option></select></label><label class="field"><span>Priority</span><select id="project-priority"><option value="urgent">Urgent</option><option value="high">High</option><option value="medium" selected>Medium</option><option value="low">Low</option><option value="none">None</option></select></label><label class="field"><span>Owner</span><select id="project-owner-person-id"><option value="">Unassigned</option></select></label><label class="field"><span>Start date</span><input id="project-start-date" type="date"></label><label class="field"><span>Deadline</span><input id="project-due-date" type="date"></label><label class="field"><span>Progress %</span><input id="project-progress-percent" type="number" min="0" max="100"></label><label class="field"><span>Budget</span><input id="project-budget-amount" type="number" min="0" step="0.01"></label><label class="field"><span>Currency</span><input id="project-budget-currency" maxlength="3" value="AUD"></label><label class="field"><span>Repository</span><input id="project-repository-url" type="url"></label><label class="field"><span>Documents</span><input id="project-document-url" type="url"></label></div><label class="field"><span>Description / Scope</span><textarea id="project-description" rows="4"></textarea></label><div class="field"><span>Members</span><div id="project-people-picker" class="multi-select-picker"><div id="project-people-selected" class="chip-list" aria-live="polite"></div><input id="project-people-search" type="search" placeholder="Search People to add…" autocomplete="off" aria-label="Search People to add members"><div id="project-people-options" class="multi-select-options" role="listbox" hidden></div></div><small class="panel-note">Type a name to add a person; click × on a chip to remove it.</small></div><label class="field"><span>Tags</span><input id="project-tags"></label><label class="field"><span>Notes</span><textarea id="project-notes" rows="3"></textarea></label><div id="project-custom-editor" class="task-custom-editor"></div><div class="form-actions"><button class="primary-button" type="submit">Save Project</button><button id="project-archive" class="danger-button" type="button" hidden>Archive</button></div></form></dialog>
+          <dialog id="project-field-dialog" class="task-field-dialog"><form id="project-field-form"><div class="task-dialog-heading"><div><p class="eyebrow">Project custom field</p><h4>Add cột</h4></div><button id="project-field-close" class="module-action" type="button">Close</button></div><label class="field"><span>Column name *</span><input id="project-field-name" required></label><label class="field"><span>Data type</span><select id="project-field-type"><option value="text">Text</option><option value="number">Number</option><option value="date">Date</option><option value="checkbox">Checkbox</option><option value="select">Select</option><option value="currency">Currency</option><option value="url">URL</option></select></label><label class="field"><span>Options (for Select)</span><input id="project-field-options"></label><div class="form-actions"><button class="primary-button" type="submit">Create column</button></div></form></dialog>
         </section>
 
         <section id="business" class="admin-section business-section" data-section="business" hidden aria-labelledby="business-title">
           <div class="section-header business-section-header">
-            <div><p class="eyebrow">Venture studio · operating system</p><h3 id="business-title">Business</h3><p>Biến ý tưởng thành một business có cấu trúc, hành động và kết quả đo được.</p></div>
-            <div class="business-header-actions"><button id="business-refresh" class="module-action" type="button">Tải lại dữ liệu</button><button id="business-new-idea" class="primary-button" type="button">+ Ý tưởng mới</button></div>
+            <div><p class="eyebrow">Venture studio · operating system</p><h3 id="business-title">Business</h3><p>Turn ideas into a structured business with actions and measurable results.</p></div>
+            <div class="business-header-actions"><button id="business-refresh" class="module-action" type="button">Refresh data</button><button id="business-new-idea" class="primary-button" type="button">+ New idea</button></div>
           </div>
           <p id="business-status" class="status-text" role="status" aria-live="polite"></p>
           <div class="subnav business-subnav" role="tablist" aria-label="Business views">
-            <button class="subnav-item active" type="button" role="tab" aria-selected="true" data-business-view="overview">Tổng quan</button>
-            <button class="subnav-item" type="button" role="tab" aria-selected="false" data-business-view="ideas">Ý tưởng &amp; thực thi</button>
+            <button class="subnav-item active" type="button" role="tab" aria-selected="true" data-business-view="overview">Overview</button>
+            <button class="subnav-item" type="button" role="tab" aria-selected="false" data-business-view="ideas">Idea &amp; thực thi</button>
             <button class="subnav-item" type="button" role="tab" aria-selected="false" data-business-view="cleaning">Cleaning Company</button>
-            <button class="subnav-item" type="button" role="tab" aria-selected="false" data-business-view="quotes">Báo giá</button>
+            <button class="subnav-item" type="button" role="tab" aria-selected="false" data-business-view="quotes">Quotes</button>
           </div>
 
           <div id="business-overview-panel" class="business-view-panel">
             <div id="business-metrics" class="business-metrics" aria-label="Business metrics"></div>
             <div class="business-overview-grid">
-              <article class="business-hero-card"><div><span class="business-card-kicker">01 / DECIDE</span><h4>Từ ý tưởng đến business thật</h4><p>Mỗi ý tưởng có một bước tiếp theo, một owner và một chỉ số hoàn thành. Business Studio gom lại để bạn không đánh mất đà triển khai.</p></div><button class="module-action" type="button" data-business-goto="ideas">Mở idea pipeline →</button></article>
-              <article class="business-focus-card"><div class="business-icon business-icon-cleaning">✦</div><div><span class="business-card-kicker">BUSINESS 01</span><h4>Cleaning Company</h4><p>Dịch vụ cleaning tại Australia, vận hành theo ca làm, khách hàng và báo giá rõ ràng.</p></div><button class="module-action" type="button" data-business-goto="cleaning">Mở business →</button></article>
+              <article class="business-hero-card"><div><span class="business-card-kicker">01 / DECIDE</span><h4>From idea to real business</h4><p>Every idea has a next step, an owner, and a completion metric. Business Studio keeps everything together so momentum is not lost.</p></div><button class="module-action" type="button" data-business-goto="ideas">Open idea pipeline →</button></article>
+              <article class="business-focus-card"><div class="business-icon business-icon-cleaning">✦</div><div><span class="business-card-kicker">BUSINESS 01</span><h4>Cleaning Company</h4><p>Cleaning services in Australia, operated with clear shifts, clients, and quotes.</p></div><button class="module-action" type="button" data-business-goto="cleaning">Open business →</button></article>
             </div>
-            <div class="business-next-actions"><div class="block-heading"><div><p class="eyebrow">Next actions</p><h4>Việc nên làm tiếp theo</h4></div></div><div id="business-next-actions-list" class="business-action-list"></div></div>
+            <div class="business-next-actions"><div class="block-heading"><div><p class="eyebrow">Next actions</p><h4>Next actions</h4></div></div><div id="business-next-actions-list" class="business-action-list"></div></div>
           </div>
 
           <div id="business-ideas-panel" class="business-view-panel" hidden>
-            <div class="business-panel-heading"><div><p class="eyebrow">Idea pipeline</p><h4>Ý tưởng &amp; thực thi</h4><p class="panel-note">Projects là nguồn dữ liệu chung: lưu ý tưởng, kiểm chứng, triển khai và hoàn thành trong một pipeline.</p></div><button id="business-idea-new-inline" class="primary-button compact-action" type="button">+ Tạo idea</button></div>
-            <div class="business-idea-filters"><label class="people-search"><span class="sr-only">Tìm ý tưởng</span><input id="business-idea-search" type="search" placeholder="Tìm ý tưởng, mã, tags…"></label><select id="business-idea-status" aria-label="Lọc trạng thái ý tưởng"><option value="all">Tất cả trạng thái</option><option value="idea">Ý tưởng</option><option value="planned">Đã lên kế hoạch</option><option value="active">Đang chạy</option><option value="on_hold">Tạm dừng</option><option value="completed">Hoàn thành</option></select></div>
+            <div class="business-panel-heading"><div><p class="eyebrow">Idea pipeline</p><h4>Idea &amp; thực thi</h4><p class="panel-note">Projects là nguồn dữ liệu chung: lưu ý tưởng, kiểm chứng, triển khai và hoàn thành trong một pipeline.</p></div><button id="business-idea-new-inline" class="primary-button compact-action" type="button">+ Tạo idea</button></div>
+            <div class="business-idea-filters"><label class="people-search"><span class="sr-only">Tìm ý tưởng</span><input id="business-idea-search" type="search" placeholder="Search ideas, codes, tags…"></label><select id="business-idea-status" aria-label="Filter idea status"><option value="all">All statuses</option><option value="idea">Idea</option><option value="planned">Đã lên kế hoạch</option><option value="active">In progress</option><option value="on_hold">Paused</option><option value="completed">Completed</option></select></div>
             <div id="business-ideas-table" class="table-wrap"></div>
           </div>
 
           <div id="business-cleaning-panel" class="business-view-panel" hidden>
-            <div class="business-panel-heading"><div><p class="eyebrow">Business 01 · service operations</p><h4>Cleaning Company</h4><p class="panel-note">Một workspace riêng cho hồ sơ công ty, khách hàng, báo giá và quy trình chốt dịch vụ.</p></div><div class="form-actions"><button id="business-cleaning-company" class="module-action" type="button">Mở hồ sơ công ty</button><button id="business-cleaning-quote" class="primary-button compact-action" type="button">+ Tạo báo giá</button></div></div>
-            <div class="cleaning-business-layout"><article id="business-cleaning-profile" class="cleaning-profile-card"></article><div class="cleaning-operating-card"><div class="block-heading"><div><p class="eyebrow">Operating model</p><h4>Quy trình chuẩn</h4></div></div><ol class="operating-steps"><li><strong>Nhận nhu cầu</strong><span>Địa chỉ, loại nhà, tần suất và ngày mong muốn.</span></li><li><strong>Tính giá</strong><span>Giá theo giờ + độ phức tạp + extra, có thể giải thích.</span></li><li><strong>Gửi proposal</strong><span>Lưu quote thành lead để theo dõi follow-up.</span></li><li><strong>Thực hiện &amp; thu tiền</strong><span>Liên kết ca làm và theo dõi tình trạng thanh toán.</span></li></ol></div></div>
+            <div class="business-panel-heading"><div><p class="eyebrow">Business 01 · service operations</p><h4>Cleaning Company</h4><p class="panel-note">A dedicated workspace for company profiles, clients, quotes, and service workflows.</p></div><div class="form-actions"><button id="business-cleaning-company" class="module-action" type="button">Open company profile</button><button id="business-cleaning-quote" class="primary-button compact-action" type="button">+ Create quote</button></div></div>
+            <div class="cleaning-business-layout"><article id="business-cleaning-profile" class="cleaning-profile-card"></article><div class="cleaning-operating-card"><div class="block-heading"><div><p class="eyebrow">Operating model</p><h4>Standard workflow</h4></div></div><ol class="operating-steps"><li><strong>Receive request</strong><span>Address, loại nhà, tần suất và ngày mong muốn.</span></li><li><strong>Calculate price</strong><span>Giá theo giờ + độ phức tạp + extra, có thể giải thích.</span></li><li><strong>Send proposal</strong><span>Save quote thành lead để theo dõi follow-up.</span></li><li><strong>Thực hiện &amp; thu tiền</strong><span>Liên kết ca làm và theo dõi tình trạng thanh toán.</span></li></ol></div></div>
           </div>
 
           <div id="business-quotes-panel" class="business-view-panel" hidden>
-            <div class="business-panel-heading"><div><p class="eyebrow">Cleaning sales desk</p><h4>Báo giá nhanh</h4><p class="panel-note">Tạo một quote nhất quán, gửi cho khách và lưu lại vào Leads để không mất lịch sử.</p></div><span class="quote-form-badge">AUD · GST-ready</span></div>
+            <div class="business-panel-heading"><div><p class="eyebrow">Cleaning sales desk</p><h4>Quick quote</h4><p class="panel-note">Create a consistent quote, send it to the client, and save it to Leads for complete history.</p></div><span class="quote-form-badge">AUD · GST-ready</span></div>
             <form id="business-quote-form" class="business-quote-layout">
-              <div class="business-quote-form-card"><h5>Thông tin khách hàng</h5><div class="form-grid two"><label class="field"><span>Tên khách hàng *</span><input id="quote-customer-name" required maxlength="160"></label><label class="field"><span>Email *</span><input id="quote-customer-email" type="email" required maxlength="254"></label><label class="field"><span>Điện thoại</span><input id="quote-customer-phone" maxlength="40"></label><label class="field"><span>Ngày dự kiến</span><input id="quote-preferred-date" type="date"></label></div><label class="field"><span>Địa chỉ / Suburb *</span><input id="quote-address" required maxlength="240" placeholder="Ví dụ: Richmond, VIC"></label><label class="field"><span>Ghi chú cho khách</span><textarea id="quote-notes" rows="3" maxlength="1000" placeholder="Thú cưng, cầu thang, yêu cầu đặc biệt…"></textarea></label></div>
-              <div class="business-quote-form-card"><h5>Phạm vi &amp; cách tính</h5><div class="form-grid two"><label class="field"><span>Gói dịch vụ</span><select id="quote-service"><option value="Regular clean">Regular clean</option><option value="Deep clean">Deep clean</option><option value="End of lease clean">End of lease clean</option><option value="Office clean">Office clean</option></select></label><label class="field"><span>Giá / giờ (AUD)</span><input id="quote-rate" type="number" min="0" step="1" value="55" required></label><label class="field"><span>Số giờ dự kiến</span><input id="quote-hours" type="number" min="0.5" step="0.5" value="3" required></label><label class="field"><span>Số phòng ngủ</span><input id="quote-bedrooms" type="number" min="0" step="1" value="2"></label><label class="field"><span>Số phòng tắm</span><input id="quote-bathrooms" type="number" min="0" step="1" value="1"></label><label class="field"><span>Extra (AUD)</span><input id="quote-extras" type="number" min="0" step="1" value="0"></label><label class="field"><span>Giảm giá (%)</span><input id="quote-discount" type="number" min="0" max="100" step="1" value="0"></label><label class="field"><span>GST (%)</span><input id="quote-tax" type="number" min="0" max="100" step="0.5" value="10"></label></div><div class="quote-form-actions"><button class="module-action" type="button" id="business-quote-copy">Copy quote</button><button class="primary-button" type="submit">Lưu báo giá vào Leads</button></div></div>
+              <div class="business-quote-form-card"><h5>Customer information</h5><div class="form-grid two"><label class="field"><span>Customer name *</span><input id="quote-customer-name" required maxlength="160"></label><label class="field"><span>Email *</span><input id="quote-customer-email" type="email" required maxlength="254"></label><label class="field"><span>Phone</span><input id="quote-customer-phone" maxlength="40"></label><label class="field"><span>Preferred date</span><input id="quote-preferred-date" type="date"></label></div><label class="field"><span>Address / Suburb *</span><input id="quote-address" required maxlength="240" placeholder="Example: Richmond, VIC"></label><label class="field"><span>Client notes</span><textarea id="quote-notes" rows="3" maxlength="1000" placeholder="Pets, stairs, special requirements…"></textarea></label></div>
+              <div class="business-quote-form-card"><h5>Phạm vi &amp; cách tính</h5><div class="form-grid two"><label class="field"><span>Service package</span><select id="quote-service"><option value="Regular clean">Regular clean</option><option value="Deep clean">Deep clean</option><option value="End of lease clean">End of lease clean</option><option value="Office clean">Office clean</option></select></label><label class="field"><span>Rate / hour (AUD)</span><input id="quote-rate" type="number" min="0" step="1" value="55" required></label><label class="field"><span>Estimated hours</span><input id="quote-hours" type="number" min="0.5" step="0.5" value="3" required></label><label class="field"><span>Bedrooms</span><input id="quote-bedrooms" type="number" min="0" step="1" value="2"></label><label class="field"><span>Bathrooms</span><input id="quote-bathrooms" type="number" min="0" step="1" value="1"></label><label class="field"><span>Extra (AUD)</span><input id="quote-extras" type="number" min="0" step="1" value="0"></label><label class="field"><span>Discount (%)</span><input id="quote-discount" type="number" min="0" max="100" step="1" value="0"></label><label class="field"><span>GST (%)</span><input id="quote-tax" type="number" min="0" max="100" step="0.5" value="10"></label></div><div class="quote-form-actions"><button class="module-action" type="button" id="business-quote-copy">Copy quote</button><button class="primary-button" type="submit">Save quote to Leads</button></div></div>
               <aside class="business-quote-summary"><p class="eyebrow">Quote preview</p><h5 id="quote-preview-service">Regular clean</h5><div id="quote-breakdown" class="quote-breakdown"></div><div class="quote-total-row"><span>Total incl. GST</span><strong id="quote-total">AUD 0</strong></div><p id="business-quote-status" class="status-text" role="status" aria-live="polite"></p></aside>
             </form>
-            <div class="business-saved-quotes"><div class="block-heading"><div><p class="eyebrow">Quote history</p><h4>Đã lưu gần đây</h4></div><button class="module-action" id="business-quotes-refresh" type="button">Tải lại</button></div><div id="business-quotes-list" class="business-quotes-list"></div></div>
+            <div class="business-saved-quotes"><div class="block-heading"><div><p class="eyebrow">Quote history</p><h4>Recently saved</h4></div><button class="module-action" id="business-quotes-refresh" type="button">Refresh</button></div><div id="business-quotes-list" class="business-quotes-list"></div></div>
           </div>
         </section>
 
@@ -760,79 +760,79 @@
             <div>
               <p class="eyebrow">Relationship hub</p>
               <h3 id="people-title">People</h3>
-              <p>Mỗi người là một hồ sơ trung tâm, tự tổng hợp công việc và các bảng liên quan.</p>
+              <p>Each person has a central profile that aggregates tasks and related records.</p>
             </div>
             <div class="people-header-actions">
-              <button id="people-add-field" class="module-action" type="button">+ Trường tùy chỉnh</button>
-              <button id="people-load" class="module-action" type="button">Tải lại</button>
-              <button id="person-new" class="primary-button" type="button">+ Thêm người</button>
+              <button id="people-add-field" class="module-action" type="button">+ Custom field</button>
+              <button id="people-load" class="module-action" type="button">Refresh</button>
+              <button id="person-new" class="primary-button" type="button">+ Add person</button>
             </div>
           </div>
           <p id="people-status" class="status-text" role="status" aria-live="polite"></p>
           <div id="people-index-view" class="people-index-view">
             <div id="people-metrics" class="people-metrics"></div>
             <div class="people-toolbar directory-toolbar">
-              <label class="people-search"><span class="sr-only">Tìm người</span><input id="people-search" type="search" placeholder="Tìm theo tên, email, điện thoại, tổ chức…"></label>
-              <label class="directory-filter"><span class="sr-only">Lọc tổ chức</span><select id="people-filter-organization"><option value="all">Mọi tổ chức</option></select></label>
-              <label class="directory-filter"><span class="sr-only">Sắp xếp People</span><select id="people-sort"><option value="name_asc">Tên A–Z</option><option value="name_desc">Tên Z–A</option><option value="related_desc">Nhiều liên kết nhất</option><option value="recent_desc">Cập nhật gần đây</option></select></label>
+              <label class="people-search"><span class="sr-only">Search people</span><input id="people-search" type="search" placeholder="Search by name, email, phone, organization…"></label>
+              <label class="directory-filter"><span class="sr-only">Filter organization</span><select id="people-filter-organization"><option value="all">Mọi tổ chức</option></select></label>
+              <label class="directory-filter"><span class="sr-only">Sort People</span><select id="people-sort"><option value="name_asc">Name A–Z</option><option value="name_desc">Name Z–A</option><option value="related_desc">Most linked</option><option value="recent_desc">Recently updated</option></select></label>
             </div>
-            <div id="people-list" class="people-list" aria-label="Danh sách People"></div>
+            <div id="people-list" class="people-list" aria-label="People list"></div>
           </div>
           <div id="person-record-view" class="person-record-view" hidden>
-            <div class="person-record-back-row"><button class="module-action" type="button" data-people-back>← Quay lại People</button><span class="person-record-breadcrumb">People / Hồ sơ</span></div>
+            <div class="person-record-back-row"><button class="module-action" type="button" data-people-back>← Back to People</button><span class="person-record-breadcrumb">People / Profile</span></div>
             <article id="person-detail" class="person-detail person-record-page" aria-live="polite"></article>
           </div>
 
           <dialog id="person-dialog" class="person-dialog">
             <form id="person-form" class="person-dialog-form">
-              <div class="task-dialog-heading"><div><p class="eyebrow">People profile</p><h4 id="person-dialog-title">Thêm người</h4></div><button id="person-dialog-close" class="module-action" type="button">Đóng</button></div>
+              <div class="task-dialog-heading"><div><p class="eyebrow">People profile</p><h4 id="person-dialog-title">Add person</h4></div><button id="person-dialog-close" class="module-action" type="button">Close</button></div>
               <input id="person-id" type="hidden">
               <div class="form-grid two">
-                <label class="field"><span>Họ và tên *</span><input id="person-full-name" maxlength="200" required></label>
-                <label class="field"><span>Tên thường gọi</span><input id="person-preferred-name" maxlength="120"></label>
-                <label class="field"><span>Tên</span><input id="person-first-name" maxlength="100"></label>
-                <label class="field"><span>Họ</span><input id="person-last-name" maxlength="100"></label>
+                <label class="field"><span>Full name *</span><input id="person-full-name" maxlength="200" required></label>
+                <label class="field"><span>Preferred name</span><input id="person-preferred-name" maxlength="120"></label>
+                <label class="field"><span>First name</span><input id="person-first-name" maxlength="100"></label>
+                <label class="field"><span>Last name</span><input id="person-last-name" maxlength="100"></label>
                 <label class="field"><span>Email</span><input id="person-email" type="email" maxlength="254"></label>
-                <label class="field"><span>Điện thoại</span><input id="person-phone" type="tel" maxlength="50"></label>
-                <label class="field"><span>Ngày sinh</span><input id="person-birthday" type="date"></label>
+                <label class="field"><span>Phone</span><input id="person-phone" type="tel" maxlength="50"></label>
+                <label class="field"><span>Birthday</span><input id="person-birthday" type="date"></label>
                 <div class="person-date-fields">
-                  <div class="person-date-fields-heading"><strong>Ngày quan trọng</strong><small>Lưu được cả ngày dương và ngày âm tương ứng để nhắc lại hằng năm.</small></div>
+                  <div class="person-date-fields-heading"><strong>Important dates</strong><small>Save both solar and corresponding lunar dates for annual reminders.</small></div>
                   <div class="form-grid two">
-                    <div class="field"><span>Sinh nhật — lịch âm</span><div class="lunar-date-input"><input id="person-birthday-lunar-day" type="number" min="1" max="30" placeholder="Ngày" aria-label="Ngày âm sinh nhật"><input id="person-birthday-lunar-month" type="number" min="1" max="12" placeholder="Tháng" aria-label="Tháng âm sinh nhật"><input id="person-birthday-lunar-year" type="number" min="1900" max="2200" placeholder="Năm" aria-label="Năm tham chiếu sinh nhật âm"></div><small>Nhập ngày/tháng âm; năm chỉ để tham chiếu.</small></div>
-                    <label class="field"><span>Kỷ niệm — lịch dương</span><input id="person-anniversary-date" type="date"></label>
-                    <div class="field"><span>Kỷ niệm — lịch âm</span><div class="lunar-date-input"><input id="person-anniversary-lunar-day" type="number" min="1" max="30" placeholder="Ngày" aria-label="Ngày âm kỷ niệm"><input id="person-anniversary-lunar-month" type="number" min="1" max="12" placeholder="Tháng" aria-label="Tháng âm kỷ niệm"><input id="person-anniversary-lunar-year" type="number" min="1900" max="2200" placeholder="Năm" aria-label="Năm tham chiếu kỷ niệm âm"></div><small>Nhập ngày/tháng âm; năm chỉ để tham chiếu.</small></div>
+                    <div class="field"><span>Birthday — lunar calendar</span><div class="lunar-date-input"><input id="person-birthday-lunar-day" type="number" min="1" max="30" placeholder="Day" aria-label="Lunar birthday day"><input id="person-birthday-lunar-month" type="number" min="1" max="12" placeholder="Month" aria-label="Lunar birthday month"><input id="person-birthday-lunar-year" type="number" min="1900" max="2200" placeholder="Year" aria-label="Lunar birthday reference year"></div><small>Enter the lunar day/month; the year is for reference only.</small></div>
+                    <label class="field"><span>Anniversary — solar calendar</span><input id="person-anniversary-date" type="date"></label>
+                    <div class="field"><span>Anniversary — lunar calendar</span><div class="lunar-date-input"><input id="person-anniversary-lunar-day" type="number" min="1" max="30" placeholder="Day" aria-label="Lunar anniversary day"><input id="person-anniversary-lunar-month" type="number" min="1" max="12" placeholder="Month" aria-label="Lunar anniversary month"><input id="person-anniversary-lunar-year" type="number" min="1900" max="2200" placeholder="Year" aria-label="Lunar anniversary reference year"></div><small>Enter the lunar day/month; the year is for reference only.</small></div>
                     <details id="person-death-fields" class="person-death-fields">
-                      <summary><span>Thêm ngày mất <small>(không bắt buộc)</small></span><small>Chỉ mở khi bạn muốn lưu ngày tưởng niệm.</small></summary>
+                      <summary><span>Add death date <small>(optional)</small></span><small>Open only if you want to save a memorial date.</small></summary>
                       <div class="form-grid two">
-                        <label class="field"><span>Ngày mất — lịch dương</span><input id="person-death-date" type="date"></label>
-                        <div class="field"><span>Ngày mất — lịch âm</span><div class="lunar-date-input"><input id="person-death-lunar-day" type="number" min="1" max="30" placeholder="Ngày" aria-label="Ngày âm mất"><input id="person-death-lunar-month" type="number" min="1" max="12" placeholder="Tháng" aria-label="Tháng âm mất"><input id="person-death-lunar-year" type="number" min="1900" max="2200" placeholder="Năm tham chiếu ngày mất âm"></div><small>Nhập ngày/tháng âm; năm chỉ để tham chiếu.</small></div>
+                        <label class="field"><span>Death date — solar calendar</span><input id="person-death-date" type="date"></label>
+                        <div class="field"><span>Death date — lunar calendar</span><div class="lunar-date-input"><input id="person-death-lunar-day" type="number" min="1" max="30" placeholder="Day" aria-label="Lunar death day"><input id="person-death-lunar-month" type="number" min="1" max="12" placeholder="Month" aria-label="Lunar death month"><input id="person-death-lunar-year" type="number" min="1900" max="2200" placeholder="Lunar death reference year"></div><small>Enter the lunar day/month; the year is for reference only.</small></div>
                       </div>
                     </details>
                   </div>
-                  <label class="person-reminder-toggle"><input id="person-date-reminders-enabled" type="checkbox"><span><strong>Nhắc hằng năm</strong><small>Hiện nhắc trong Admin và gửi thông báo trình duyệt khi đến ngày.</small></span></label>
+                  <label class="person-reminder-toggle"><input id="person-date-reminders-enabled" type="checkbox"><span><strong>Annual reminder</strong><small>Show reminders in Admin and send a browser notification on the date.</small></span></label>
                 </div>
-                <label class="field"><span>Đại từ xưng hô</span><input id="person-pronouns" maxlength="60"></label>
-                <label class="field"><span>Mối quan hệ</span><input id="person-relationship" maxlength="100" placeholder="Bạn bè, đồng nghiệp, khách hàng…"></label>
-                <label class="field"><span>Tổ chức/Công ty</span><input id="person-organization" maxlength="160"></label>
+                <label class="field"><span>Pronouns</span><input id="person-pronouns" maxlength="60"></label>
+                <label class="field"><span>Mối quan hệ</span><input id="person-relationship" maxlength="100" placeholder="Friends, colleagues, clients…"></label>
+                <label class="field"><span>Organization/Company</span><input id="person-organization" maxlength="160"></label>
                 <label class="field"><span>Chức danh</span><input id="person-job-title" maxlength="160"></label>
                 <label class="field"><span>Avatar URL</span><input id="person-avatar-url" type="url" maxlength="1000"></label>
                 <label class="field"><span>Website</span><input id="person-website-url" type="url" maxlength="1000"></label>
                 <label class="field"><span>Tags</span><input id="person-tags" placeholder="friend, client, designer"></label>
               </div>
-              <label class="field"><span>Địa chỉ</span><textarea id="person-address" rows="2" maxlength="2000"></textarea></label>
-              <label class="field"><span>Ghi chú</span><textarea id="person-notes" rows="5" maxlength="10000"></textarea></label>
+              <label class="field"><span>Address</span><textarea id="person-address" rows="2" maxlength="2000"></textarea></label>
+              <label class="field"><span>Notes</span><textarea id="person-notes" rows="5" maxlength="10000"></textarea></label>
               <div id="person-custom-editor" class="task-custom-editor"></div>
-              <div class="form-actions"><button class="primary-button" type="submit">Lưu hồ sơ</button><button id="person-archive" class="danger-button" type="button" hidden>Archive</button></div>
+              <div class="form-actions"><button class="primary-button" type="submit">Save profile</button><button id="person-archive" class="danger-button" type="button" hidden>Archive</button></div>
             </form>
           </dialog>
 
           <dialog id="people-field-dialog" class="task-field-dialog">
             <form id="people-field-form">
-              <div class="task-dialog-heading"><div><p class="eyebrow">People custom field</p><h4>Thêm trường hồ sơ</h4></div><button id="people-field-close" class="module-action" type="button">Đóng</button></div>
-              <label class="field"><span>Tên trường *</span><input id="people-field-name" maxlength="120" required></label>
-              <label class="field"><span>Kiểu dữ liệu</span><select id="people-field-type"><option value="text">Text</option><option value="number">Number</option><option value="date">Date</option><option value="datetime">Date & time</option><option value="checkbox">Checkbox</option><option value="select">Select</option><option value="multi_select">Multi-select</option><option value="currency">Currency</option><option value="url">URL</option></select></label>
-              <label id="people-field-options-wrap" class="field" hidden><span>Các lựa chọn</span><input id="people-field-options" placeholder="Lựa chọn 1, Lựa chọn 2"></label>
-              <div class="form-actions"><button class="primary-button" type="submit">Tạo trường</button></div>
+              <div class="task-dialog-heading"><div><p class="eyebrow">People custom field</p><h4>Add profile field</h4></div><button id="people-field-close" class="module-action" type="button">Close</button></div>
+              <label class="field"><span>Field name *</span><input id="people-field-name" maxlength="120" required></label>
+              <label class="field"><span>Data type</span><select id="people-field-type"><option value="text">Text</option><option value="number">Number</option><option value="date">Date</option><option value="datetime">Date & time</option><option value="checkbox">Checkbox</option><option value="select">Select</option><option value="multi_select">Multi-select</option><option value="currency">Currency</option><option value="url">URL</option></select></label>
+              <label id="people-field-options-wrap" class="field" hidden><span>Options</span><input id="people-field-options" placeholder="Option 1, Option 2"></label>
+              <div class="form-actions"><button class="primary-button" type="submit">Create field</button></div>
             </form>
           </dialog>
         </section>
@@ -841,32 +841,32 @@
           <div class="section-header task-section-header">
             <div>
               <p class="eyebrow">Daily operations</p>
-              <h3 id="tasks-title">Quản lý công việc</h3>
-              <p>Lập kế hoạch mỗi ngày, theo dõi người phụ trách và mở rộng dữ liệu bằng custom column.</p>
+              <h3 id="tasks-title">Manage Tasks</h3>
+              <p>Plan each day, track owners, and extend data with custom columns.</p>
             </div>
             <div class="task-header-actions">
-              <button id="task-add-column" class="module-action" type="button">+ Thêm cột</button>
-              <button id="tasks-load" class="module-action" type="button">Tải lại</button>
-              <button id="task-new" class="primary-button" type="button">+ Công việc mới</button>
+              <button id="task-add-column" class="module-action" type="button">+ Add column</button>
+              <button id="tasks-load" class="module-action" type="button">Refresh</button>
+              <button id="task-new" class="primary-button" type="button">+ New tasks</button>
             </div>
           </div>
           <p id="tasks-status" class="status-text" role="status" aria-live="polite"></p>
 
-          <div id="task-metrics" class="task-metrics" aria-label="Tổng quan công việc"></div>
+          <div id="task-metrics" class="task-metrics" aria-label="Task overview"></div>
           <div class="task-toolbar">
-            <div class="task-quick-filters" role="group" aria-label="Lọc nhanh">
-              <button class="task-filter active" type="button" data-task-filter="today">Hôm nay</button>
-              <button class="task-filter" type="button" data-task-filter="upcoming">Sắp tới</button>
-              <button class="task-filter" type="button" data-task-filter="overdue">Quá hạn</button>
-              <button class="task-filter" type="button" data-task-filter="all">Tất cả</button>
-              <button class="task-filter" type="button" data-task-filter="done">Hoàn thành</button>
+            <div class="task-quick-filters" role="group" aria-label="Quick filters">
+              <button class="task-filter active" type="button" data-task-filter="today">Today</button>
+              <button class="task-filter" type="button" data-task-filter="upcoming">Upcoming</button>
+              <button class="task-filter" type="button" data-task-filter="overdue">Overdue</button>
+              <button class="task-filter" type="button" data-task-filter="all">All</button>
+              <button class="task-filter" type="button" data-task-filter="done">Completed</button>
             </div>
-            <label class="task-search"><span class="sr-only">Tìm công việc</span><input id="task-search" type="search" placeholder="Tìm công việc…"></label>
-            <select id="task-owner-filter" aria-label="Lọc người phụ trách"><option value="">Mọi người</option></select>
-            <div class="task-view-tabs" role="tablist" aria-label="Kiểu hiển thị">
-              <button class="task-view active" type="button" data-task-view="table">Bảng</button>
+            <label class="task-search"><span class="sr-only">Search tasks</span><input id="task-search" type="search" placeholder="Search tasks…"></label>
+            <select id="task-owner-filter" aria-label="Filter owner"><option value="">Everyone</option></select>
+            <div class="task-view-tabs" role="tablist" aria-label="View">
+              <button class="task-view active" type="button" data-task-view="table">Table</button>
               <button class="task-view" type="button" data-task-view="kanban">Kanban</button>
-              <button class="task-view" type="button" data-task-view="calendar">Lịch</button>
+              <button class="task-view" type="button" data-task-view="calendar">Calendar</button>
             </div>
           </div>
 
@@ -882,31 +882,31 @@
           <dialog id="task-dialog" class="task-dialog">
             <form id="task-form" class="task-dialog-form">
               <div class="task-dialog-heading">
-                <div><p class="eyebrow">Task details</p><h4 id="task-dialog-title">Công việc mới</h4></div>
-                <button id="task-dialog-close" class="module-action" type="button">Đóng</button>
+                <div><p class="eyebrow">Task details</p><h4 id="task-dialog-title">New tasks</h4></div>
+                <button id="task-dialog-close" class="module-action" type="button">Close</button>
               </div>
               <input id="task-id" type="hidden">
-              <label class="field"><span>Tên công việc *</span><input id="task-title" maxlength="240" required></label>
+              <label class="field"><span>Task name *</span><input id="task-title" maxlength="240" required></label>
               <div class="form-grid three">
-                <label class="field"><span>Trạng thái</span><select id="task-status"><option value="inbox">Inbox</option><option value="planned">Đã lên kế hoạch</option><option value="in_progress">Đang làm</option><option value="blocked">Bị chặn</option><option value="waiting">Đang chờ</option><option value="done">Hoàn thành</option><option value="cancelled">Đã huỷ</option></select></label>
-                <label class="field"><span>Ưu tiên</span><select id="task-priority"><option value="urgent">Khẩn cấp</option><option value="high">Cao</option><option value="medium" selected>Trung bình</option><option value="low">Thấp</option><option value="none">Không</option></select></label>
-                <label class="field"><span>Tiến độ %</span><input id="task-progress" type="number" min="0" max="100" value="0"></label>
-                <label class="field"><span>Ngày kế hoạch</span><input id="task-planned-date" type="date"></label>
+                <label class="field"><span>Status</span><select id="task-status"><option value="inbox">Inbox</option><option value="planned">Đã lên kế hoạch</option><option value="in_progress">In progress</option><option value="blocked">Blocked</option><option value="waiting">Waiting</option><option value="done">Completed</option><option value="cancelled">Cancelled</option></select></label>
+                <label class="field"><span>Priority</span><select id="task-priority"><option value="urgent">Urgent</option><option value="high">High</option><option value="medium" selected>Medium</option><option value="low">Low</option><option value="none">None</option></select></label>
+                <label class="field"><span>Progress %</span><input id="task-progress" type="number" min="0" max="100" value="0"></label>
+                <label class="field"><span>Planned date</span><input id="task-planned-date" type="date"></label>
                 <label class="field"><span>Deadline</span><input id="task-due-at" type="datetime-local"></label>
-                <label class="field"><span>Người phụ trách</span><select id="task-owner-person"><option value="">Chưa giao</option></select></label>
-                <div class="field"><span>Thành viên</span><div id="task-members-picker" class="multi-select-picker"><div id="task-members-selected" class="chip-list" aria-live="polite"></div><input id="task-members-search" type="search" placeholder="Tìm People để thêm…" autocomplete="off" aria-label="Tìm People để thêm thành viên"><div id="task-members-options" class="multi-select-options" role="listbox" hidden></div></div><small class="panel-note">Gõ tên để thêm từng người; bấm × trên chip để xoá.</small></div>
-                <label class="field"><span>Dự án</span><select id="task-project-id"><option value="">Không thuộc dự án</option></select></label>
-                <label class="field"><span>Dự kiến (phút)</span><input id="task-estimated" type="number" min="0"></label>
-                <label class="field"><span>Thực tế (phút)</span><input id="task-actual" type="number" min="0"></label>
+                <label class="field"><span>Owner</span><select id="task-owner-person"><option value="">Unassigned</option></select></label>
+                <div class="field"><span>Members</span><div id="task-members-picker" class="multi-select-picker"><div id="task-members-selected" class="chip-list" aria-live="polite"></div><input id="task-members-search" type="search" placeholder="Search People to add…" autocomplete="off" aria-label="Search People to add members"><div id="task-members-options" class="multi-select-options" role="listbox" hidden></div></div><small class="panel-note">Type a name to add a person; click × on a chip to remove it.</small></div>
+                <label class="field"><span>Project</span><select id="task-project-id"><option value="">No project</option></select></label>
+                <label class="field"><span>Estimated (min)</span><input id="task-estimated" type="number" min="0"></label>
+                <label class="field"><span>Actual (min)</span><input id="task-actual" type="number" min="0"></label>
               </div>
-              <label id="task-blocked-field" class="field" hidden><span>Lý do bị chặn *</span><textarea id="task-blocked-reason" rows="2" maxlength="2000"></textarea></label>
+              <label id="task-blocked-field" class="field" hidden><span>Blocked reason *</span><textarea id="task-blocked-reason" rows="2" maxlength="2000"></textarea></label>
               <label class="field"><span>Tags</span><input id="task-tags" placeholder="work, personal, urgent"></label>
-              <label class="field"><span>Kế hoạch / mô tả</span><textarea id="task-description" rows="5" maxlength="10000"></textarea></label>
+              <label class="field"><span>Plan / description</span><textarea id="task-description" rows="5" maxlength="10000"></textarea></label>
               <div id="task-custom-editor" class="task-custom-editor"></div>
               <section id="task-checklist-section" class="task-checklist-section" hidden>
                 <div class="task-checklist-header"><h5>Checklist</h5><span id="task-checklist-progress"></span></div>
                 <div id="task-checklist-list"></div>
-                <div class="task-checklist-add"><input id="task-checklist-title" maxlength="240" placeholder="Thêm một bước…"><button id="task-checklist-add" class="module-action" type="button">Thêm</button></div>
+                <div class="task-checklist-add"><input id="task-checklist-title" maxlength="240" placeholder="Add a step…"><button id="task-checklist-add" class="module-action" type="button">Add</button></div>
               </section>
               <div class="form-actions">
                 <button class="primary-button" type="submit">Save</button>
@@ -917,11 +917,11 @@
 
           <dialog id="task-field-dialog" class="task-field-dialog">
             <form id="task-field-form">
-              <div class="task-dialog-heading"><div><p class="eyebrow">Custom field</p><h4>Thêm cột mới</h4></div><button id="task-field-close" class="module-action" type="button">Đóng</button></div>
-              <label class="field"><span>Tên cột *</span><input id="task-field-name" maxlength="120" required placeholder="Ví dụ: Chi phí"></label>
-              <label class="field"><span>Kiểu dữ liệu</span><select id="task-field-type"><option value="text">Text</option><option value="number">Number</option><option value="date">Date</option><option value="datetime">Date & time</option><option value="checkbox">Checkbox</option><option value="select">Select</option><option value="multi_select">Multi-select</option><option value="person">Person</option><option value="currency">Currency</option><option value="url">URL</option></select></label>
-              <label id="task-field-options-wrap" class="field" hidden><span>Các lựa chọn</span><input id="task-field-options" placeholder="Mới, Đang xử lý, Hoàn thành"></label>
-              <div class="form-actions"><button class="primary-button" type="submit">Tạo cột</button></div>
+              <div class="task-dialog-heading"><div><p class="eyebrow">Custom field</p><h4>Add new column</h4></div><button id="task-field-close" class="module-action" type="button">Close</button></div>
+              <label class="field"><span>Column name *</span><input id="task-field-name" maxlength="120" required placeholder="Example: Cost"></label>
+              <label class="field"><span>Data type</span><select id="task-field-type"><option value="text">Text</option><option value="number">Number</option><option value="date">Date</option><option value="datetime">Date & time</option><option value="checkbox">Checkbox</option><option value="select">Select</option><option value="multi_select">Multi-select</option><option value="person">Person</option><option value="currency">Currency</option><option value="url">URL</option></select></label>
+              <label id="task-field-options-wrap" class="field" hidden><span>Options</span><input id="task-field-options" placeholder="New, In progress, Completed"></label>
+              <div class="form-actions"><button class="primary-button" type="submit">Create column</button></div>
             </form>
           </dialog>
         </section>
@@ -930,131 +930,131 @@
           <div class="section-header">
             <div>
               <p class="eyebrow">Cleaning Shift &amp; Income Tracker</p>
-              <h3 id="shifts-title">Quản lý giờ làm</h3>
-              <p class="panel-note">Dữ liệu được lưu trong database dùng chung và chỉ tài khoản admin mới có quyền xem hoặc chỉnh sửa.</p>
+              <h3 id="shifts-title">Manage Shifts</h3>
+              <p class="panel-note">Data is stored in the shared database and only admin accounts can view or edit it.</p>
             </div>
             <div class="form-actions">
               <label class="field compact-field">
-                <span>Thời gian</span>
+                <span>Date range</span>
                 <select id="shift-filter">
-                  <option value="week">Tuần này</option>
-                  <option value="month" selected>Tháng này</option>
-                  <option value="all">Tất cả</option>
+                  <option value="week">This week</option>
+                  <option value="month" selected>Month này</option>
+                  <option value="all">All</option>
                 </select>
               </label>
               <label class="field compact-field">
-                <span>Thuế dự phòng (%)</span>
+                <span>Tax reserve (%)</span>
                 <input id="shift-tax-rate" type="number" min="0" max="100" step="1" value="25">
               </label>
-              <button id="shifts-load" class="module-action" type="button">Tải dữ liệu</button>
-              <button id="shifts-export" class="module-action" type="button">Xuất CSV</button>
+              <button id="shifts-load" class="module-action" type="button">Load data</button>
+              <button id="shifts-export" class="module-action" type="button">Export CSV</button>
             </div>
           </div>
           <p id="shifts-status" class="status-text" role="status" aria-live="polite"></p>
 
-          <div id="shift-metrics" class="shift-metrics" aria-label="Tổng hợp giờ làm">
-            <article class="metric-card"><span>Thu nhập</span><strong id="shift-total-income">$0.00</strong><p>Gross income theo bộ lọc.</p></article>
-            <article class="metric-card"><span>Giờ làm</span><strong id="shift-total-hours">0.00</strong><p>Tổng giờ sau khi trừ nghỉ.</p></article>
-            <article class="metric-card"><span>Thuế dự phòng</span><strong id="shift-tax-reserve">$0.00</strong><p>Dựa trên tỷ lệ đang chọn.</p></article>
-            <article class="metric-card"><span>Sau dự phòng</span><strong id="shift-net-income">$0.00</strong><p>Gross trừ khoản thuế dự phòng.</p></article>
-            <article class="metric-card"><span>Chưa nhận</span><strong id="shift-unpaid-income">$0.00</strong><p>Các ca thuộc tuần chưa xác nhận.</p></article>
-            <article class="metric-card"><span>Đã nhận</span><strong id="shift-paid-income">$0.00</strong><p>Các ca thuộc tuần đã ghi nhận lương.</p></article>
+          <div id="shift-metrics" class="shift-metrics" aria-label="Shift summary">
+            <article class="metric-card"><span>Income</span><strong id="shift-total-income">$0.00</strong><p>Gross income for the selected filters.</p></article>
+            <article class="metric-card"><span>Shifts</span><strong id="shift-total-hours">0.00</strong><p>Total hours after breaks.</p></article>
+            <article class="metric-card"><span>Tax reserve</span><strong id="shift-tax-reserve">$0.00</strong><p>Based on the selected rate.</p></article>
+            <article class="metric-card"><span>After reserve</span><strong id="shift-net-income">$0.00</strong><p>Gross income minus the tax reserve.</p></article>
+            <article class="metric-card"><span>Unpaid</span><strong id="shift-unpaid-income">$0.00</strong><p>Shifts in weeks not yet confirmed.</p></article>
+            <article class="metric-card"><span>Paid</span><strong id="shift-paid-income">$0.00</strong><p>Shifts in weeks with recorded pay.</p></article>
           </div>
 
-          <div class="shift-view-tabs" role="tablist" aria-label="Chế độ xem giờ làm">
-            <button id="shift-view-payroll-tab" class="shift-view-tab is-active" type="button" role="tab" aria-selected="true" aria-controls="shift-payroll-panel" data-shift-view="payroll">Kỳ lương</button>
-            <button id="shift-view-history-tab" class="shift-view-tab" type="button" role="tab" aria-selected="false" aria-controls="shift-history-panel" data-shift-view="history" tabindex="-1">Lịch sử ca</button>
+          <div class="shift-view-tabs" role="tablist" aria-label="Shift view">
+            <button id="shift-view-payroll-tab" class="shift-view-tab is-active" type="button" role="tab" aria-selected="true" aria-controls="shift-payroll-panel" data-shift-view="payroll">Pay periods</button>
+            <button id="shift-view-history-tab" class="shift-view-tab" type="button" role="tab" aria-selected="false" aria-controls="shift-history-panel" data-shift-view="history" tabindex="-1">Shift history</button>
           </div>
 
           <section id="shift-payroll-panel" class="shift-view-panel weekly-payroll-panel" role="tabpanel" aria-labelledby="shift-view-payroll-tab" aria-hidden="false" data-shift-view-panel="payroll">
             <div class="block-heading">
               <div>
-                <p class="eyebrow">Kỳ lương Thứ Hai–Chủ Nhật</p>
-                <h4 id="weekly-payroll-title">Theo dõi nhận lương theo tuần</h4>
-                <p class="panel-note">Tuần cần xử lý được ghim trên đầu. Chọn một tuần để xem chi tiết và xác nhận lương.</p>
+                <p class="eyebrow">Monday–Sunday pay periods</p>
+                <h4 id="weekly-payroll-title">Track weekly pay</h4>
+                <p class="panel-note">Pay periods needing attention are pinned at the top. Select a week to review details and confirm payment.</p>
               </div>
-              <span id="weekly-payroll-count" class="data-badge">0 tuần</span>
+              <span id="weekly-payroll-count" class="data-badge">0 weeks</span>
             </div>
-            <div class="payroll-toolbar" aria-label="Lọc kỳ lương">
-              <div class="payroll-filter-group" role="group" aria-label="Trạng thái kỳ lương">
-                <button class="payroll-filter is-active" type="button" data-payroll-filter="needs_attention" aria-pressed="true">Cần xử lý</button>
-                <button class="payroll-filter" type="button" data-payroll-filter="paid" aria-pressed="false">Đã nhận</button>
-                <button class="payroll-filter" type="button" data-payroll-filter="all" aria-pressed="false">Tất cả</button>
+            <div class="payroll-toolbar" aria-label="Filter pay periods">
+              <div class="payroll-filter-group" role="group" aria-label="Pay-period status">
+                <button class="payroll-filter is-active" type="button" data-payroll-filter="needs_attention" aria-pressed="true">Needs attention</button>
+                <button class="payroll-filter" type="button" data-payroll-filter="paid" aria-pressed="false">Paid</button>
+                <button class="payroll-filter" type="button" data-payroll-filter="all" aria-pressed="false">All</button>
               </div>
-              <span id="weekly-payroll-visible-count" class="panel-note">0 tuần</span>
+              <span id="weekly-payroll-visible-count" class="panel-note">0 weeks</span>
             </div>
             <div id="weekly-payroll-list" class="weekly-payroll-list">
-              <p class="empty-cell">Tải dữ liệu để xem các kỳ lương.</p>
+              <p class="empty-cell">Load data to view pay periods.</p>
             </div>
-            <button id="weekly-payroll-show-more" class="module-action payroll-show-more" type="button" hidden>Xem thêm</button>
+            <button id="weekly-payroll-show-more" class="module-action payroll-show-more" type="button" hidden>Show more</button>
           </section>
 
           <div id="shift-history-panel" class="shift-view-panel" role="tabpanel" aria-labelledby="shift-view-history-tab" aria-hidden="true" data-shift-view-panel="history" hidden>
           <div class="shift-workspace">
             <form id="shift-form" class="editor-panel shift-form">
               <div>
-                <p class="eyebrow">Nhập liệu admin</p>
-                <h4 id="shift-form-title">Thêm ca làm</h4>
+                <p class="eyebrow">Admin entry</p>
+                <h4 id="shift-form-title">Add shift</h4>
               </div>
               <input id="shift-id" type="hidden">
               <div class="form-grid three">
-                <label class="field"><span>Ngày làm *</span><input id="shift-date" type="date" required></label>
-                <label class="field"><span>Bắt đầu *</span><input id="shift-start" type="time" required></label>
-                <label class="field"><span>Kết thúc *</span><input id="shift-end" type="time" required></label>
+                <label class="field"><span>Work date *</span><input id="shift-date" type="date" required></label>
+                <label class="field"><span>Start *</span><input id="shift-start" type="time" required></label>
+                <label class="field"><span>End *</span><input id="shift-end" type="time" required></label>
                 <label class="field"><span>Nghỉ (phút)</span><input id="shift-break" type="number" min="0" max="1440" step="5" value="0"></label>
-                <label class="field"><span>Đơn giá (AUD/giờ) *</span><input id="shift-rate" type="number" min="0" max="10000" step="0.01" value="40" required></label>
-                <label class="field shift-address-field"><span>Địa chỉ / Suburb *</span><div class="shift-address-picker"><input id="shift-address" maxlength="240" placeholder="Kelvin Grove" autocomplete="street-address" required aria-controls="shift-address-suggestions" aria-autocomplete="list"><div id="shift-address-suggestions" class="shift-address-suggestions" role="listbox" hidden></div></div><small class="panel-note">Gõ số nhà, tên đường hoặc suburb để nhận gợi ý; chọn một kết quả để mở nhanh trên Google Maps.</small></label>
+                <label class="field"><span>Rate (AUD/hour) *</span><input id="shift-rate" type="number" min="0" max="10000" step="0.01" value="40" required></label>
+                <label class="field shift-address-field"><span>Address / Suburb *</span><div class="shift-address-picker"><input id="shift-address" maxlength="240" placeholder="Kelvin Grove" autocomplete="street-address" required aria-controls="shift-address-suggestions" aria-autocomplete="list"><div id="shift-address-suggestions" class="shift-address-suggestions" role="listbox" hidden></div></div><small class="panel-note">Enter a street number, street name, or suburb for suggestions; select a result to open it in Google Maps.</small></label>
               </div>
-              <label class="field"><span>Ghi chú</span><textarea id="shift-note" rows="3" maxlength="2000" placeholder="Tên khách, Regular / Deep / Bond clean"></textarea></label>
-              <div id="shift-form-preview" class="shift-form-preview" aria-live="polite">Nhập giờ bắt đầu và kết thúc để xem dự tính.</div>
+              <label class="field"><span>Notes</span><textarea id="shift-note" rows="3" maxlength="2000" placeholder="Client name, Regular / Deep / Bond clean"></textarea></label>
+              <div id="shift-form-preview" class="shift-form-preview" aria-live="polite">Enter start and end times to see the estimate.</div>
               <div class="form-actions">
-                <button id="shift-save" class="primary-button" type="submit">Lưu ca làm</button>
-                <button id="shift-cancel" class="module-action" type="button" hidden>Hủy chỉnh sửa</button>
+                <button id="shift-save" class="primary-button" type="submit">Save shift</button>
+                <button id="shift-cancel" class="module-action" type="button" hidden>Cancel edit</button>
               </div>
             </form>
 
             <div class="list-panel shift-history">
               <div class="block-heading">
                 <div>
-                  <p class="eyebrow">Lịch sử</p>
-                  <h4>Các ca đã lưu</h4>
+                  <p class="eyebrow">History</p>
+                  <h4>Saved shifts</h4>
                 </div>
                 <span id="shift-count" class="data-badge">0 ca</span>
               </div>
-              <div class="shift-toolbar" role="search" aria-label="Tìm kiếm và sắp xếp lịch sử ca làm">
+              <div class="shift-toolbar" role="search" aria-label="Search and sort shift history">
                 <label class="field shift-search-field">
-                  <span>Tìm kiếm</span>
-                  <input id="shift-search" type="search" placeholder="Địa chỉ, ghi chú, ngày hoặc giờ" autocomplete="off" aria-keyshortcuts="/ Control+K Meta+K">
+                  <span>Search</span>
+                  <input id="shift-search" type="search" placeholder="Address, notes, date, or time" autocomplete="off" aria-keyshortcuts="/ Control+K Meta+K">
                 </label>
                 <label class="field compact-field shift-sort-field">
-                  <span>Sắp xếp</span>
+                  <span>Sort</span>
                   <select id="shift-sort">
-                    <option value="newest">Mới nhất</option>
-                    <option value="oldest">Cũ nhất</option>
-                    <option value="amount_desc">Thu nhập cao nhất</option>
-                    <option value="amount_asc">Thu nhập thấp nhất</option>
-                    <option value="hours_desc">Giờ làm nhiều nhất</option>
-                    <option value="hours_asc">Giờ làm ít nhất</option>
-                    <option value="address_asc">Địa chỉ A–Z</option>
+                    <option value="newest">Newest</option>
+                    <option value="oldest">Oldest</option>
+                    <option value="amount_desc">Highest income</option>
+                    <option value="amount_asc">Lowest income</option>
+                    <option value="hours_desc">Most shifts</option>
+                    <option value="hours_asc">Fewest shifts</option>
+                    <option value="address_asc">Address A–Z</option>
                   </select>
                 </label>
                 <label class="field compact-field shift-payment-filter-field">
-                  <span>Lương</span>
+                  <span>Pay</span>
                   <select id="shift-payment-filter">
-                    <option value="all">Tất cả trạng thái</option>
-                    <option value="unpaid">Chưa nhận</option>
-                    <option value="paid">Đã nhận đủ</option>
-                    <option value="difference">Có chênh lệch</option>
+                    <option value="all">All statuses</option>
+                    <option value="unpaid">Unpaid</option>
+                    <option value="paid">Paid in full</option>
+                    <option value="difference">Has difference</option>
                   </select>
                 </label>
-                <button id="shift-clear-view" class="module-action" type="button">Xóa bộ lọc</button>
+                <button id="shift-clear-view" class="module-action" type="button">Clear filters</button>
               </div>
               <div id="shift-active-filters" class="shift-active-filters" aria-live="polite"></div>
               <div id="shift-list" class="shift-list">
-                <p class="empty-cell">Đăng nhập và tải dữ liệu để xem lịch sử.</p>
+                <p class="empty-cell">Sign in and load data to view history.</p>
               </div>
-              <nav class="shift-pagination" aria-label="Phân trang lịch sử ca làm">
-                <button id="shift-page-prev" class="module-action compact-action" type="button" disabled>← Trang trước</button>
+              <nav class="shift-pagination" aria-label="Shift history pagination">
+                <button id="shift-page-prev" class="module-action compact-action" type="button" disabled>← Previous</button>
                 <span id="shift-page-label" aria-live="polite">Trang 1 / 1</span>
                 <button id="shift-page-next" class="module-action compact-action" type="button" disabled>Trang sau →</button>
               </nav>
@@ -1066,27 +1066,27 @@
             <form id="weekly-payment-form" class="payment-dialog-form">
               <div class="block-heading">
                 <div>
-                  <p class="eyebrow">Xác nhận kỳ lương</p>
-                  <h4 id="weekly-payment-dialog-title">Tuần <span id="weekly-payment-period"></span></h4>
+                  <p class="eyebrow">Confirm pay period</p>
+                  <h4 id="weekly-payment-dialog-title">Week <span id="weekly-payment-period"></span></h4>
                 </div>
-                <button id="weekly-payment-close" class="module-action compact-action" type="button" aria-label="Đóng">×</button>
+                <button id="weekly-payment-close" class="module-action compact-action" type="button" aria-label="Close">×</button>
               </div>
               <input id="weekly-payment-week-start" type="hidden">
               <div class="payment-expected">
-                <span>Dự kiến từ các ca</span>
+                <span>Expected from shifts</span>
                 <strong id="weekly-payment-expected">A$0.00</strong>
               </div>
               <div class="form-grid two">
-                <label class="field"><span>Số tiền thực nhận (AUD) *</span><input id="weekly-payment-amount" type="number" min="0" max="1000000" step="0.01" required></label>
-                <label class="field"><span>Ngày nhận *</span><input id="weekly-payment-date" type="date" required></label>
-                <label class="field"><span>Phương thức</span><select id="weekly-payment-method"><option value="bank_transfer">Chuyển khoản</option><option value="cash">Tiền mặt</option><option value="other">Khác</option></select></label>
+                <label class="field"><span>Actual amount received (AUD) *</span><input id="weekly-payment-amount" type="number" min="0" max="1000000" step="0.01" required></label>
+                <label class="field"><span>Day nhận *</span><input id="weekly-payment-date" type="date" required></label>
+                <label class="field"><span>Method</span><select id="weekly-payment-method"><option value="bank_transfer">Chuyển khoản</option><option value="cash">Tiền mặt</option><option value="other">Khác</option></select></label>
               </div>
-              <label class="field"><span>Ghi chú</span><textarea id="weekly-payment-note" rows="3" maxlength="2000" placeholder="Payslip, mã giao dịch hoặc lý do chênh lệch"></textarea></label>
+              <label class="field"><span>Notes</span><textarea id="weekly-payment-note" rows="3" maxlength="2000" placeholder="Payslip, transaction ID, or reason for difference"></textarea></label>
               <p id="weekly-payment-difference" class="payment-difference" aria-live="polite"></p>
               <div class="form-actions payment-dialog-actions">
-                <button class="primary-button" type="submit">Lưu xác nhận</button>
-                <button id="weekly-payment-delete" class="danger-button" type="button" hidden>Đánh dấu chưa nhận</button>
-                <button id="weekly-payment-cancel" class="module-action" type="button">Hủy</button>
+                <button class="primary-button" type="submit">Save confirmation</button>
+                <button id="weekly-payment-delete" class="danger-button" type="button" hidden>Mark as unpaid</button>
+                <button id="weekly-payment-cancel" class="module-action" type="button">Cancel</button>
               </div>
             </form>
           </dialog>
@@ -1122,6 +1122,6 @@
     </section>
   </main>
 
-  <script src="assets/js/admin.js?v=20270101-money-reports-v1"></script>
+  <script src="assets/js/admin.js?v=20270101-english-ui-v1"></script>
 </body>
 </html>
