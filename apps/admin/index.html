@@ -16,7 +16,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="assets/css/admin.css?v=20270101-business-studio-v1">
+  <link rel="stylesheet" href="assets/css/admin.css?v=20270101-money-months-v1">
   <script src="assets/js/config.js"></script>
 </head>
 <body>
@@ -224,6 +224,7 @@
               <p class="panel-note">Một nơi rõ ràng để nhìn thấy tiền đang ở đâu, đi đâu và còn lại bao nhiêu.</p>
             </div>
             <div class="form-actions">
+              <label class="money-filter"><span class="sr-only">Chọn kỳ xem</span><select id="money-period-filter" class="module-action" aria-label="Chọn kỳ xem"></select></label>
               <label class="money-filter"><span class="sr-only">Lọc tiền tệ</span><select id="money-currency-filter" class="module-action" aria-label="Lọc tiền tệ"><option value="all">All</option><option value="AUD">AUD</option><option value="VND">VND</option></select></label>
               <button id="money-refresh" class="module-action" type="button"><span aria-hidden="true">↻</span> Tải lại</button>
             </div>
@@ -1106,6 +1107,6 @@
     </section>
   </main>
 
-  <script src="assets/js/admin.js?v=20270101-business-studio-v1"></script>
+  <script src="assets/js/admin.js?v=20270101-money-months-v1"></script>
 </body>
 </html>

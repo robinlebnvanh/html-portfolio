@@ -57,6 +57,7 @@ const shiftSort = $('shift-sort');
 const shiftPaymentFilter = $('shift-payment-filter');
 const shiftViewTabs = [...document.querySelectorAll('[data-shift-view]')];
 const shiftViewPanels = [...document.querySelectorAll('[data-shift-view-panel]')];
+const moneyPeriodFilter = $('money-period-filter');
 const moneyCurrencyFilter = $('money-currency-filter');
 const moneyTransactionSearchInput = $('money-transaction-search');
 const moneyTransactionTypeFilter = $('money-transaction-type-filter');
@@ -103,6 +104,7 @@ let moneyState = { wallets: [], categories: [], transactions: [], loans: [], loa
 const moneyExpandedCategories = new Set();
 let moneyPendingCleaningPaymentId = null;
 let moneyActiveView = 'overview';
+let moneyPeriod = `${new Date().getFullYear()}-${String(new Date().getMonth() + 1).padStart(2, '0')}`;
 let moneyCategorySearch = '';
 let moneyTransactionSearch = '';
 let moneyTransactionType = 'all';
@@ -4006,7 +4008,62 @@ function moneyCategoryOptions(type = '') {
   return '<option value="">Không chọn</option>' + categories.filter(category => !category.parent_id).map(parent => `<option value="${parent.id}">${escapeHtml(parent.name)}</option>${categories.filter(child => child.parent_id === parent.id).map(child => `<option value="${child.id}">↳ ${escapeHtml(child.name)}</option>`).join('')}`).join('');
 }
 
-function renderMoneyMetrics(overview) {
+function moneyMonthLabel(key) {
+  if (!key || key === 'all') return 'Tất cả thời gian';
+  const [year, month] = key.split('-').map(Number);
+  return new Intl.DateTimeFormat('vi-VN', { month: 'long', year: 'numeric' }).format(new Date(year, month - 1, 1));
+}
+
+function moneyPeriodKey(date) { return String(date || '').slice(0, 7); }
+
+function moneyPreviousPeriod(key) {
+  const [year, month] = key.split('-').map(Number);
+  const date = new Date(year, month - 2, 1);
+  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`;
+}
+
+function moneyPeriodOptions() {
+  const periods = new Set([moneyPeriod, `${new Date().getFullYear()}-${String(new Date().getMonth() + 1).padStart(2, '0')}`]);
+  moneyState.transactions.forEach(transaction => { if (moneyPeriodKey(transaction.date)) periods.add(moneyPeriodKey(transaction.date)); });
+  const options = [...periods].filter(Boolean).sort((a, b) => b.localeCompare(a));
+  if (!options.includes(moneyPeriod) && moneyPeriod !== 'all') moneyPeriod = options[0] || 'all';
+  moneyPeriodFilter.innerHTML = '<option value="all">Tất cả thời gian</option>' + options.map(key => `<option value="${key}">${escapeHtml(moneyMonthLabel(key))}</option>`).join('');
+  moneyPeriodFilter.value = moneyPeriod;
+}
+
+function moneyPeriodTransactions() {
+  return moneyPeriod === 'all' ? moneyState.transactions : moneyState.transactions.filter(transaction => moneyPeriodKey(transaction.date) === moneyPeriod);
+}
+
+function moneyPeriodOverview(transactions, currency, balances) {
+  const currencies = [...new Set(transactions.map(transaction => transaction.currency).filter(Boolean))];
+  const totals = {};
+  currencies.forEach(code => {
+    const income = transactions.filter(item => item.currency === code && item.type === 'income').reduce((sum, item) => sum + Number(item.amount || 0), 0);
+    const expense = transactions.filter(item => item.currency === code && item.type === 'expense').reduce((sum, item) => sum + Number(item.amount || 0), 0);
+    totals[code] = { income, expense, net: income - expense };
+  });
+  const selected = currency === 'all' ? null : currency;
+  const values = totals[selected] || { income: 0, expense: 0, net: 0 };
+  return { currency: selected || 'all', ...values, totals, transaction_count: transactions.length, balances };
+}
+
+function moneyComparison(periodTransactions, currency) {
+  if (moneyPeriod === 'all') return '';
+  const previous = moneyState.transactions.filter(transaction => moneyPeriodKey(transaction.date) === moneyPreviousPeriod(moneyPeriod));
+  const currentTotals = moneyPeriodOverview(periodTransactions, currency, {}).totals;
+  const previousTotals = moneyPeriodOverview(previous, currency, {}).totals;
+  const codes = currency === 'all' ? Object.keys(currentTotals) : [currency];
+  const values = codes.map(code => {
+    const current = Number(currentTotals[code]?.net || 0); const before = Number(previousTotals[code]?.net || 0);
+    if (!before && !current) return null;
+    const delta = before ? ((current - before) / Math.abs(before)) * 100 : 100;
+    return `${code} ${delta >= 0 ? '+' : ''}${delta.toFixed(0)}% ròng`;
+  }).filter(Boolean);
+  return values.length ? `So với ${moneyMonthLabel(moneyPreviousPeriod(moneyPeriod))}: ${values.join(' · ')}` : `So với ${moneyMonthLabel(moneyPreviousPeriod(moneyPeriod))}: chưa có dữ liệu`;
+}
+
+function renderMoneyMetrics(overview, periodTransactions = moneyPeriodTransactions()) {
   const selectedCurrency = overview.currency === 'all' ? null : overview.currency;
   const totals = selectedCurrency ? overview : overview.totals || {};
   const metricLines = entries => entries.length
@@ -4016,11 +4073,13 @@ function renderMoneyMetrics(overview) {
   const formatTotals = key => selectedCurrency
     ? metricLines([[selectedCurrency, moneyFormat(totals[key], selectedCurrency)]])
     : metricLines(Object.entries(totals).map(([currency, values]) => [currency, moneyFormat(values[key], currency)]));
+  const comparison = moneyComparison(periodTransactions, overview.currency);
+  const periodNote = moneyPeriod === 'all' ? `${overview.transaction_count} giao dịch` : `${moneyMonthLabel(moneyPeriod)} · ${overview.transaction_count} giao dịch`;
   $('money-metrics').innerHTML = [
     ['balance', 'Số dư', balances, 'Tách theo từng currency', 'balance'],
-    ['income', 'Thu nhập', formatTotals('income'), 'Theo từng currency', 'income'],
-    ['expense', 'Chi tiêu', formatTotals('expense'), 'Theo từng currency', 'expense'],
-    ['net', 'Dòng tiền ròng', formatTotals('net'), `${overview.transaction_count} giao dịch`, 'net'],
+    ['income', 'Thu nhập', formatTotals('income'), periodNote, 'income'],
+    ['expense', 'Chi tiêu', formatTotals('expense'), periodNote, 'expense'],
+    ['net', 'Dòng tiền ròng', formatTotals('net'), comparison || periodNote, 'net'],
   ].map(([icon, label, value, note, tone]) => `<article class="metric-card money-metric-card ${tone}"><span class="money-metric-label"><i aria-hidden="true">${moneyIcon(icon)}</i>${label}</span><strong class="money-metric-value">${value}</strong><p>${escapeHtml(note)}</p></article>`).join('');
 }
 
@@ -4081,7 +4140,7 @@ function renderMoneyTransactions() {
   const walletName = id => moneyState.wallets.find(wallet => wallet.id === id)?.name || 'Ví đã ẩn';
   const normalized = value => String(value || '').toLocaleLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
   const query = normalized(moneyTransactionSearch.trim());
-  const filtered = moneyState.transactions.filter(transaction => {
+  const filtered = moneyPeriodTransactions().filter(transaction => {
     if (currency && transaction.currency !== currency) return false;
     if (moneyTransactionType !== 'all' && transaction.type !== moneyTransactionType) return false;
     if (moneyTransactionWallet !== 'all' && ![transaction.wallet_id, transaction.to_wallet_id].map(Number).includes(Number(moneyTransactionWallet))) return false;
@@ -4104,7 +4163,8 @@ function renderMoneyTransactions() {
   const pageCount = Math.max(1, Math.ceil(rows.length / pageSize));
   moneyTransactionPage = Math.min(moneyTransactionPage, pageCount);
   const pageRows = rows.slice((moneyTransactionPage - 1) * pageSize, moneyTransactionPage * pageSize);
-  moneyTransactionCount.textContent = `${filtered.length} giao dịch${filtered.length !== moneyState.transactions.length ? ` / ${moneyState.transactions.length}` : ''}`;
+  const periodTotal = moneyPeriodTransactions().length;
+  moneyTransactionCount.textContent = `${filtered.length} giao dịch${filtered.length !== periodTotal ? ` / ${periodTotal}` : ''}`;
   $('money-transactions').innerHTML = pageRows.length ? `<table class="admin-table money-transaction-table"><thead><tr><th scope="col">Ngày</th><th scope="col">Loại</th><th scope="col">Mô tả</th><th scope="col">Ví</th><th scope="col">Danh mục</th><th scope="col" class="money-table-amount-heading">Số tiền</th><th scope="col" class="money-table-actions-heading">Thao tác</th></tr></thead><tbody>${pageRows.map(transaction => {
     const isIncome = transaction.type === 'income' || transaction.type === 'adjustment';
     const signedAmount = transaction.type === 'expense' ? `− ${moneyFormat(transaction.amount, transaction.currency)}` : `${isIncome ? '+' : '↔'} ${moneyFormat(transaction.amount, transaction.currency)}`;
@@ -4173,7 +4233,11 @@ async function loadMoney() {
     const currency = moneyCurrencyFilter.value === 'all' ? '' : `?currency=${moneyCurrencyFilter.value}`;
     const payload = await adminRequest(`/api/v1/admin/money/dashboard${currency}`);
     moneyState.wallets = payload.wallets?.wallets || []; moneyState.categories = payload.categories?.categories || []; moneyState.transactions = payload.transactions?.transactions || []; moneyState.loans = payload.loans?.loans || []; moneyState.loaded = true;
-    renderMoneyMetrics(payload.overview); renderMoneyWallets(); renderMoneyCategories(); syncMoneyTransactionOptions(); syncMoneyTransactionFilters(); renderMoneyTransactions(); renderMoneyLoans();
+    moneyPeriodOptions();
+    const selectedCurrency = moneyCurrencyFilter.value;
+    const periodTransactions = moneyPeriodTransactions().filter(transaction => selectedCurrency === 'all' || transaction.currency === selectedCurrency);
+    const balances = payload.overview?.balances || {};
+    renderMoneyMetrics(moneyPeriodOverview(periodTransactions, selectedCurrency, balances), periodTransactions); renderMoneyWallets(); renderMoneyCategories(); syncMoneyTransactionOptions(); syncMoneyTransactionFilters(); renderMoneyTransactions(); renderMoneyLoans();
     setStatus($('money-status'), `Đã tải ${moneyState.wallets.length} ví và ${moneyState.transactions.length} giao dịch.`, 'success');
   } catch (error) { setStatus($('money-status'), error.message, 'error'); }
 }
@@ -4384,6 +4448,13 @@ logoutButton.addEventListener('click', async () => {
 window.addEventListener('hashchange', () => showSection(currentHashSection()));
 refreshStatusButton.addEventListener('click', loadDashboard);
 $('money-refresh').addEventListener('click', loadMoney);
+moneyPeriodFilter.addEventListener('change', event => {
+  moneyPeriod = event.target.value; moneyTransactionPage = 1;
+  const currency = moneyCurrencyFilter.value;
+  const periodTransactions = moneyPeriodTransactions().filter(transaction => currency === 'all' || transaction.currency === currency);
+  const balances = moneyState.wallets.reduce((result, wallet) => { if (wallet.include_in_total) result[wallet.currency] = (result[wallet.currency] || 0) + Number(wallet.balance || 0); return result; }, {});
+  renderMoneyMetrics(moneyPeriodOverview(periodTransactions, currency, balances), periodTransactions); renderMoneyTransactions();
+});
 moneyCurrencyFilter.addEventListener('change', loadMoney);
 moneyTransactionSearchInput.addEventListener('input', event => { moneyTransactionSearch = event.target.value; moneyTransactionPage = 1; renderMoneyTransactions(); });
 moneyTransactionTypeFilter.addEventListener('change', event => { moneyTransactionType = event.target.value; moneyTransactionPage = 1; renderMoneyTransactions(); });

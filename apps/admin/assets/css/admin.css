@@ -1267,6 +1267,8 @@ kbd {
 .money-hero .module-action { border-color: rgba(255,255,255,.22); background: rgba(255,255,255,.11); color: #fff; backdrop-filter: blur(8px); }
 .money-hero .module-action:hover { border-color: rgba(255,255,255,.42); background: rgba(255,255,255,.2); }
 .money-filter select { color: inherit; }
+.money-filter { display: inline-flex; }
+.money-filter select { min-width: 150px; }
 .money-hero select option { background: #fff; color: var(--text); }
 .money-section .status-text { margin: -10px 0 -4px; }
 .money-tabs { display: inline-flex; width: fit-content; gap: 4px; border: 1px solid var(--line); border-radius: 12px; padding: 4px; background: var(--surface-muted); }
