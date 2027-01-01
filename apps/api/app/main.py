@@ -96,6 +96,7 @@ from app.shift_repository import (
     upsert_weekly_payment,
     update_shift,
 )
+from app.food_repository import create_ingredient, create_recipe, delete_recipe, list_food, update_ingredient
 from app.task_repository import (
     archive_custom_field,
     archive_task,
@@ -738,6 +739,42 @@ class ProjectUpdate(ProjectCreate):
     custom_values: dict[str, Any] | None = None
 
 
+class FoodIngredientCreate(BaseModel):
+    name: str = Field(min_length=1, max_length=160)
+    category: str | None = Field(default=None, max_length=80)
+    unit: str = Field(default="g", max_length=20)
+    calories_per_100g: float = Field(default=0, ge=0)
+    protein_per_100g: float = Field(default=0, ge=0)
+    carbs_per_100g: float = Field(default=0, ge=0)
+    fat_per_100g: float = Field(default=0, ge=0)
+    notes: str | None = Field(default=None, max_length=2000)
+
+
+class FoodIngredientUpdate(FoodIngredientCreate):
+    name: str | None = Field(default=None, min_length=1, max_length=160)
+
+
+class FoodRecipeIngredient(BaseModel):
+    ingredient_id: int = Field(ge=1)
+    quantity: float = Field(gt=0)
+    unit: str = Field(default="g", max_length=20)
+    is_optional: bool = False
+    note: str | None = Field(default=None, max_length=240)
+
+
+class FoodRecipeCreate(BaseModel):
+    name: str = Field(min_length=1, max_length=200)
+    description: str | None = Field(default=None, max_length=3000)
+    cuisine: str | None = Field(default=None, max_length=80)
+    meal_type: str | None = Field(default=None, max_length=80)
+    servings: int = Field(default=1, ge=1, le=100)
+    prep_minutes: int | None = Field(default=None, ge=0, le=10000)
+    cook_minutes: int | None = Field(default=None, ge=0, le=10000)
+    instructions: str | None = Field(default=None, max_length=10000)
+    tags: list[str] = Field(default_factory=list, max_length=30)
+    ingredients: list[FoodRecipeIngredient] = Field(min_length=1, max_length=100)
+
+
 PostLimit = Annotated[int, Query(ge=1, le=20)]
 PostOffset = Annotated[int, Query(ge=0)]
 AdminPostStatus = Annotated[Literal["all", "draft", "published"], Query()]
@@ -1012,6 +1049,57 @@ def admin_summary() -> dict[str, Any]:
             "blog_posts": count_admin_posts(session),
             "service_leads": count_leads(session),
         }
+
+
+@app.get("/api/v1/admin/food", tags=["food-admin"], dependencies=[Depends(require_admin_token)])
+def admin_food(q: str | None = None, pantry: str | None = None) -> dict[str, Any]:
+    """Return ingredients, recipes, nutrition rollups, and pantry matches."""
+    pantry_ids = []
+    if pantry:
+        try:
+            pantry_ids = [int(value) for value in pantry.split(",") if value.strip()]
+        except ValueError as error:
+            raise HTTPException(status_code=422, detail="pantry must be comma-separated ingredient IDs") from error
+    with get_session() as session:
+        return list_food(session, q, pantry_ids)
+
+
+@app.post("/api/v1/admin/food/ingredients", status_code=status.HTTP_201_CREATED, tags=["food-admin"], dependencies=[Depends(require_admin_token)])
+def admin_create_food_ingredient(payload: FoodIngredientCreate) -> dict[str, Any]:
+    try:
+        with get_session() as session:
+            return {"ingredient": create_ingredient(session, payload.model_dump())}
+    except ValueError as error:
+        raise HTTPException(status_code=422, detail=str(error)) from error
+
+
+@app.patch("/api/v1/admin/food/ingredients/{ingredient_id}", tags=["food-admin"], dependencies=[Depends(require_admin_token)])
+def admin_update_food_ingredient(ingredient_id: int, payload: FoodIngredientUpdate) -> dict[str, Any]:
+    try:
+        with get_session() as session:
+            ingredient = update_ingredient(session, ingredient_id, payload.model_dump(exclude_unset=True))
+    except ValueError as error:
+        raise HTTPException(status_code=422, detail=str(error)) from error
+    if ingredient is None:
+        raise HTTPException(status_code=404, detail="ingredient not found")
+    return {"ingredient": ingredient}
+
+
+@app.post("/api/v1/admin/food/recipes", status_code=status.HTTP_201_CREATED, tags=["food-admin"], dependencies=[Depends(require_admin_token)])
+def admin_create_food_recipe(payload: FoodRecipeCreate) -> dict[str, Any]:
+    try:
+        with get_session() as session:
+            return {"recipe": create_recipe(session, payload.model_dump())}
+    except ValueError as error:
+        raise HTTPException(status_code=422, detail=str(error)) from error
+
+
+@app.delete("/api/v1/admin/food/recipes/{recipe_id}", status_code=status.HTTP_204_NO_CONTENT, tags=["food-admin"], dependencies=[Depends(require_admin_token)])
+def admin_delete_food_recipe(recipe_id: int) -> Response:
+    with get_session() as session:
+        if not delete_recipe(session, recipe_id):
+            raise HTTPException(status_code=404, detail="recipe not found")
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 
 @app.get(

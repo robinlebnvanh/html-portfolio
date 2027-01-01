@@ -16,7 +16,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="assets/css/admin.css?v=20270101-english-ui-v1">
+  <link rel="stylesheet" href="assets/css/admin.css?v=20270101-food-catalog-v1">
   <script src="assets/js/config.js"></script>
 </head>
 <body>
@@ -59,6 +59,7 @@
           <a class="nav-item" href="#sites">Sites</a>
           <a class="nav-item" href="#leads">Leads</a>
           <a class="nav-item business-nav-item" href="#business">Business</a>
+          <a class="nav-item food-nav-item" href="#food">Food</a>
           <a class="nav-item" href="#companies">Companies</a>
           <a class="nav-item" href="#projects">Projects</a>
           <a class="nav-item" href="#people">People</a>
@@ -692,6 +693,16 @@
           <aside id="lead-detail-panel" class="lead-detail-panel" aria-live="polite"></aside>
         </section>
 
+        <section id="food" class="admin-section food-section" data-section="food" hidden aria-labelledby="food-title">
+          <div class="section-header food-section-header"><div><p class="eyebrow">Personal food database</p><h3 id="food-title">Meals &amp; Ingredients</h3><p>Store recipes, nutrition, and ingredient relationships. Select what is in your fridge to find meals you can cook.</p></div><div class="form-actions"><button id="food-new-ingredient" class="module-action" type="button">+ Ingredient</button><button id="food-new-recipe" class="primary-button" type="button">+ New recipe</button></div></div>
+          <p id="food-status" class="status-text" role="status" aria-live="polite"></p>
+          <div class="food-pantry-panel"><div><p class="eyebrow">Cook with what you have</p><h4>Fridge match</h4><p class="panel-note">Select ingredients below. Recipes are ranked by how much of the required list you already have.</p></div><div id="food-pantry-picker" class="food-pantry-picker"></div></div>
+          <div class="food-toolbar"><label class="people-search"><span class="sr-only">Search meals and ingredients</span><input id="food-search" type="search" placeholder="Search meals, ingredients, cuisine…" autocomplete="off"></label><select id="food-view-filter" aria-label="Filter recipes"><option value="all">All recipes</option><option value="ready">Can cook now</option><option value="almost">Missing 1–2 ingredients</option></select><span id="food-count" class="panel-note">0 recipes</span></div>
+          <div class="food-layout"><div class="admin-block"><div class="block-heading"><div><p class="eyebrow">Recipe index</p><h4>Recipes</h4></div></div><div id="food-recipes" class="food-recipe-list"><p class="empty-cell">Loading recipes…</p></div></div><div class="admin-block"><div class="block-heading"><div><p class="eyebrow">Nutrition database</p><h4>Ingredients</h4></div></div><div id="food-ingredients" class="food-ingredient-list"><p class="empty-cell">Loading ingredients…</p></div></div></div>
+          <dialog id="food-ingredient-dialog" class="task-field-dialog"><form id="food-ingredient-form"><div class="task-dialog-heading"><div><p class="eyebrow">Nutrition database</p><h4>Add ingredient</h4></div><button id="food-ingredient-close" class="module-action" type="button">Close</button></div><label class="field"><span>Name *</span><input id="food-ingredient-name" required maxlength="160" placeholder="Chicken breast"></label><div class="form-grid"><label class="field"><span>Category</span><input id="food-ingredient-category" maxlength="80" placeholder="Protein"></label><label class="field"><span>Unit</span><input id="food-ingredient-unit" maxlength="20" value="g"></label></div><p class="dialog-help">Nutrition values are per 100g (or per the selected unit).</p><div class="form-grid two"><label class="field"><span>Calories</span><input id="food-ingredient-calories" type="number" min="0" step="0.1" value="0"></label><label class="field"><span>Protein (g)</span><input id="food-ingredient-protein" type="number" min="0" step="0.1" value="0"></label><label class="field"><span>Carbs (g)</span><input id="food-ingredient-carbs" type="number" min="0" step="0.1" value="0"></label><label class="field"><span>Fat (g)</span><input id="food-ingredient-fat" type="number" min="0" step="0.1" value="0"></label></div><label class="field"><span>Notes</span><textarea id="food-ingredient-notes" rows="2"></textarea></label><div class="form-actions"><button class="primary-button" type="submit">Save ingredient</button></div></form></dialog>
+          <dialog id="food-recipe-dialog" class="task-dialog"><form id="food-recipe-form" class="task-dialog-form"><div class="task-dialog-heading"><div><p class="eyebrow">Recipe editor</p><h4>Create recipe</h4></div><button id="food-recipe-close" class="module-action" type="button">Close</button></div><label class="field"><span>Recipe name *</span><input id="food-recipe-name" required maxlength="200" placeholder="Chicken rice bowl"></label><div class="form-grid three"><label class="field"><span>Cuisine</span><input id="food-recipe-cuisine" maxlength="80" placeholder="Vietnamese"></label><label class="field"><span>Meal type</span><select id="food-recipe-meal"><option value="">Select</option><option>Breakfast</option><option>Lunch</option><option>Dinner</option><option>Snack</option></select></label><label class="field"><span>Servings</span><input id="food-recipe-servings" type="number" min="1" value="2"></label><label class="field"><span>Prep minutes</span><input id="food-recipe-prep" type="number" min="0"></label><label class="field"><span>Cook minutes</span><input id="food-recipe-cook" type="number" min="0"></label><label class="field"><span>Tags</span><input id="food-recipe-tags" placeholder="quick, high-protein"></label></div><div class="food-recipe-ingredient-editor"><div class="block-heading"><h5>Ingredients</h5><button id="food-add-recipe-ingredient" class="module-action compact-action" type="button">+ Add ingredient</button></div><div id="food-recipe-ingredient-rows"></div></div><label class="field"><span>Description</span><textarea id="food-recipe-description" rows="2"></textarea></label><label class="field"><span>Instructions</span><textarea id="food-recipe-instructions" rows="4" placeholder="Step 1…"></textarea></label><div class="form-actions"><button class="primary-button" type="submit">Save recipe</button></div></form></dialog>
+        </section>
+
         <section id="companies" class="admin-section" data-section="companies" hidden aria-labelledby="companies-title">
           <div class="section-header people-section-header"><div><p class="eyebrow">Organization directory</p><h3 id="companies-title">Companies</h3><p>Manage organizations, related people, and all company projects.</p></div><div class="people-header-actions"><button id="company-add-field" class="module-action" type="button">+ Add column</button><button id="companies-load" class="module-action" type="button">Refresh</button><button id="company-new" class="primary-button" type="button">+ New company</button></div></div>
           <p id="companies-status" class="status-text" role="status" aria-live="polite"></p>
@@ -1122,6 +1133,6 @@
     </section>
   </main>
 
-  <script src="assets/js/admin.js?v=20270101-english-ui-v1"></script>
+  <script src="assets/js/admin.js?v=20270101-food-catalog-v1"></script>
 </body>
 </html>

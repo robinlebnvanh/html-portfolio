@@ -116,6 +116,7 @@ let globalSearchIndex = [];
 let globalSearchLoaded = false;
 let globalSearchLoading = null;
 let globalSearchActiveIndex = 0;
+const foodState = { loaded: false, ingredients: [], recipes: [], pantry: new Set() };
 
 const leadStatuses = ['new', 'contacted', 'proposal_sent', 'booked', 'closed'];
 const jobStages = ['awaiting_files', 'editing', 'review', 'revision', 'delivered', 'paid'];
@@ -755,6 +756,58 @@ function showSection(name) {
   if (target === 'projects' && !projectState.loaded && adminToken()) loadProjects();
   if (target === 'business' && adminToken()) loadBusiness();
   if (target === 'money' && !moneyState.loaded && adminToken()) loadMoney();
+  if (target === 'food' && !foodState.loaded && adminToken()) loadFood();
+}
+
+async function loadFood() {
+  setStatus($('food-status'), 'Loading food database…');
+  try {
+    const pantry = [...foodState.pantry].join(',');
+    const data = await adminRequest(`/api/v1/admin/food${pantry ? `?pantry=${encodeURIComponent(pantry)}` : ''}`);
+    foodState.ingredients = data.ingredients || [];
+    foodState.recipes = data.recipes || [];
+    foodState.loaded = true;
+    renderFood();
+    setStatus($('food-status'), 'Food database is ready.', 'success');
+  } catch (error) { setStatus($('food-status'), error.message, 'error'); }
+}
+
+function renderFood() {
+  const query = ($('food-search').value || '').trim().toLowerCase();
+  const filter = $('food-view-filter').value;
+  const recipes = foodState.recipes.filter(recipe => {
+    const text = [recipe.name, recipe.description, recipe.cuisine, ...(recipe.tags || []), ...(recipe.ingredients || []).map(item => item.name)].join(' ').toLowerCase();
+    if (query && !text.includes(query)) return false;
+    if (filter === 'ready' && !recipe.can_cook) return false;
+    if (filter === 'almost' && (recipe.can_cook || recipe.missing_ingredient_ids.length > 2)) return false;
+    return true;
+  });
+  $('food-count').textContent = `${recipes.length} recipe${recipes.length === 1 ? '' : 's'}`;
+  $('food-recipes').innerHTML = recipes.length ? recipes.map(recipe => `<article class="food-recipe-card ${recipe.can_cook ? 'is-ready' : ''}"><div class="food-recipe-card-head"><div><span class="food-match-pill">${recipe.can_cook ? '✓ Ready to cook' : `${recipe.match_percent}% match`}</span><h4>${escapeHtml(recipe.name)}</h4><p>${escapeHtml([recipe.cuisine, recipe.meal_type, `${recipe.servings} servings`].filter(Boolean).join(' · '))}</p></div><button class="module-action compact-action" type="button" data-food-delete-recipe="${recipe.id}">Archive</button></div><div class="food-recipe-ingredients">${recipe.ingredients.map(item => `<span class="food-ingredient-chip ${foodState.pantry.has(item.id) ? 'is-owned' : ''}">${escapeHtml(item.name)} <small>${escapeHtml(String(item.quantity))}${escapeHtml(item.unit)}</small></span>`).join('')}</div><div class="food-nutrition"><span><strong>${recipe.nutrition_per_serving.calories}</strong> kcal</span><span><strong>${recipe.nutrition_per_serving.protein}g</strong> protein</span><span><strong>${recipe.nutrition_per_serving.carbs}g</strong> carbs</span><span><strong>${recipe.nutrition_per_serving.fat}g</strong> fat</span></div>${recipe.missing_ingredient_ids.length ? `<p class="food-missing">Missing: ${recipe.ingredients.filter(item => recipe.missing_ingredient_ids.includes(item.id)).map(item => escapeHtml(item.name)).join(', ')}</p>` : ''}</article>`).join('') : '<p class="empty-cell">No matching recipes. Add a recipe or change the filters.</p>';
+  $('food-ingredients').innerHTML = foodState.ingredients.length ? foodState.ingredients.map(item => `<button class="food-ingredient-row ${foodState.pantry.has(item.id) ? 'is-selected' : ''}" type="button" data-food-pantry="${item.id}"><span><strong>${escapeHtml(item.name)}</strong><small>${escapeHtml(item.category || 'General')} · ${item.calories_per_100g} kcal / 100g</small></span><span class="food-nutrition-mini">P ${item.protein_per_100g}g · C ${item.carbs_per_100g}g · F ${item.fat_per_100g}g</span></button>`).join('') : '<p class="empty-cell">No ingredients yet.</p>';
+  $('food-pantry-picker').innerHTML = foodState.ingredients.map(item => `<button class="food-pantry-pill ${foodState.pantry.has(item.id) ? 'is-selected' : ''}" type="button" data-food-pantry="${item.id}">${escapeHtml(item.name)} ${foodState.pantry.has(item.id) ? '✓' : '+'}</button>`).join('');
+}
+
+function addFoodRecipeIngredientRow(item = {}) {
+  const row = document.createElement('div'); row.className = 'food-recipe-ingredient-row';
+  row.innerHTML = `<select class="food-recipe-ingredient-id" required><option value="">Choose ingredient…</option>${foodState.ingredients.map(ingredient => `<option value="${ingredient.id}" ${Number(item.ingredient_id) === ingredient.id ? 'selected' : ''}>${escapeHtml(ingredient.name)}</option>`).join('')}</select><input class="food-recipe-ingredient-quantity" type="number" min="0.1" step="0.1" placeholder="Qty" value="${item.quantity || ''}" required><input class="food-recipe-ingredient-unit" maxlength="20" value="${escapeHtml(item.unit || 'g')}" aria-label="Unit"><button class="module-action compact-action" type="button" aria-label="Remove ingredient">×</button>`;
+  row.querySelector('button').addEventListener('click', () => row.remove());
+  $('food-recipe-ingredient-rows').append(row);
+}
+
+function openFoodRecipeDialog() {
+  $('food-recipe-form').reset(); $('food-recipe-servings').value = 2; $('food-recipe-ingredient-rows').innerHTML = ''; addFoodRecipeIngredientRow(); $('food-recipe-dialog').showModal();
+}
+
+async function saveFoodIngredient(event) {
+  event.preventDefault();
+  try { await adminRequest('/api/v1/admin/food/ingredients', { method: 'POST', body: JSON.stringify({ name: $('food-ingredient-name').value.trim(), category: $('food-ingredient-category').value.trim() || null, unit: $('food-ingredient-unit').value.trim() || 'g', calories_per_100g: Number($('food-ingredient-calories').value || 0), protein_per_100g: Number($('food-ingredient-protein').value || 0), carbs_per_100g: Number($('food-ingredient-carbs').value || 0), fat_per_100g: Number($('food-ingredient-fat').value || 0), notes: $('food-ingredient-notes').value.trim() || null }) }); $('food-ingredient-dialog').close(); await loadFood(); } catch (error) { setStatus($('food-status'), error.message, 'error'); }
+}
+
+async function saveFoodRecipe(event) {
+  event.preventDefault();
+  const ingredients = [...document.querySelectorAll('.food-recipe-ingredient-row')].map(row => ({ ingredient_id: Number(row.querySelector('.food-recipe-ingredient-id').value), quantity: Number(row.querySelector('.food-recipe-ingredient-quantity').value), unit: row.querySelector('.food-recipe-ingredient-unit').value.trim() || 'g' })).filter(item => item.ingredient_id && item.quantity > 0);
+  try { if (!ingredients.length) throw new Error('Add at least one ingredient.'); await adminRequest('/api/v1/admin/food/recipes', { method: 'POST', body: JSON.stringify({ name: $('food-recipe-name').value.trim(), cuisine: $('food-recipe-cuisine').value.trim() || null, meal_type: $('food-recipe-meal').value || null, servings: Number($('food-recipe-servings').value || 1), prep_minutes: Number($('food-recipe-prep').value || 0) || null, cook_minutes: Number($('food-recipe-cook').value || 0) || null, tags: $('food-recipe-tags').value.split(',').map(value => value.trim()).filter(Boolean), description: $('food-recipe-description').value.trim() || null, instructions: $('food-recipe-instructions').value.trim() || null, ingredients }) }); $('food-recipe-dialog').close(); await loadFood(); } catch (error) { setStatus($('food-status'), error.message, 'error'); }
 }
 
 function showStockPanel(name) {
@@ -5250,6 +5303,28 @@ $('lead-detail-panel').addEventListener('click', event => {
   if (activityButton) loadLeadActivities(Number(activityButton.dataset.activityLoad));
   if (jobButton) saveLeadJob(Number(jobButton.dataset.jobSave), jobButton);
   if (quoteButton) copyLeadQuote(Number(quoteButton.dataset.copyQuote));
+});
+
+$('food-search').addEventListener('input', renderFood);
+$('food-view-filter').addEventListener('change', renderFood);
+$('food-new-ingredient').addEventListener('click', () => { $('food-ingredient-form').reset(); $('food-ingredient-unit').value = 'g'; $('food-ingredient-dialog').showModal(); });
+$('food-new-recipe').addEventListener('click', () => { if (!foodState.loaded) loadFood().then(openFoodRecipeDialog); else openFoodRecipeDialog(); });
+$('food-add-recipe-ingredient').addEventListener('click', () => addFoodRecipeIngredientRow());
+$('food-ingredient-close').addEventListener('click', () => $('food-ingredient-dialog').close());
+$('food-recipe-close').addEventListener('click', () => $('food-recipe-dialog').close());
+bindFormSubmit($('food-ingredient-form'), saveFoodIngredient);
+bindFormSubmit($('food-recipe-form'), saveFoodRecipe);
+document.querySelectorAll('#food-pantry-picker, #food-ingredients').forEach(container => container.addEventListener('click', event => {
+  const button = event.target.closest('[data-food-pantry]');
+  if (!button) return;
+  const id = Number(button.dataset.foodPantry);
+  if (foodState.pantry.has(id)) foodState.pantry.delete(id); else foodState.pantry.add(id);
+  loadFood();
+}));
+$('food-recipes').addEventListener('click', async event => {
+  const button = event.target.closest('[data-food-delete-recipe]');
+  if (!button || !window.confirm('Archive this recipe?')) return;
+  try { await adminRequest(`/api/v1/admin/food/recipes/${button.dataset.foodDeleteRecipe}`, { method: 'DELETE' }); await loadFood(); } catch (error) { setStatus($('food-status'), error.message, 'error'); }
 });
 
 fillBlogForm(null);

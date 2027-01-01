@@ -559,3 +559,49 @@ CREATE TABLE IF NOT EXISTS task_activities (
     created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
     FOREIGN KEY (task_id) REFERENCES tasks(id) ON DELETE CASCADE
 );
+
+CREATE TABLE IF NOT EXISTS food_ingredients (
+    id INTEGER PRIMARY KEY,
+    name TEXT NOT NULL,
+    category TEXT,
+    unit TEXT NOT NULL DEFAULT 'g',
+    calories_per_100g NUMERIC NOT NULL DEFAULT 0 CHECK (calories_per_100g >= 0),
+    protein_per_100g NUMERIC NOT NULL DEFAULT 0 CHECK (protein_per_100g >= 0),
+    carbs_per_100g NUMERIC NOT NULL DEFAULT 0 CHECK (carbs_per_100g >= 0),
+    fat_per_100g NUMERIC NOT NULL DEFAULT 0 CHECK (fat_per_100g >= 0),
+    notes TEXT,
+    archived_at TEXT,
+    created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+CREATE INDEX IF NOT EXISTS ix_food_ingredients_name ON food_ingredients(name);
+
+CREATE TABLE IF NOT EXISTS food_recipes (
+    id INTEGER PRIMARY KEY,
+    name TEXT NOT NULL,
+    description TEXT,
+    cuisine TEXT,
+    meal_type TEXT,
+    servings INTEGER NOT NULL DEFAULT 1 CHECK (servings > 0),
+    prep_minutes INTEGER CHECK (prep_minutes IS NULL OR prep_minutes >= 0),
+    cook_minutes INTEGER CHECK (cook_minutes IS NULL OR cook_minutes >= 0),
+    instructions TEXT,
+    tags_json TEXT NOT NULL DEFAULT '[]',
+    archived_at TEXT,
+    created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+CREATE INDEX IF NOT EXISTS ix_food_recipes_name ON food_recipes(name);
+
+CREATE TABLE IF NOT EXISTS food_recipe_ingredients (
+    recipe_id INTEGER NOT NULL,
+    ingredient_id INTEGER NOT NULL,
+    quantity NUMERIC NOT NULL CHECK (quantity > 0),
+    unit TEXT NOT NULL DEFAULT 'g',
+    is_optional INTEGER NOT NULL DEFAULT 0,
+    note TEXT,
+    PRIMARY KEY (recipe_id, ingredient_id),
+    FOREIGN KEY (recipe_id) REFERENCES food_recipes(id) ON DELETE CASCADE,
+    FOREIGN KEY (ingredient_id) REFERENCES food_ingredients(id) ON DELETE RESTRICT
+);
+CREATE INDEX IF NOT EXISTS ix_food_recipe_ingredients_ingredient ON food_recipe_ingredients(ingredient_id);

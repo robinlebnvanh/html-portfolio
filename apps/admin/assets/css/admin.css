@@ -2777,6 +2777,42 @@ kbd {
 .task-checklist-add { margin-top: 8px; }
 .task-checklist-add input { border: 1px solid #d7dee8; border-radius: 9px; flex: 1; min-height: 40px; padding: 0 11px; }
 
+.food-nav-item { color: #8b5cf6; }
+.food-section-header { align-items: flex-start; }
+.food-layout { display: grid; gap: 18px; grid-template-columns: minmax(0, 1.6fr) minmax(300px, 1fr); margin-top: 18px; }
+.food-toolbar { align-items: center; display: flex; gap: 10px; margin-top: 18px; }
+.food-toolbar .people-search { flex: 1; }
+.food-pantry-panel { align-items: flex-start; background: linear-gradient(135deg, #f6f1ff, #eef7ff); border: 1px solid #ddd3ff; border-radius: 16px; display: grid; gap: 18px; grid-template-columns: minmax(210px, .7fr) 1fr; padding: 18px; }
+.food-pantry-panel h4 { margin: 2px 0 5px; }
+.food-pantry-picker { display: flex; flex-wrap: wrap; gap: 8px; }
+.food-pantry-pill, .food-ingredient-chip { background: #fff; border: 1px solid #d9d1f8; border-radius: 999px; color: #5b3bb2; cursor: pointer; font-size: .78rem; padding: 7px 10px; }
+.food-pantry-pill.is-selected, .food-ingredient-chip.is-owned { background: #ede9fe; border-color: #8b5cf6; font-weight: 800; }
+.food-recipe-list, .food-ingredient-list { display: grid; gap: 11px; }
+.food-recipe-card { border: 1px solid #e1e7f0; border-radius: 14px; padding: 15px; }
+.food-recipe-card.is-ready { border-color: #9ed9b4; box-shadow: 0 4px 14px rgb(16 185 129 / 8%); }
+.food-recipe-card-head { align-items: flex-start; display: flex; gap: 10px; justify-content: space-between; }
+.food-recipe-card h4 { margin: 6px 0 3px; }
+.food-recipe-card p { color: #667085; font-size: .82rem; margin: 0; }
+.food-match-pill { background: #f2f4f7; border-radius: 999px; color: #667085; font-size: .7rem; font-weight: 800; padding: 4px 8px; }
+.food-recipe-card.is-ready .food-match-pill { background: #dcfae6; color: #067647; }
+.food-recipe-ingredients { display: flex; flex-wrap: wrap; gap: 7px; margin: 13px 0; }
+.food-ingredient-chip { cursor: default; font-size: .75rem; padding: 5px 8px; }
+.food-ingredient-chip small { color: #667085; margin-left: 3px; }
+.food-nutrition { border-top: 1px solid #edf0f5; display: flex; flex-wrap: wrap; gap: 14px; padding-top: 10px; color: #667085; font-size: .76rem; }
+.food-nutrition strong { color: #101828; }
+.food-missing { color: #b54708 !important; margin-top: 9px !important; }
+.food-ingredient-row { align-items: center; background: #fff; border: 1px solid #e1e7f0; border-radius: 11px; cursor: pointer; display: flex; gap: 12px; justify-content: space-between; padding: 11px; text-align: left; width: 100%; }
+.food-ingredient-row:hover, .food-ingredient-row.is-selected { background: #f8f5ff; border-color: #a78bfa; }
+.food-ingredient-row span:first-child { display: grid; gap: 3px; }
+.food-ingredient-row small, .food-nutrition-mini { color: #667085; font-size: .72rem; }
+.food-recipe-ingredient-editor { border-top: 1px solid #e5eaf1; margin: 16px 0; padding-top: 14px; }
+.food-recipe-ingredient-editor h5 { margin: 0; }
+.food-recipe-ingredient-row { display: grid; gap: 8px; grid-template-columns: minmax(0, 1fr) 100px 70px auto; margin-top: 9px; }
+.food-recipe-ingredient-row select, .food-recipe-ingredient-row input { border: 1px solid #d7dee8; border-radius: 9px; min-height: 40px; padding: 0 10px; }
+
+@media (max-width: 980px) { .food-layout, .food-pantry-panel { grid-template-columns: 1fr; } }
+@media (max-width: 640px) { .food-toolbar, .food-section-header { align-items: stretch; flex-direction: column; } .food-recipe-ingredient-row { grid-template-columns: 1fr 1fr 70px auto; } .food-recipe-ingredient-row select { grid-column: 1 / -1; } }
+
 @media (max-width: 980px) {
   .business-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .business-overview-grid, .cleaning-business-layout, .business-quote-layout { grid-template-columns: 1fr; }
