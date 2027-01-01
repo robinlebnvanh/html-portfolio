@@ -3496,6 +3496,7 @@ function fillPersonDialog(person = null) {
   const keys = ['full_name', 'preferred_name', 'first_name', 'last_name', 'email', 'phone', 'birthday', 'birthday_lunar', 'anniversary_date', 'anniversary_lunar', 'death_date', 'death_lunar', 'pronouns', 'relationship', 'organization', 'job_title', 'address', 'avatar_url', 'website_url', 'notes'];
   $('person-id').value = person?.id || ''; $('person-dialog-title').textContent = person ? 'Chỉnh sửa hồ sơ' : 'Thêm người';
   fields.forEach((field, index) => { $(`person-${field}`).value = person?.[keys[index]] || ''; });
+  $('person-death-fields').open = Boolean(person?.death_date || person?.death_lunar);
   $('person-date-reminders-enabled').checked = person?.date_reminders_enabled !== false;
   $('person-tags').value = (person?.tags || []).join(', '); $('person-archive').hidden = !person;
   $('person-custom-editor').innerHTML = peopleState.fields.map(field => peopleFieldInput(field, person?.custom_values?.[field.field_key])).join('');

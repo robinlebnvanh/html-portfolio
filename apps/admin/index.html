@@ -16,7 +16,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="assets/css/admin.css?v=20261231-people-important-dates-v1">
+  <link rel="stylesheet" href="assets/css/admin.css?v=20270101-people-date-ux-v2">
   <script src="assets/js/config.js"></script>
 </head>
 <body>
@@ -730,8 +730,13 @@
                     <label class="field"><span>Sinh nhật — lịch âm</span><input id="person-birthday-lunar" type="date"><small>Năm chỉ để tham chiếu; nhắc dùng tháng/ngày âm.</small></label>
                     <label class="field"><span>Kỷ niệm — lịch dương</span><input id="person-anniversary-date" type="date"></label>
                     <label class="field"><span>Kỷ niệm — lịch âm</span><input id="person-anniversary-lunar" type="date"></label>
-                    <label class="field"><span>Ngày mất — lịch dương</span><input id="person-death-date" type="date"></label>
-                    <label class="field"><span>Ngày mất — lịch âm</span><input id="person-death-lunar" type="date"><small>Phù hợp khi gia đình ghi nhớ theo lịch âm.</small></label>
+                    <details id="person-death-fields" class="person-death-fields">
+                      <summary><span>Thêm ngày mất <small>(không bắt buộc)</small></span><small>Chỉ mở khi bạn muốn lưu ngày tưởng niệm.</small></summary>
+                      <div class="form-grid two">
+                        <label class="field"><span>Ngày mất — lịch dương</span><input id="person-death-date" type="date"></label>
+                        <label class="field"><span>Ngày mất — lịch âm</span><input id="person-death-lunar" type="date"><small>Phù hợp khi gia đình ghi nhớ theo lịch âm.</small></label>
+                      </div>
+                    </details>
                   </div>
                   <label class="person-reminder-toggle"><input id="person-date-reminders-enabled" type="checkbox"><span><strong>Nhắc hằng năm</strong><small>Hiện nhắc trong Admin và gửi thông báo trình duyệt khi đến ngày.</small></span></label>
                 </div>
@@ -1046,6 +1051,6 @@
     </section>
   </main>
 
-  <script src="assets/js/admin.js?v=20261231-people-important-dates-v1"></script>
+  <script src="assets/js/admin.js?v=20270101-people-date-ux-v2"></script>
 </body>
 </html>
