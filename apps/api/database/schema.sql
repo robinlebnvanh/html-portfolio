@@ -325,6 +325,37 @@ CREATE INDEX IF NOT EXISTS ix_money_transactions_to_wallet ON money_transactions
 CREATE INDEX IF NOT EXISTS ix_money_wallets_currency ON money_wallets(currency);
 CREATE INDEX IF NOT EXISTS ix_money_categories_type_archived ON money_categories(category_type, archived_at);
 
+CREATE TABLE IF NOT EXISTS money_loans (
+    id INTEGER PRIMARY KEY,
+    direction TEXT NOT NULL CHECK (direction IN ('receivable', 'payable')),
+    counterparty TEXT NOT NULL,
+    principal_amount NUMERIC NOT NULL CHECK (principal_amount > 0),
+    currency TEXT NOT NULL CHECK (currency IN ('AUD', 'VND')),
+    start_date TEXT NOT NULL,
+    due_date TEXT,
+    interest_rate NUMERIC,
+    note TEXT,
+    status TEXT NOT NULL DEFAULT 'active' CHECK (status IN ('active', 'settled', 'overdue', 'cancelled')),
+    initial_transaction_id INTEGER REFERENCES money_transactions(id) ON DELETE RESTRICT,
+    created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE IF NOT EXISTS money_loan_payments (
+    id INTEGER PRIMARY KEY,
+    loan_id INTEGER NOT NULL REFERENCES money_loans(id) ON DELETE RESTRICT,
+    payment_date TEXT NOT NULL,
+    principal_amount NUMERIC NOT NULL DEFAULT 0 CHECK (principal_amount >= 0),
+    interest_amount NUMERIC NOT NULL DEFAULT 0 CHECK (interest_amount >= 0),
+    wallet_id INTEGER NOT NULL REFERENCES money_wallets(id) ON DELETE RESTRICT,
+    transaction_id INTEGER REFERENCES money_transactions(id) ON DELETE RESTRICT,
+    note TEXT,
+    created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE INDEX IF NOT EXISTS ix_money_loans_status_due_date ON money_loans(status, due_date);
+CREATE INDEX IF NOT EXISTS ix_money_loan_payments_loan ON money_loan_payments(loan_id);
+
 CREATE TABLE IF NOT EXISTS people (
     id INTEGER PRIMARY KEY,
     full_name TEXT NOT NULL,

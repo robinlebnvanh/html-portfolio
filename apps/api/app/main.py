@@ -57,6 +57,9 @@ from app.money_repository import (
     list_wallets,
     money_dashboard,
     money_overview,
+    list_loans,
+    create_loan,
+    create_loan_payment,
     seed_default_categories,
     update_category,
     update_transaction,
@@ -496,6 +499,26 @@ class MoneyTransactionUpdate(BaseModel):
     merchant: str | None = Field(default=None, max_length=160)
     note: str | None = Field(default=None, max_length=2000)
     status: Literal["planned", "cleared", "reconciled"] | None = None
+
+
+class MoneyLoanCreate(BaseModel):
+    direction: Literal["receivable", "payable"]
+    counterparty: str = Field(min_length=1, max_length=160)
+    principal_amount: float = Field(gt=0, le=1000000000000)
+    currency: Literal["AUD", "VND"]
+    start_date: str = Field(min_length=10, max_length=10)
+    due_date: str | None = Field(default=None, min_length=10, max_length=10)
+    interest_rate: float | None = Field(default=None, ge=0, le=1000)
+    wallet_id: int
+    note: str | None = Field(default=None, max_length=2000)
+
+
+class MoneyLoanPaymentCreate(BaseModel):
+    date: str = Field(min_length=10, max_length=10)
+    principal_amount: float = Field(default=0, ge=0, le=1000000000000)
+    interest_amount: float = Field(default=0, ge=0, le=1000000000000)
+    wallet_id: int
+    note: str | None = Field(default=None, max_length=2000)
 
 
 class CleaningPaymentTransactionCreate(BaseModel):
@@ -1122,6 +1145,33 @@ def admin_money_dashboard(currency: str | None = None) -> dict[str, Any]:
     try:
         with get_session() as session:
             return money_dashboard(session, currency)
+    except ValueError as error:
+        raise HTTPException(status_code=422, detail=str(error)) from error
+
+
+@app.get("/api/v1/admin/money/loans", tags=["money-admin"], dependencies=[Depends(require_admin_token)])
+def admin_money_loans(currency: str | None = None) -> dict[str, Any]:
+    try:
+        with get_session() as session:
+            return list_loans(session, currency)
+    except ValueError as error:
+        raise HTTPException(status_code=422, detail=str(error)) from error
+
+
+@app.post("/api/v1/admin/money/loans", status_code=status.HTTP_201_CREATED, tags=["money-admin"], dependencies=[Depends(require_admin_token)])
+def create_admin_money_loan(payload: MoneyLoanCreate) -> dict[str, Any]:
+    try:
+        with get_session() as session:
+            return {"loan": create_loan(session, payload.model_dump())}
+    except ValueError as error:
+        raise HTTPException(status_code=422, detail=str(error)) from error
+
+
+@app.post("/api/v1/admin/money/loans/{loan_id}/payments", status_code=status.HTTP_201_CREATED, tags=["money-admin"], dependencies=[Depends(require_admin_token)])
+def create_admin_money_loan_payment(loan_id: int, payload: MoneyLoanPaymentCreate) -> dict[str, Any]:
+    try:
+        with get_session() as session:
+            return {"loan": create_loan_payment(session, loan_id, payload.model_dump())}
     except ValueError as error:
         raise HTTPException(status_code=422, detail=str(error)) from error
 

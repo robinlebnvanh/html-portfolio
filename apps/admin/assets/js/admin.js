@@ -98,7 +98,7 @@ let draggedTaskId = null;
 let peopleState = { people: [], fields: [], selectedId: null, loaded: false, pageBlocks: [], pageSaveTimer: null, pagePreview: false };
 let companyState = { companies: [], fields: [], selectedId: null, loaded: false };
 let projectState = { projects: [], fields: [], selectedId: null, loaded: false };
-let moneyState = { wallets: [], categories: [], transactions: [], loaded: false };
+let moneyState = { wallets: [], categories: [], transactions: [], loans: [], loaded: false };
 const moneyExpandedCategories = new Set();
 let moneyPendingCleaningPaymentId = null;
 let moneyActiveView = 'overview';
@@ -2309,6 +2309,7 @@ function globalSearchRecordsFromData() {
   moneyState.wallets.forEach(wallet => add(globalSearchRecord({ type: 'Money · Ví', section: 'money', id: wallet.id, title: wallet.name, subtitle: `${wallet.currency} · Wallet`, detail: wallet.balance == null ? '' : `${wallet.currency} ${Number(wallet.balance).toLocaleString()}`, action: 'wallet' })));
   moneyState.categories.forEach(category => add(globalSearchRecord({ type: 'Money · Danh mục', section: 'money', id: category.id, title: category.name, subtitle: `${category.type || 'category'} · Category`, detail: category.parent?.name || '', action: 'category' })));
   moneyState.transactions.forEach(transaction => add(globalSearchRecord({ type: 'Money · Giao dịch', section: 'money', id: transaction.id, title: transaction.merchant || transaction.note || `Transaction #${transaction.id}`, subtitle: `${transaction.date || ''} · ${transaction.type || ''}`, detail: [transaction.wallet?.name, transaction.category?.name, transaction.amount && `${transaction.currency || ''} ${transaction.amount}`].filter(Boolean).join(' · '), action: 'transaction' })));
+  moneyState.loans.forEach(loan => add(globalSearchRecord({ type: 'Money · Khoản vay', section: 'money', id: loan.id, title: loan.counterparty, subtitle: `${loan.direction === 'receivable' ? 'Cho vay' : 'Đi vay'} · ${loan.currency}`, detail: `${loan.currency} ${loan.principal_outstanding} còn lại`, action: 'loan' })));
   return records;
 }
 
@@ -2327,7 +2328,7 @@ async function ensureGlobalSearchData() {
     adminRequest('/api/v1/admin/project-fields').then(payload => { projectState.fields = payload.fields || []; }),
     adminRequest('/api/v1/admin/tasks').then(payload => { taskState.tasks = payload.tasks || []; taskState.loaded = true; }),
     adminRequest('/api/v1/admin/task-fields').then(payload => { taskState.fields = payload.fields || []; }),
-    adminRequest('/api/v1/admin/money/dashboard').then(payload => { moneyState.wallets = payload.wallets?.wallets || []; moneyState.categories = payload.categories?.categories || []; moneyState.transactions = payload.transactions?.transactions || []; moneyState.loaded = true; }),
+    adminRequest('/api/v1/admin/money/dashboard').then(payload => { moneyState.wallets = payload.wallets?.wallets || []; moneyState.categories = payload.categories?.categories || []; moneyState.transactions = payload.transactions?.transactions || []; moneyState.loans = payload.loans?.loans || []; moneyState.loaded = true; }),
   ]).then(results => {
     globalSearchIndex = globalSearchRecordsFromData();
     globalSearchLoaded = true;
@@ -2395,6 +2396,7 @@ function openGlobalSearchResult(record) {
   if (record.action === 'wallet') openMoneyWalletDialog(moneyState.wallets.find(wallet => wallet.id === id) || null);
   if (record.action === 'category') openMoneyCategoryDialog(moneyState.categories.find(category => category.id === id) || null);
   if (record.action === 'transaction') openMoneyTransactionDialog(moneyState.transactions.find(transaction => transaction.id === id) || null);
+  if (record.action === 'loan') { const loan = moneyState.loans.find(item => item.id === id); setMoneyView('loans'); if (loan) openMoneyLoanPaymentDialog(loan); }
 }
 
 function shiftDateTimeValue(shift) {
@@ -3917,8 +3919,8 @@ function renderMoneyWallets() {
 }
 
 function setMoneyView(view) {
-  moneyActiveView = ['overview', 'transactions', 'categories'].includes(view) ? view : 'overview';
-  ['overview', 'transactions', 'categories'].forEach(panel => {
+  moneyActiveView = ['overview', 'transactions', 'loans', 'categories'].includes(view) ? view : 'overview';
+  ['overview', 'transactions', 'loans', 'categories'].forEach(panel => {
     $(`money-${panel}-panel`).hidden = panel !== moneyActiveView;
   });
   document.querySelectorAll('[data-money-view]').forEach(button => {
@@ -3993,6 +3995,20 @@ function renderMoneyTransactions() {
   }).join('')}</tbody></table>${pageCount > 1 ? `<div class="money-transaction-pagination"><button type="button" class="module-action compact-action" data-money-transaction-page="prev" ${moneyTransactionPage === 1 ? 'disabled' : ''}>← Trước</button><span>Trang ${moneyTransactionPage}/${pageCount}</span><button type="button" class="module-action compact-action" data-money-transaction-page="next" ${moneyTransactionPage === pageCount ? 'disabled' : ''}>Sau →</button></div>` : ''}` : '<div class="money-empty-state">Chưa có giao dịch trong bộ lọc này.</div>';
 }
 
+function renderMoneyLoans() {
+  const currency = moneyCurrencyFilter.value === 'all' ? null : moneyCurrencyFilter.value;
+  const loans = moneyState.loans.filter(loan => !currency || loan.currency === currency);
+  const totals = loans.reduce((acc, loan) => {
+    acc[loan.currency] ||= { receivable: 0, payable: 0 };
+    acc[loan.currency][loan.direction] += Number(loan.principal_outstanding || 0);
+    return acc;
+  }, {});
+  $('money-loan-summary').innerHTML = Object.entries(totals).map(([code, values]) => `<div class="money-loan-summary-card"><span>${escapeHtml(code)}</span><strong>Phải thu ${moneyFormat(values.receivable, code)}</strong><strong>Phải trả ${moneyFormat(values.payable, code)}</strong></div>`).join('') || '<p class="panel-note">Chưa có khoản vay.</p>';
+  const directionLabels = { receivable: 'Cho vay · phải thu', payable: 'Đi vay · phải trả' };
+  const statusLabels = { active: 'Đang mở', settled: 'Đã tất toán', overdue: 'Quá hạn', cancelled: 'Đã hủy' };
+  $('money-loans').innerHTML = loans.length ? `<table class="admin-table money-loan-table"><thead><tr><th>Loại</th><th>Đối tác</th><th>Ngày đến hạn</th><th>Dư nợ gốc</th><th>Trạng thái</th><th>Thao tác</th></tr></thead><tbody>${loans.map(loan => `<tr><td data-label="Loại"><span class="money-loan-badge ${loan.direction}">${directionLabels[loan.direction]}</span></td><td data-label="Đối tác"><strong>${escapeHtml(loan.counterparty)}</strong><small class="money-transaction-note">Gốc ${moneyFormat(loan.principal_amount, loan.currency)} · Đã trả ${moneyFormat(loan.principal_paid, loan.currency)}</small></td><td data-label="Đến hạn">${escapeHtml(loan.due_date || 'Không đặt')}</td><td data-label="Dư nợ" class="money-transaction-amount">${moneyFormat(loan.principal_outstanding, loan.currency)}</td><td data-label="Trạng thái"><span class="money-loan-status ${loan.status}">${statusLabels[loan.status] || loan.status}</span></td><td data-label="Thao tác"><div class="money-row-actions money-transaction-actions">${loan.status === 'active' ? `<button type="button" class="text-button" data-money-loan-pay="${loan.id}">Trả / thu</button>` : ''}</div></td></tr>`).join('')}</tbody></table>` : '<div class="money-empty-state">Chưa có khoản vay trong bộ lọc này.</div>';
+}
+
 function syncMoneyTransactionFilters() {
   const selectedWallet = moneyTransactionWallet;
   const selectedCategory = moneyTransactionCategory;
@@ -4036,8 +4052,8 @@ async function loadMoney() {
   try {
     const currency = moneyCurrencyFilter.value === 'all' ? '' : `?currency=${moneyCurrencyFilter.value}`;
     const payload = await adminRequest(`/api/v1/admin/money/dashboard${currency}`);
-    moneyState.wallets = payload.wallets?.wallets || []; moneyState.categories = payload.categories?.categories || []; moneyState.transactions = payload.transactions?.transactions || []; moneyState.loaded = true;
-    renderMoneyMetrics(payload.overview); renderMoneyWallets(); renderMoneyCategories(); syncMoneyTransactionOptions(); syncMoneyTransactionFilters(); renderMoneyTransactions();
+    moneyState.wallets = payload.wallets?.wallets || []; moneyState.categories = payload.categories?.categories || []; moneyState.transactions = payload.transactions?.transactions || []; moneyState.loans = payload.loans?.loans || []; moneyState.loaded = true;
+    renderMoneyMetrics(payload.overview); renderMoneyWallets(); renderMoneyCategories(); syncMoneyTransactionOptions(); syncMoneyTransactionFilters(); renderMoneyTransactions(); renderMoneyLoans();
     setStatus($('money-status'), `Đã tải ${moneyState.wallets.length} ví và ${moneyState.transactions.length} giao dịch.`, 'success');
   } catch (error) { setStatus($('money-status'), error.message, 'error'); }
 }
@@ -4165,6 +4181,52 @@ async function saveMoneyTransaction(event) {
   } catch (error) { setStatus($('money-status'), error.message, 'error'); }
 }
 
+function syncMoneyLoanWallets(currencyId, selectedId = '') {
+  const currency = $(currencyId).value;
+  const wallets = moneyState.wallets.filter(wallet => wallet.currency === currency);
+  const target = $(currencyId === 'money-loan-currency' ? 'money-loan-wallet' : 'money-loan-payment-wallet');
+  target.innerHTML = wallets.map(wallet => `<option value="${wallet.id}">${escapeHtml(wallet.name)} (${wallet.currency})</option>`).join('') || '<option value="">Chưa có ví phù hợp</option>';
+  if (selectedId && wallets.some(wallet => String(wallet.id) === String(selectedId))) target.value = selectedId;
+}
+
+function openMoneyLoanDialog() {
+  $('money-loan-form').reset();
+  $('money-loan-start-date').value = localDateIso();
+  syncMoneyLoanWallets('money-loan-currency');
+  $('money-loan-dialog').showModal();
+}
+
+async function saveMoneyLoan(event) {
+  event.preventDefault();
+  try {
+    await adminRequest('/api/v1/admin/money/loans', { method: 'POST', body: JSON.stringify({ direction: $('money-loan-direction').value, counterparty: $('money-loan-counterparty').value.trim(), principal_amount: Number($('money-loan-principal').value), currency: $('money-loan-currency').value, start_date: $('money-loan-start-date').value, due_date: $('money-loan-due-date').value || null, interest_rate: $('money-loan-interest-rate').value ? Number($('money-loan-interest-rate').value) : null, wallet_id: Number($('money-loan-wallet').value), note: $('money-loan-note').value.trim() || null }) });
+    $('money-loan-dialog').close(); await loadMoney();
+  } catch (error) { setStatus($('money-status'), error.message, 'error'); }
+}
+
+function openMoneyLoanPaymentDialog(loan) {
+  $('money-loan-payment-form').reset();
+  $('money-loan-payment-form').dataset.loanId = loan.id;
+  $('money-loan-payment-date').value = localDateIso();
+  $('money-loan-payment-principal').value = loan.principal_outstanding;
+  $('money-loan-payment-interest').value = 0;
+  $('money-loan-payment-help').textContent = `${loan.direction === 'receivable' ? 'Thu tiền từ' : 'Trả tiền cho'} ${loan.counterparty}. Còn gốc ${moneyFormat(loan.principal_outstanding, loan.currency)}.`;
+  const matchingWallet = moneyState.wallets.find(wallet => wallet.currency === loan.currency);
+  const target = $('money-loan-payment-wallet');
+  target.innerHTML = moneyState.wallets.filter(wallet => wallet.currency === loan.currency).map(wallet => `<option value="${wallet.id}">${escapeHtml(wallet.name)} (${wallet.currency})</option>`).join('') || '<option value="">Chưa có ví phù hợp</option>';
+  if (matchingWallet) target.value = matchingWallet.id;
+  $('money-loan-payment-dialog').showModal();
+}
+
+async function saveMoneyLoanPayment(event) {
+  event.preventDefault();
+  try {
+    const loanId = Number($('money-loan-payment-form').dataset.loanId);
+    await adminRequest(`/api/v1/admin/money/loans/${loanId}/payments`, { method: 'POST', body: JSON.stringify({ date: $('money-loan-payment-date').value, principal_amount: Number($('money-loan-payment-principal').value || 0), interest_amount: Number($('money-loan-payment-interest').value || 0), wallet_id: Number($('money-loan-payment-wallet').value), note: $('money-loan-payment-note').value.trim() || null }) });
+    $('money-loan-payment-dialog').close(); await loadMoney();
+  } catch (error) { setStatus($('money-status'), error.message, 'error'); }
+}
+
 bindFormSubmit(loginForm, async event => {
   event.preventDefault();
   const email = emailInput.value.trim();
@@ -4241,6 +4303,13 @@ $('money-categories').addEventListener('click', event => {
   renderMoneyCategories();
 });
 $('money-transaction-new').addEventListener('click', () => openMoneyTransactionDialog());
+$('money-loan-new').addEventListener('click', openMoneyLoanDialog);
+$('money-loans').addEventListener('click', event => {
+  const pay = event.target.closest('[data-money-loan-pay]');
+  if (!pay) return;
+  const loan = moneyState.loans.find(item => item.id === Number(pay.dataset.moneyLoanPay));
+  if (loan) openMoneyLoanPaymentDialog(loan);
+});
 $('money-transactions').addEventListener('click', event => {
   const edit = event.target.closest('[data-money-transaction-edit]');
   const remove = event.target.closest('[data-money-transaction-delete]');
@@ -4259,6 +4328,9 @@ $('money-category-delete').addEventListener('click', () => {
   if (categoryId) deleteMoneyCategory(categoryId);
 });
 bindFormSubmit($('money-transaction-form'), saveMoneyTransaction);
+bindFormSubmit($('money-loan-form'), saveMoneyLoan);
+bindFormSubmit($('money-loan-payment-form'), saveMoneyLoanPayment);
+$('money-loan-currency').addEventListener('change', () => syncMoneyLoanWallets('money-loan-currency'));
 $('money-category-type').addEventListener('change', () => {
   const currentParent = $('money-category-parent').value;
   syncMoneyCategoryParentOptions(Number($('money-category-id').value || 0));

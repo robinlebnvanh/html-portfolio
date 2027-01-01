@@ -11,6 +11,8 @@ from sqlalchemy.orm import Session
 
 from app.sqlalchemy_tables import (
     money_categories,
+    money_loan_payments,
+    money_loans,
     money_transactions,
     money_wallets,
     weekly_payments,
@@ -20,6 +22,7 @@ from app.sqlalchemy_tables import (
 SUPPORTED_CURRENCIES = {"AUD", "VND"}
 CATEGORY_TYPES = {"income", "expense"}
 TRANSACTION_TYPES = {"expense", "income", "transfer", "adjustment"}
+LOAN_DIRECTIONS = {"receivable", "payable"}
 MONEY_QUANTUM = Decimal("0.01")
 
 DEFAULT_CATEGORIES = (
@@ -400,8 +403,9 @@ def money_dashboard(session: Session, currency: str | None = None) -> dict[str, 
     wallets = list_wallets(session)
     categories = list_categories(session)
     transactions = list_transactions(session)
+    loans = list_loans(session, currency)
     overview = _money_overview_from_data(wallets["wallets"], transactions["transactions"], currency)
-    return {"overview": overview, "wallets": wallets, "categories": categories, "transactions": transactions}
+    return {"overview": overview, "wallets": wallets, "categories": categories, "transactions": transactions, "loans": loans}
 
 
 def create_cleaning_payment_transaction(session: Session, payment_id: int, wallet_id: int, category_id: int | None = None) -> dict[str, Any]:
@@ -412,3 +416,107 @@ def create_cleaning_payment_transaction(session: Session, payment_id: int, walle
         category = session.execute(select(money_categories).where(money_categories.c.name == "Cleaning", money_categories.c.category_type == "income")).mappings().first()
         category_id = category["id"] if category else None
     return create_transaction(session, {"date": payment["paid_at"], "type": "income", "amount": payment["received_amount"], "wallet_id": wallet_id, "category_id": category_id, "merchant": "Cleaning", "note": payment["note"], "source_type": "cleaning_weekly_payment", "source_id": payment_id})
+
+
+def _loan_date(value: str | None, field: str = "date", required: bool = True) -> str | None:
+    if value in (None, ""):
+        if required:
+            raise ValueError(f"{field} is required")
+        return None
+    return _date(value)
+
+
+def _loan_payment_totals(session: Session, loan_id: int) -> tuple[Decimal, Decimal]:
+    row = session.execute(select(func.coalesce(func.sum(money_loan_payments.c.principal_amount), 0).label("principal"), func.coalesce(func.sum(money_loan_payments.c.interest_amount), 0).label("interest")).where(money_loan_payments.c.loan_id == loan_id)).mappings().one()
+    return Decimal(str(row["principal"] or 0)), Decimal(str(row["interest"] or 0))
+
+
+def _loan(row: dict[str, Any], principal_paid: Decimal = Decimal("0"), interest_paid: Decimal = Decimal("0"), payments: list[dict[str, Any]] | None = None) -> dict[str, Any]:
+    principal = Decimal(str(row["principal_amount"] or 0))
+    return {
+        "id": row["id"], "direction": row["direction"], "counterparty": row["counterparty"],
+        "principal_amount": _money(principal), "currency": row["currency"], "start_date": row["start_date"],
+        "due_date": row["due_date"], "interest_rate": float(row["interest_rate"]) if row["interest_rate"] is not None else None,
+        "note": row["note"], "status": row["status"], "principal_paid": _money(principal_paid),
+        "principal_outstanding": _money(max(principal - principal_paid, Decimal("0"))), "interest_paid": _money(interest_paid),
+        "initial_transaction_id": row["initial_transaction_id"], "payments": payments or [],
+        "created_at": _iso(row["created_at"]), "updated_at": _iso(row["updated_at"]),
+    }
+
+
+def list_loans(session: Session, currency: str | None = None) -> dict[str, Any]:
+    if currency and str(currency).upper() not in SUPPORTED_CURRENCIES:
+        raise ValueError("currency must be AUD or VND")
+    query = select(money_loans)
+    if currency:
+        query = query.where(money_loans.c.currency == str(currency).upper())
+    rows = session.execute(query.order_by(desc(money_loans.c.start_date), desc(money_loans.c.id))).mappings().all()
+    result = []
+    for row in rows:
+        loan_row = dict(row)
+        if loan_row["status"] == "active" and loan_row["due_date"] and loan_row["due_date"] < datetime.now(UTC).date().isoformat():
+            loan_row["status"] = "overdue"
+        principal_paid, interest_paid = _loan_payment_totals(session, row["id"])
+        payment_rows = session.execute(select(money_loan_payments, money_wallets.c.name.label("wallet_name")).select_from(money_loan_payments.join(money_wallets, money_wallets.c.id == money_loan_payments.c.wallet_id)).where(money_loan_payments.c.loan_id == row["id"]).order_by(desc(money_loan_payments.c.payment_date), desc(money_loan_payments.c.id))).mappings().all()
+        payments = [{"id": item["id"], "date": item["payment_date"], "principal_amount": _money(item["principal_amount"]), "interest_amount": _money(item["interest_amount"]), "total_amount": _money(Decimal(str(item["principal_amount"] or 0)) + Decimal(str(item["interest_amount"] or 0))), "wallet_id": item["wallet_id"], "wallet_name": item["wallet_name"], "transaction_id": item["transaction_id"], "note": item["note"]} for item in payment_rows]
+        result.append(_loan(loan_row, principal_paid, interest_paid, payments))
+    totals = {code: {"receivable": 0, "payable": 0} for code in SUPPORTED_CURRENCIES}
+    for item in result:
+        totals[item["currency"]][item["direction"]] += item["principal_outstanding"]
+    return {"loans": result, "total": len(result), "totals": totals}
+
+
+def create_loan(session: Session, values: dict[str, Any]) -> dict[str, Any]:
+    direction = str(values.get("direction", "")).lower()
+    if direction not in LOAN_DIRECTIONS:
+        raise ValueError("direction must be receivable or payable")
+    counterparty = str(values.get("counterparty") or "").strip()
+    if not counterparty:
+        raise ValueError("counterparty must not be blank")
+    currency = str(values.get("currency", "")).upper()
+    if currency not in SUPPORTED_CURRENCIES:
+        raise ValueError("currency must be AUD or VND")
+    principal = Decimal(str(values.get("principal_amount", 0))).quantize(MONEY_QUANTUM)
+    if principal <= 0:
+        raise ValueError("principal_amount must be greater than zero")
+    start_date = _loan_date(values.get("start_date"), "start_date")
+    due_date = _loan_date(values.get("due_date"), "due_date", False)
+    if due_date and due_date < start_date:
+        raise ValueError("due_date must not be before start_date")
+    wallet = session.execute(select(money_wallets).where(money_wallets.c.id == values.get("wallet_id"), money_wallets.c.currency == currency)).mappings().first()
+    if not wallet:
+        raise ValueError("wallet not found or currency does not match")
+    result = session.execute(insert(money_loans).values(direction=direction, counterparty=counterparty, principal_amount=principal, currency=currency, start_date=start_date, due_date=due_date, interest_rate=values.get("interest_rate"), note=str(values.get("note") or "").strip() or None, status="active"))
+    loan_id = int(result.inserted_primary_key[0])
+    transaction = create_transaction(session, {"date": start_date, "type": "expense" if direction == "receivable" else "income", "amount": principal, "wallet_id": wallet["id"], "merchant": counterparty, "note": f"Khoản {'cho vay' if direction == 'receivable' else 'đi vay'} #{loan_id}", "source_type": "money_loan_initial", "source_id": loan_id})
+    session.execute(update(money_loans).where(money_loans.c.id == loan_id).values(initial_transaction_id=transaction["id"], updated_at=datetime.now(UTC)))
+    session.commit()
+    return next(item for item in list_loans(session, currency)["loans"] if item["id"] == loan_id)
+
+
+def create_loan_payment(session: Session, loan_id: int, values: dict[str, Any]) -> dict[str, Any]:
+    loan = session.execute(select(money_loans).where(money_loans.c.id == loan_id)).mappings().first()
+    if not loan:
+        raise ValueError("loan not found")
+    if loan["status"] in {"settled", "cancelled"}:
+        raise ValueError("loan is not open for payments")
+    payment_date = _loan_date(values.get("date"), "date")
+    principal = Decimal(str(values.get("principal_amount", 0))).quantize(MONEY_QUANTUM)
+    interest = Decimal(str(values.get("interest_amount", 0))).quantize(MONEY_QUANTUM)
+    if principal < 0 or interest < 0 or (principal + interest) <= 0:
+        raise ValueError("payment must include a positive principal or interest amount")
+    paid, _ = _loan_payment_totals(session, loan_id)
+    if paid + principal > Decimal(str(loan["principal_amount"] or 0)):
+        raise ValueError("principal payment exceeds outstanding principal")
+    wallet = session.execute(select(money_wallets).where(money_wallets.c.id == values.get("wallet_id"), money_wallets.c.currency == loan["currency"])).mappings().first()
+    if not wallet:
+        raise ValueError("wallet not found or currency does not match")
+    payment_result = session.execute(insert(money_loan_payments).values(loan_id=loan_id, payment_date=payment_date, principal_amount=principal, interest_amount=interest, wallet_id=wallet["id"], note=str(values.get("note") or "").strip() or None))
+    payment_id = int(payment_result.inserted_primary_key[0])
+    total = principal + interest
+    transaction = create_transaction(session, {"date": payment_date, "type": "income" if loan["direction"] == "receivable" else "expense", "amount": total, "wallet_id": wallet["id"], "merchant": loan["counterparty"], "note": f"Trả {'khoản cho vay' if loan['direction'] == 'receivable' else 'khoản đi vay'} #{loan_id} · Gốc {_money(principal)} · Lãi {_money(interest)}", "source_type": "money_loan_payment", "source_id": payment_id})
+    session.execute(update(money_loan_payments).where(money_loan_payments.c.id == payment_id).values(transaction_id=transaction["id"]))
+    if paid + principal == Decimal(str(loan["principal_amount"] or 0)):
+        session.execute(update(money_loans).where(money_loans.c.id == loan_id).values(status="settled", updated_at=datetime.now(UTC)))
+    session.commit()
+    return next(item for item in list_loans(session, loan["currency"])["loans"] if item["id"] == loan_id)

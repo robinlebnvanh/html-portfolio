@@ -84,6 +84,49 @@ def test_empty_wallet_can_be_deleted() -> None:
     assert list_wallets(db)["total"] == 0
 
 
+def test_loan_tracks_principal_separately_from_interest_and_wallet_cash() -> None:
+    from app.money_repository import create_loan, create_loan_payment, list_loans
+
+    db = session()
+    wallet = create_wallet(db, {"name": "Bank", "currency": "AUD", "opening_balance": 1000})
+    loan = create_loan(db, {
+        "direction": "receivable", "counterparty": "Alex", "principal_amount": 300,
+        "currency": "AUD", "start_date": "2027-01-01", "wallet_id": wallet["id"],
+    })
+    assert loan["principal_outstanding"] == 300
+    assert list_wallets(db)["wallets"][0]["balance"] == 700
+
+    updated = create_loan_payment(db, loan["id"], {
+        "date": "2027-01-02", "principal_amount": 100, "interest_amount": 10,
+        "wallet_id": wallet["id"],
+    })
+    assert updated["principal_outstanding"] == 200
+    assert updated["principal_paid"] == 100
+    assert updated["interest_paid"] == 10
+    assert list_wallets(db)["wallets"][0]["balance"] == 810
+    assert list_loans(db)["totals"]["AUD"]["receivable"] == 200
+
+
+def test_payable_loan_settles_and_rejects_excess_principal() -> None:
+    from app.money_repository import create_loan, create_loan_payment
+
+    db = session()
+    wallet = create_wallet(db, {"name": "Bank", "currency": "AUD", "opening_balance": 0})
+    loan = create_loan(db, {
+        "direction": "payable", "counterparty": "Bank", "principal_amount": 500,
+        "currency": "AUD", "start_date": "2027-01-01", "wallet_id": wallet["id"],
+    })
+    assert create_loan_payment(db, loan["id"], {
+        "date": "2027-01-02", "principal_amount": 500, "interest_amount": 25,
+        "wallet_id": wallet["id"],
+    })["status"] == "settled"
+    try:
+        create_loan_payment(db, loan["id"], {"date": "2027-01-03", "principal_amount": 1, "wallet_id": wallet["id"]})
+        assert False, "expected settled loan protection"
+    except ValueError as error:
+        assert "not open" in str(error)
+
+
 def test_custom_category_can_be_edited_but_used_category_cannot_be_deleted() -> None:
     db = session()
     wallet = create_wallet(db, {"name": "Bank", "currency": "AUD"})

@@ -438,6 +438,44 @@ money_transactions = sa.Table(
     sa.UniqueConstraint("source_type", "source_id", name="uq_money_transactions_source"),
 )
 
+money_loans = sa.Table(
+    "money_loans",
+    metadata,
+    sa.Column("id", sa.Integer, primary_key=True),
+    sa.Column("direction", sa.String(length=20), nullable=False),
+    sa.Column("counterparty", sa.String(length=160), nullable=False),
+    sa.Column("principal_amount", sa.Numeric(14, 2), nullable=False),
+    sa.Column("currency", sa.String(length=3), nullable=False),
+    sa.Column("start_date", sa.String(length=10), nullable=False),
+    sa.Column("due_date", sa.String(length=10)),
+    sa.Column("interest_rate", sa.Numeric(8, 4)),
+    sa.Column("note", sa.Text),
+    sa.Column("status", sa.String(length=20), nullable=False, server_default="active"),
+    sa.Column("initial_transaction_id", sa.Integer, sa.ForeignKey("money_transactions.id", ondelete="RESTRICT")),
+    sa.Column("created_at", sa.DateTime(timezone=True), nullable=False, server_default=sa.text("CURRENT_TIMESTAMP")),
+    sa.Column("updated_at", sa.DateTime(timezone=True), nullable=False, server_default=sa.text("CURRENT_TIMESTAMP")),
+    sa.CheckConstraint("direction IN ('receivable', 'payable')", name="ck_money_loans_direction"),
+    sa.CheckConstraint("currency IN ('AUD', 'VND')", name="ck_money_loans_currency"),
+    sa.CheckConstraint("principal_amount > 0", name="ck_money_loans_principal"),
+    sa.CheckConstraint("status IN ('active', 'settled', 'overdue', 'cancelled')", name="ck_money_loans_status"),
+)
+
+money_loan_payments = sa.Table(
+    "money_loan_payments",
+    metadata,
+    sa.Column("id", sa.Integer, primary_key=True),
+    sa.Column("loan_id", sa.Integer, sa.ForeignKey("money_loans.id", ondelete="RESTRICT"), nullable=False),
+    sa.Column("payment_date", sa.String(length=10), nullable=False),
+    sa.Column("principal_amount", sa.Numeric(14, 2), nullable=False),
+    sa.Column("interest_amount", sa.Numeric(14, 2), nullable=False, server_default="0"),
+    sa.Column("wallet_id", sa.Integer, sa.ForeignKey("money_wallets.id", ondelete="RESTRICT"), nullable=False),
+    sa.Column("transaction_id", sa.Integer, sa.ForeignKey("money_transactions.id", ondelete="RESTRICT")),
+    sa.Column("note", sa.Text),
+    sa.Column("created_at", sa.DateTime(timezone=True), nullable=False, server_default=sa.text("CURRENT_TIMESTAMP")),
+    sa.CheckConstraint("principal_amount >= 0", name="ck_money_loan_payments_principal"),
+    sa.CheckConstraint("interest_amount >= 0", name="ck_money_loan_payments_interest"),
+)
+
 people = sa.Table(
     "people",
     metadata,

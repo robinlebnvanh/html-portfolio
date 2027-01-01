@@ -1283,12 +1283,24 @@ kbd {
 .money-transaction-amount.transfer { color: var(--muted); }
 .money-transaction-actions { justify-content: flex-end; margin-top: 0; }
 .money-empty-state { padding: 2rem 1rem; color: var(--muted); text-align: center; }
+.money-loan-summary { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin: 0 0 16px; }
+.money-loan-summary-card { display: grid; gap: 5px; border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; background: var(--surface-muted); }
+.money-loan-summary-card span { color: var(--muted); font-family: var(--mono); font-size: .72rem; font-weight: 800; }
+.money-loan-summary-card strong { font-size: .82rem; }
+.money-loan-badge, .money-loan-status { display: inline-flex; align-items: center; border-radius: 999px; padding: .28rem .5rem; font-size: .7rem; font-weight: 800; white-space: nowrap; }
+.money-loan-badge.receivable { background: #e8fbf1; color: #24754a; }
+.money-loan-badge.payable { background: #fff0ed; color: #b53a32; }
+.money-loan-status.active { background: #edf0ff; color: #5265c9; }
+.money-loan-status.settled { background: #e8fbf1; color: #24754a; }
+.money-loan-status.overdue { background: #fff0ed; color: #b53a32; }
+.money-loan-table { min-width: 820px; }
 .money-transactions-block { overflow: hidden; }
 @media (max-width: 1000px) { .money-section .shift-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 800px) { .money-hero { min-height: 0; padding: 24px; align-items: start; } .money-hero .form-actions { justify-content: flex-start; margin-top: 8px; } .money-tabs { width: 100%; } .money-tab { flex: 1; } }
 @media (max-width: 560px) { .money-section .shift-metrics { grid-template-columns: 1fr 1fr; gap: 9px; } .money-metric-card { min-height: 132px; padding: 15px; } .money-metric-card strong { font-size: .98rem; } .money-metric-label { margin-bottom: 12px !important; } .money-metric-label i { width: 26px; height: 26px; } }
 @media (max-width: 560px) { .money-category-toolbar { width: 100%; justify-content: stretch; } .money-category-search { flex: 1 1 150px; min-width: 0; } .money-category-toolbar .compact-action { flex: 0 0 auto; } }
 @media (max-width: 560px) { .money-transaction-toolbar { align-items: stretch; } .money-transaction-search, .money-transaction-filter { flex: 1 1 100%; } .money-transaction-toolbar .compact-action { flex: 0 0 auto; } .money-transaction-count { align-self: center; } }
+@media (max-width: 560px) { .money-loan-summary { grid-template-columns: 1fr; } }
 
 .shift-view-tabs {
   display: inline-grid;
