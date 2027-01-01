@@ -34,7 +34,7 @@ def _recipe(session: Session, row: Any) -> dict[str, Any]:
         nutrition["fat"] += _num(link["fat_per_100g"]) * ratio
         ingredients.append({"id": link["ingredient_id"], "name": link["name"], "quantity": _num(link["quantity"]), "unit": link["unit"], "is_optional": bool(link["is_optional"]), "note": link["note"]})
     servings = max(int(row["servings"] or 1), 1)
-    return {"id": row["id"], "name": row["name"], "description": row["description"], "cuisine": row["cuisine"], "meal_type": row["meal_type"], "servings": servings, "prep_minutes": row["prep_minutes"], "cook_minutes": row["cook_minutes"], "instructions": row["instructions"], "tags": json.loads(row["tags_json"] or "[]"), "ingredients": ingredients, "nutrition": {key: _num(value) for key, value in nutrition.items()}, "nutrition_per_serving": {key: _num(value / servings) for key, value in nutrition.items()}}
+    return {"id": row["id"], "name": row["name"], "image_url": row["image_url"], "description": row["description"], "cuisine": row["cuisine"], "meal_type": row["meal_type"], "servings": servings, "prep_minutes": row["prep_minutes"], "cook_minutes": row["cook_minutes"], "instructions": row["instructions"], "tags": json.loads(row["tags_json"] or "[]"), "ingredients": ingredients, "nutrition": {key: _num(value) for key, value in nutrition.items()}, "nutrition_per_serving": {key: _num(value / servings) for key, value in nutrition.items()}}
 
 
 def list_food(session: Session, query: str | None = None, pantry_ids: list[int] | None = None) -> dict[str, Any]:
@@ -80,7 +80,7 @@ def create_recipe(session: Session, values: dict[str, Any]) -> dict[str, Any]:
     ingredient_ids = {int(item["ingredient_id"]) for item in links}
     existing = {row[0] for row in session.execute(select(food_ingredients.c.id).where(food_ingredients.c.id.in_(ingredient_ids), food_ingredients.c.archived_at.is_(None)))}
     if existing != ingredient_ids: raise ValueError("one or more ingredients do not exist")
-    result = session.execute(insert(food_recipes).values(name=name, description=values.get("description"), cuisine=values.get("cuisine"), meal_type=values.get("meal_type"), servings=values.get("servings", 1), prep_minutes=values.get("prep_minutes"), cook_minutes=values.get("cook_minutes"), instructions=values.get("instructions"), tags_json=json.dumps(values.get("tags") or [], ensure_ascii=False)))
+    result = session.execute(insert(food_recipes).values(name=name, image_url=values.get("image_url"), description=values.get("description"), cuisine=values.get("cuisine"), meal_type=values.get("meal_type"), servings=values.get("servings", 1), prep_minutes=values.get("prep_minutes"), cook_minutes=values.get("cook_minutes"), instructions=values.get("instructions"), tags_json=json.dumps(values.get("tags") or [], ensure_ascii=False)))
     recipe_id = int(result.inserted_primary_key[0])
     session.execute(insert(food_recipe_ingredients), [{"recipe_id": recipe_id, "ingredient_id": int(item["ingredient_id"]), "quantity": item["quantity"], "unit": item.get("unit") or "g", "is_optional": bool(item.get("is_optional", False)), "note": item.get("note")} for item in links])
     session.commit()

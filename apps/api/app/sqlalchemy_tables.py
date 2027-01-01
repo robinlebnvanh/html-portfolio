@@ -751,7 +751,7 @@ food_ingredients = sa.Table(
 
 food_recipes = sa.Table(
     "food_recipes", metadata,
-    sa.Column("id", sa.Integer, primary_key=True), sa.Column("name", sa.String(200), nullable=False),
+    sa.Column("id", sa.Integer, primary_key=True), sa.Column("name", sa.String(200), nullable=False), sa.Column("image_url", sa.String(1000)),
     sa.Column("description", sa.Text), sa.Column("cuisine", sa.String(80)), sa.Column("meal_type", sa.String(80)),
     sa.Column("servings", sa.Integer, nullable=False, server_default="1"), sa.Column("prep_minutes", sa.Integer),
     sa.Column("cook_minutes", sa.Integer), sa.Column("instructions", sa.Text), sa.Column("tags_json", sa.Text, nullable=False, server_default="[]"),

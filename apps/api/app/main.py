@@ -764,6 +764,7 @@ class FoodRecipeIngredient(BaseModel):
 
 class FoodRecipeCreate(BaseModel):
     name: str = Field(min_length=1, max_length=200)
+    image_url: str | None = Field(default=None, max_length=1000)
     description: str | None = Field(default=None, max_length=3000)
     cuisine: str | None = Field(default=None, max_length=80)
     meal_type: str | None = Field(default=None, max_length=80)

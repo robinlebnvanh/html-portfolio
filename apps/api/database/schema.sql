@@ -579,6 +579,7 @@ CREATE INDEX IF NOT EXISTS ix_food_ingredients_name ON food_ingredients(name);
 CREATE TABLE IF NOT EXISTS food_recipes (
     id INTEGER PRIMARY KEY,
     name TEXT NOT NULL,
+    image_url TEXT,
     description TEXT,
     cuisine TEXT,
     meal_type TEXT,
