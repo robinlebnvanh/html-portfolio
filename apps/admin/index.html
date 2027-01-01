@@ -16,7 +16,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="assets/css/admin.css?v=20270101-people-date-ux-v2">
+  <link rel="stylesheet" href="assets/css/admin.css?v=20270101-people-lunar-input-v1">
   <script src="assets/js/config.js"></script>
 </head>
 <body>
@@ -727,14 +727,14 @@
                 <div class="person-date-fields">
                   <div class="person-date-fields-heading"><strong>Ngày quan trọng</strong><small>Lưu được cả ngày dương và ngày âm tương ứng để nhắc lại hằng năm.</small></div>
                   <div class="form-grid two">
-                    <label class="field"><span>Sinh nhật — lịch âm</span><input id="person-birthday-lunar" type="date"><small>Năm chỉ để tham chiếu; nhắc dùng tháng/ngày âm.</small></label>
+                    <div class="field"><span>Sinh nhật — lịch âm</span><div class="lunar-date-input"><input id="person-birthday-lunar-day" type="number" min="1" max="30" placeholder="Ngày" aria-label="Ngày âm sinh nhật"><input id="person-birthday-lunar-month" type="number" min="1" max="12" placeholder="Tháng" aria-label="Tháng âm sinh nhật"><input id="person-birthday-lunar-year" type="number" min="1900" max="2200" placeholder="Năm" aria-label="Năm tham chiếu sinh nhật âm"></div><small>Nhập ngày/tháng âm; năm chỉ để tham chiếu.</small></div>
                     <label class="field"><span>Kỷ niệm — lịch dương</span><input id="person-anniversary-date" type="date"></label>
-                    <label class="field"><span>Kỷ niệm — lịch âm</span><input id="person-anniversary-lunar" type="date"></label>
+                    <div class="field"><span>Kỷ niệm — lịch âm</span><div class="lunar-date-input"><input id="person-anniversary-lunar-day" type="number" min="1" max="30" placeholder="Ngày" aria-label="Ngày âm kỷ niệm"><input id="person-anniversary-lunar-month" type="number" min="1" max="12" placeholder="Tháng" aria-label="Tháng âm kỷ niệm"><input id="person-anniversary-lunar-year" type="number" min="1900" max="2200" placeholder="Năm" aria-label="Năm tham chiếu kỷ niệm âm"></div><small>Nhập ngày/tháng âm; năm chỉ để tham chiếu.</small></div>
                     <details id="person-death-fields" class="person-death-fields">
                       <summary><span>Thêm ngày mất <small>(không bắt buộc)</small></span><small>Chỉ mở khi bạn muốn lưu ngày tưởng niệm.</small></summary>
                       <div class="form-grid two">
                         <label class="field"><span>Ngày mất — lịch dương</span><input id="person-death-date" type="date"></label>
-                        <label class="field"><span>Ngày mất — lịch âm</span><input id="person-death-lunar" type="date"><small>Phù hợp khi gia đình ghi nhớ theo lịch âm.</small></label>
+                        <div class="field"><span>Ngày mất — lịch âm</span><div class="lunar-date-input"><input id="person-death-lunar-day" type="number" min="1" max="30" placeholder="Ngày" aria-label="Ngày âm mất"><input id="person-death-lunar-month" type="number" min="1" max="12" placeholder="Tháng" aria-label="Tháng âm mất"><input id="person-death-lunar-year" type="number" min="1900" max="2200" placeholder="Năm tham chiếu ngày mất âm"></div><small>Nhập ngày/tháng âm; năm chỉ để tham chiếu.</small></div>
                       </div>
                     </details>
                   </div>
@@ -1051,6 +1051,6 @@
     </section>
   </main>
 
-  <script src="assets/js/admin.js?v=20270101-people-date-ux-v2"></script>
+  <script src="assets/js/admin.js?v=20270101-people-lunar-input-v1"></script>
 </body>
 </html>

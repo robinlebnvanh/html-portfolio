@@ -3410,6 +3410,26 @@ function dateParts(value) {
   return match ? { year: Number(match[1]), month: Number(match[2]), day: Number(match[3]) } : null;
 }
 
+function setLunarDateFields(prefix, value) {
+  const parts = dateParts(value);
+  $(`person-${prefix}-day`).value = parts?.day || '';
+  $(`person-${prefix}-month`).value = parts?.month || '';
+  $(`person-${prefix}-year`).value = parts?.year || '';
+}
+
+function readLunarDate(prefix) {
+  const day = $(`person-${prefix}-day`).value.trim();
+  const month = $(`person-${prefix}-month`).value.trim();
+  const year = $(`person-${prefix}-year`).value.trim();
+  if (!day && !month && !year) return null;
+  if (!day || !month || !year) throw new Error('Lịch âm cần đủ ngày, tháng và năm tham chiếu.');
+  const numbers = { day: Number(day), month: Number(month), year: Number(year) };
+  if (!Number.isInteger(numbers.day) || numbers.day < 1 || numbers.day > 30 || !Number.isInteger(numbers.month) || numbers.month < 1 || numbers.month > 12 || !Number.isInteger(numbers.year) || numbers.year < 1900 || numbers.year > 2200) {
+    throw new Error('Ngày âm không hợp lệ. Ngày từ 1–30, tháng từ 1–12, năm từ 1900–2200.');
+  }
+  return `${numbers.year.toString().padStart(4, '0')}-${numbers.month.toString().padStart(2, '0')}-${numbers.day.toString().padStart(2, '0')}`;
+}
+
 function solarDateMatches(value, date = new Date()) {
   const parts = dateParts(value);
   return parts && parts.month === date.getMonth() + 1 && parts.day === date.getDate();
@@ -3492,10 +3512,13 @@ function checkPeopleDateReminders() {
 }
 
 function fillPersonDialog(person = null) {
-  const fields = ['full-name', 'preferred-name', 'first-name', 'last-name', 'email', 'phone', 'birthday', 'birthday-lunar', 'anniversary-date', 'anniversary-lunar', 'death-date', 'death-lunar', 'pronouns', 'relationship', 'organization', 'job-title', 'address', 'avatar-url', 'website-url', 'notes'];
-  const keys = ['full_name', 'preferred_name', 'first_name', 'last_name', 'email', 'phone', 'birthday', 'birthday_lunar', 'anniversary_date', 'anniversary_lunar', 'death_date', 'death_lunar', 'pronouns', 'relationship', 'organization', 'job_title', 'address', 'avatar_url', 'website_url', 'notes'];
+  const fields = ['full-name', 'preferred-name', 'first-name', 'last-name', 'email', 'phone', 'birthday', 'anniversary-date', 'death-date', 'pronouns', 'relationship', 'organization', 'job-title', 'address', 'avatar-url', 'website-url', 'notes'];
+  const keys = ['full_name', 'preferred_name', 'first_name', 'last_name', 'email', 'phone', 'birthday', 'anniversary_date', 'death_date', 'pronouns', 'relationship', 'organization', 'job_title', 'address', 'avatar_url', 'website_url', 'notes'];
   $('person-id').value = person?.id || ''; $('person-dialog-title').textContent = person ? 'Chỉnh sửa hồ sơ' : 'Thêm người';
   fields.forEach((field, index) => { $(`person-${field}`).value = person?.[keys[index]] || ''; });
+  setLunarDateFields('birthday-lunar', person?.birthday_lunar);
+  setLunarDateFields('anniversary-lunar', person?.anniversary_lunar);
+  setLunarDateFields('death-lunar', person?.death_lunar);
   $('person-death-fields').open = Boolean(person?.death_date || person?.death_lunar);
   $('person-date-reminders-enabled').checked = person?.date_reminders_enabled !== false;
   $('person-tags').value = (person?.tags || []).join(', '); $('person-archive').hidden = !person;
@@ -3509,8 +3532,11 @@ function openPersonDialog(personId = null) {
 
 function personPayloadFromForm() {
   const payload = {};
-  const mapping = { 'full-name': 'full_name', 'preferred-name': 'preferred_name', 'first-name': 'first_name', 'last-name': 'last_name', email: 'email', phone: 'phone', birthday: 'birthday', 'birthday-lunar': 'birthday_lunar', 'anniversary-date': 'anniversary_date', 'anniversary-lunar': 'anniversary_lunar', 'death-date': 'death_date', 'death-lunar': 'death_lunar', pronouns: 'pronouns', relationship: 'relationship', organization: 'organization', 'job-title': 'job_title', address: 'address', 'avatar-url': 'avatar_url', 'website-url': 'website_url', notes: 'notes' };
+  const mapping = { 'full-name': 'full_name', 'preferred-name': 'preferred_name', 'first-name': 'first_name', 'last-name': 'last_name', email: 'email', phone: 'phone', birthday: 'birthday', 'anniversary-date': 'anniversary_date', 'death-date': 'death_date', pronouns: 'pronouns', relationship: 'relationship', organization: 'organization', 'job-title': 'job_title', address: 'address', 'avatar-url': 'avatar_url', 'website-url': 'website_url', notes: 'notes' };
   Object.entries(mapping).forEach(([id, key]) => { payload[key] = $(`person-${id}`).value.trim() || null; });
+  payload.birthday_lunar = readLunarDate('birthday-lunar');
+  payload.anniversary_lunar = readLunarDate('anniversary-lunar');
+  payload.death_lunar = readLunarDate('death-lunar');
   payload.date_reminders_enabled = $('person-date-reminders-enabled').checked;
   payload.tags = $('person-tags').value.split(',').map(tag => tag.trim()).filter(Boolean);
   payload.custom_values = {};

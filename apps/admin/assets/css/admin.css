@@ -2470,6 +2470,8 @@ kbd {
 .person-date-fields-heading small,
 .person-date-fields .field small,
 .person-reminder-toggle small { color: #667085; display: block; font-size: .72rem; font-weight: 500; margin-top: 4px; }
+.lunar-date-input { display: grid; grid-template-columns: 1fr 1fr 1.25fr; gap: 7px; margin-top: 7px; }
+.lunar-date-input input { min-width: 0; }
 .person-reminder-toggle { align-items: flex-start; display: flex; gap: 9px; margin-top: 12px; }
 .person-reminder-toggle input { margin-top: 3px; }
 .person-reminder-toggle span { color: #344054; font-size: .84rem; }
