@@ -96,7 +96,7 @@ from app.shift_repository import (
     upsert_weekly_payment,
     update_shift,
 )
-from app.food_repository import create_ingredient, create_recipe, delete_recipe, list_food, update_ingredient
+from app.food_repository import create_ingredient, create_recipe, delete_recipe, list_food, update_ingredient, update_recipe
 from app.task_repository import (
     archive_custom_field,
     archive_task,
@@ -776,6 +776,20 @@ class FoodRecipeCreate(BaseModel):
     ingredients: list[FoodRecipeIngredient] = Field(min_length=1, max_length=100)
 
 
+class FoodRecipeUpdate(BaseModel):
+    name: str | None = Field(default=None, min_length=1, max_length=200)
+    image_url: str | None = Field(default=None, max_length=1000)
+    description: str | None = Field(default=None, max_length=3000)
+    cuisine: str | None = Field(default=None, max_length=80)
+    meal_type: str | None = Field(default=None, max_length=80)
+    servings: int | None = Field(default=None, ge=1, le=100)
+    prep_minutes: int | None = Field(default=None, ge=0, le=10000)
+    cook_minutes: int | None = Field(default=None, ge=0, le=10000)
+    instructions: str | None = Field(default=None, max_length=10000)
+    tags: list[str] | None = Field(default=None, max_length=30)
+    ingredients: list[FoodRecipeIngredient] | None = Field(default=None, max_length=100)
+
+
 PostLimit = Annotated[int, Query(ge=1, le=20)]
 PostOffset = Annotated[int, Query(ge=0)]
 AdminPostStatus = Annotated[Literal["all", "draft", "published"], Query()]
@@ -1093,6 +1107,18 @@ def admin_create_food_recipe(payload: FoodRecipeCreate) -> dict[str, Any]:
             return {"recipe": create_recipe(session, payload.model_dump())}
     except ValueError as error:
         raise HTTPException(status_code=422, detail=str(error)) from error
+
+
+@app.patch("/api/v1/admin/food/recipes/{recipe_id}", tags=["food-admin"], dependencies=[Depends(require_admin_token)])
+def admin_update_food_recipe(recipe_id: int, payload: FoodRecipeUpdate) -> dict[str, Any]:
+    try:
+        with get_session() as session:
+            recipe = update_recipe(session, recipe_id, payload.model_dump(exclude_unset=True))
+    except ValueError as error:
+        raise HTTPException(status_code=422, detail=str(error)) from error
+    if recipe is None:
+        raise HTTPException(status_code=404, detail="recipe not found")
+    return {"recipe": recipe}
 
 
 @app.delete("/api/v1/admin/food/recipes/{recipe_id}", status_code=status.HTTP_204_NO_CONTENT, tags=["food-admin"], dependencies=[Depends(require_admin_token)])

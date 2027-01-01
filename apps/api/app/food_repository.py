@@ -87,6 +87,33 @@ def create_recipe(session: Session, values: dict[str, Any]) -> dict[str, Any]:
     return _recipe(session, session.execute(select(food_recipes).where(food_recipes.c.id == recipe_id)).mappings().one())
 
 
+def update_recipe(session: Session, recipe_id: int, values: dict[str, Any]) -> dict[str, Any] | None:
+    existing = session.execute(select(food_recipes).where(food_recipes.c.id == recipe_id, food_recipes.c.archived_at.is_(None))).mappings().first()
+    if not existing:
+        return None
+    links = values.get("ingredients")
+    if links is not None:
+        if not links:
+            raise ValueError("recipe needs at least one ingredient")
+        ingredient_ids = {int(item["ingredient_id"]) for item in links}
+        valid_ids = {row[0] for row in session.execute(select(food_ingredients.c.id).where(food_ingredients.c.id.in_(ingredient_ids), food_ingredients.c.archived_at.is_(None)))}
+        if valid_ids != ingredient_ids:
+            raise ValueError("one or more ingredients do not exist")
+    changes = {}
+    for key in ("name", "image_url", "description", "cuisine", "meal_type", "servings", "prep_minutes", "cook_minutes", "instructions"):
+        if key in values:
+            changes[key] = values[key]
+    if "tags" in values:
+        changes["tags_json"] = json.dumps(values["tags"] or [], ensure_ascii=False)
+    if changes:
+        session.execute(update(food_recipes).where(food_recipes.c.id == recipe_id).values(**changes))
+    if links is not None:
+        session.execute(delete(food_recipe_ingredients).where(food_recipe_ingredients.c.recipe_id == recipe_id))
+        session.execute(insert(food_recipe_ingredients), [{"recipe_id": recipe_id, "ingredient_id": int(item["ingredient_id"]), "quantity": item["quantity"], "unit": item.get("unit") or "g", "is_optional": bool(item.get("is_optional", False)), "note": item.get("note")} for item in links])
+    session.commit()
+    return _recipe(session, session.execute(select(food_recipes).where(food_recipes.c.id == recipe_id)).mappings().one())
+
+
 def delete_recipe(session: Session, recipe_id: int) -> bool:
     result = session.execute(update(food_recipes).where(food_recipes.c.id == recipe_id, food_recipes.c.archived_at.is_(None)).values(archived_at="archived"))
     session.commit()

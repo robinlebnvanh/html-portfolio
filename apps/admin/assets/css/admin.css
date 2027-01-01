@@ -2795,6 +2795,7 @@ kbd {
 .food-recipe-image:not(.is-placeholder) span { display: none; }
 .food-recipe-card.is-ready { border-color: #9ed9b4; box-shadow: 0 4px 14px rgb(16 185 129 / 8%); }
 .food-recipe-card-head { align-items: flex-start; display: flex; gap: 10px; justify-content: space-between; }
+.food-card-actions { display: flex; gap: 6px; }
 .food-recipe-card h4 { margin: 6px 0 3px; }
 .food-recipe-card p { color: #667085; font-size: .82rem; margin: 0; }
 .food-match-pill { background: #f2f4f7; border-radius: 999px; color: #667085; font-size: .7rem; font-weight: 800; padding: 4px 8px; }
