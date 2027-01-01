@@ -1,4 +1,4 @@
-const CACHE_NAME = 'robin-admin-shell-v17-money-months';
+const CACHE_NAME = 'robin-admin-shell-v18-money-month-label';
 const APP_SHELL = [
   './',
   './index.html',
@@ -6,7 +6,7 @@ const APP_SHELL = [
   './manifest.webmanifest',
   './assets/css/admin.css?v=20270101-money-months-v1',
   './assets/js/config.js',
-  './assets/js/admin.js?v=20270101-money-months-v1',
+  './assets/js/admin.js?v=20270101-money-months-v2',
   './assets/icons/admin-180.png',
   './assets/icons/admin-192.png',
   './assets/icons/admin-512.png',

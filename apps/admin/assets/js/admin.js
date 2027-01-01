@@ -4011,7 +4011,7 @@ function moneyCategoryOptions(type = '') {
 function moneyMonthLabel(key) {
   if (!key || key === 'all') return 'Tất cả thời gian';
   const [year, month] = key.split('-').map(Number);
-  return new Intl.DateTimeFormat('vi-VN', { month: 'long', year: 'numeric' }).format(new Date(year, month - 1, 1));
+  return `${String(month).padStart(2, '0')}/${String(year).padStart(4, '0')}`;
 }
 
 function moneyPeriodKey(date) { return String(date || '').slice(0, 7); }
