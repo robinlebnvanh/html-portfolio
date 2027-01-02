@@ -116,7 +116,7 @@ let globalSearchIndex = [];
 let globalSearchLoaded = false;
 let globalSearchLoading = null;
 let globalSearchActiveIndex = 0;
-const foodState = { loaded: false, ingredients: [], recipes: [], pantry: new Set() };
+const foodState = { loaded: false, ingredients: [], recipes: [], pantry: new Set(), activeTab: 'recipes' };
 
 const leadStatuses = ['new', 'contacted', 'proposal_sent', 'booked', 'closed'];
 const jobStages = ['awaiting_files', 'editing', 'review', 'revision', 'delivered', 'paid'];
@@ -775,6 +775,7 @@ async function loadFood() {
 function renderFood() {
   const query = ($('food-search').value || '').trim().toLowerCase();
   const filter = $('food-view-filter').value;
+  const activeTab = foodState.activeTab;
   const recipes = foodState.recipes.filter(recipe => {
     const text = [recipe.name, recipe.description, recipe.cuisine, ...(recipe.tags || []), ...(recipe.ingredients || []).map(item => item.name)].join(' ').toLowerCase();
     if (query && !text.includes(query)) return false;
@@ -782,9 +783,15 @@ function renderFood() {
     if (filter === 'almost' && (recipe.can_cook || recipe.missing_ingredient_ids.length > 2)) return false;
     return true;
   });
-  $('food-count').textContent = `${recipes.length} recipe${recipes.length === 1 ? '' : 's'}`;
+  const ingredients = foodState.ingredients.filter(item => !query || [item.name, item.category, item.unit].filter(Boolean).join(' ').toLowerCase().includes(query));
+  $('food-recipes-panel').hidden = activeTab !== 'recipes';
+  $('food-ingredients-panel').hidden = activeTab !== 'ingredients';
+  $('food-view-filter').hidden = activeTab !== 'recipes';
+  $('food-search').placeholder = activeTab === 'recipes' ? 'Search recipes, ingredients, cuisine…' : 'Search ingredients…';
+  document.querySelectorAll('[data-food-tab]').forEach(tab => { const selected = tab.dataset.foodTab === activeTab; tab.classList.toggle('is-active', selected); tab.setAttribute('aria-selected', String(selected)); });
+  $('food-count').textContent = activeTab === 'recipes' ? `${recipes.length} recipe${recipes.length === 1 ? '' : 's'}` : `${ingredients.length} ingredient${ingredients.length === 1 ? '' : 's'}`;
   $('food-recipes').innerHTML = recipes.length ? recipes.map(recipe => `<article class="food-recipe-card ${recipe.can_cook ? 'is-ready' : ''}"><div class="food-recipe-image ${recipe.image_url ? '' : 'is-placeholder'}">${recipe.image_url ? `<img src="${escapeHtml(recipe.image_url)}" alt="${escapeHtml(recipe.name)} food photo" loading="lazy" onerror="this.closest('.food-recipe-image').classList.add('is-placeholder');this.remove()">` : ''}<span aria-hidden="true">${escapeHtml((recipe.name || 'Meal').slice(0, 1).toUpperCase())}</span></div><div class="food-recipe-card-head"><div><span class="food-match-pill">${recipe.can_cook ? '✓ Ready to cook' : `${recipe.match_percent}% match`}</span><h4>${escapeHtml(recipe.name)}</h4><p>${escapeHtml([recipe.cuisine, recipe.meal_type, `${recipe.servings} servings`].filter(Boolean).join(' · '))}</p></div><div class="food-card-actions"><button class="module-action compact-action" type="button" data-food-edit-recipe="${recipe.id}">Edit</button><button class="module-action compact-action" type="button" data-food-delete-recipe="${recipe.id}">Archive</button></div></div><div class="food-recipe-ingredients">${recipe.ingredients.map(item => `<span class="food-ingredient-chip ${foodState.pantry.has(item.id) ? 'is-owned' : ''}">${escapeHtml(item.name)} <small>${escapeHtml(String(item.quantity))}${escapeHtml(item.unit)}</small></span>`).join('')}</div><div class="food-nutrition"><span><strong>${recipe.nutrition_per_serving.calories}</strong> kcal</span><span><strong>${recipe.nutrition_per_serving.protein}g</strong> protein</span><span><strong>${recipe.nutrition_per_serving.carbs}g</strong> carbs</span><span><strong>${recipe.nutrition_per_serving.fat}g</strong> fat</span></div>${recipe.missing_ingredient_ids.length ? `<p class="food-missing">Missing: ${recipe.ingredients.filter(item => recipe.missing_ingredient_ids.includes(item.id)).map(item => escapeHtml(item.name)).join(', ')}</p>` : ''}</article>`).join('') : '<p class="empty-cell">No matching recipes. Add a recipe or change the filters.</p>';
-  $('food-ingredients').innerHTML = foodState.ingredients.length ? foodState.ingredients.map(item => `<div class="food-ingredient-row ${foodState.pantry.has(item.id) ? 'is-selected' : ''}" role="button" tabindex="0" data-food-pantry="${item.id}"><span><strong>${escapeHtml(item.name)}</strong><small>${escapeHtml(item.category || 'General')} · ${item.calories_per_100g} kcal / 100g</small></span><span class="food-nutrition-mini">P ${item.protein_per_100g}g · C ${item.carbs_per_100g}g · F ${item.fat_per_100g}g</span><button class="module-action compact-action" type="button" data-food-edit-ingredient="${item.id}">Edit</button></div>`).join('') : '<p class="empty-cell">No ingredients yet.</p>';
+  $('food-ingredients').innerHTML = ingredients.length ? ingredients.map(item => `<div class="food-ingredient-row ${foodState.pantry.has(item.id) ? 'is-selected' : ''}" role="button" tabindex="0" data-food-pantry="${item.id}"><span><strong>${escapeHtml(item.name)}</strong><small>${escapeHtml(item.category || 'General')} · ${item.calories_per_100g} kcal / 100g</small></span><span class="food-nutrition-mini">P ${item.protein_per_100g}g · C ${item.carbs_per_100g}g · F ${item.fat_per_100g}g</span><button class="module-action compact-action" type="button" data-food-edit-ingredient="${item.id}">Edit</button></div>`).join('') : '<p class="empty-cell">No matching ingredients.</p>';
   $('food-pantry-picker').innerHTML = foodState.ingredients.map(item => `<button class="food-pantry-pill ${foodState.pantry.has(item.id) ? 'is-selected' : ''}" type="button" data-food-pantry="${item.id}">${escapeHtml(item.name)} ${foodState.pantry.has(item.id) ? '✓' : '+'}</button>`).join('');
 }
 
@@ -5340,6 +5347,7 @@ $('lead-detail-panel').addEventListener('click', event => {
 
 $('food-search').addEventListener('input', renderFood);
 $('food-view-filter').addEventListener('change', renderFood);
+document.querySelectorAll('[data-food-tab]').forEach(tab => tab.addEventListener('click', () => { foodState.activeTab = tab.dataset.foodTab; renderFood(); }));
 $('food-new-ingredient').addEventListener('click', () => openFoodIngredientDialog());
 $('food-new-recipe').addEventListener('click', () => { if (!foodState.loaded) loadFood().then(openFoodRecipeDialog); else openFoodRecipeDialog(); });
 $('food-add-recipe-ingredient').addEventListener('click', () => addFoodRecipeIngredientRow());

@@ -1,12 +1,12 @@
-const CACHE_NAME = 'robin-admin-shell-v26-food-ingredients';
+const CACHE_NAME = 'robin-admin-shell-v28-food-tabs';
 const APP_SHELL = [
   './',
   './index.html',
   './offline.html',
   './manifest.webmanifest',
-  './assets/css/admin.css?v=20270102-food-image-v2',
+  './assets/css/admin.css?v=20270102-food-tabs-v1',
   './assets/js/config.js',
-  './assets/js/admin.js?v=20270102-food-image-v4',
+  './assets/js/admin.js?v=20270102-food-tabs-v1',
   './assets/icons/admin-180.png',
   './assets/icons/admin-192.png',
   './assets/icons/admin-512.png',
