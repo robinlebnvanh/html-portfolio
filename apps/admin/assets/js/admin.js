@@ -800,7 +800,35 @@ function openFoodIngredientDialog(ingredient = null) {
 }
 
 function openFoodRecipeDialog(recipe = null) {
-  $('food-recipe-form').reset(); $('food-recipe-form').dataset.id = recipe?.id || ''; $('food-recipe-servings').value = recipe?.servings || 2; if (!$('food-recipe-image-url')) { const label = document.createElement('label'); label.className = 'field food-recipe-image-field'; label.innerHTML = '<span>Menu image URL</span><input id="food-recipe-image-url" type="url" maxlength="1000" placeholder="https://…"><small class="panel-note">Use a landscape image. The menu card crops it neatly to 4:3.</small>'; $('food-recipe-name').closest('.field').after(label); } $('food-recipe-image-url').value = recipe?.image_url || ''; $('food-recipe-name').value = recipe?.name || ''; $('food-recipe-cuisine').value = recipe?.cuisine || ''; $('food-recipe-meal').value = recipe?.meal_type || ''; $('food-recipe-prep').value = recipe?.prep_minutes || ''; $('food-recipe-cook').value = recipe?.cook_minutes || ''; $('food-recipe-tags').value = (recipe?.tags || []).join(', '); $('food-recipe-description').value = recipe?.description || ''; $('food-recipe-instructions').value = recipe?.instructions || ''; $('food-recipe-ingredient-rows').innerHTML = ''; (recipe?.ingredients || [{}]).forEach(addFoodRecipeIngredientRow); $('food-recipe-dialog').querySelector('h4').textContent = recipe ? 'Edit recipe' : 'Create recipe'; $('food-recipe-dialog').showModal();
+  $('food-recipe-form').reset(); $('food-recipe-form').dataset.id = recipe?.id || ''; $('food-recipe-servings').value = recipe?.servings || 2; $('food-recipe-image-url').value = recipe?.image_url || ''; updateFoodImagePreview(); $('food-recipe-name').value = recipe?.name || ''; $('food-recipe-cuisine').value = recipe?.cuisine || ''; $('food-recipe-meal').value = recipe?.meal_type || ''; $('food-recipe-prep').value = recipe?.prep_minutes || ''; $('food-recipe-cook').value = recipe?.cook_minutes || ''; $('food-recipe-tags').value = (recipe?.tags || []).join(', '); $('food-recipe-description').value = recipe?.description || ''; $('food-recipe-instructions').value = recipe?.instructions || ''; $('food-recipe-ingredient-rows').innerHTML = ''; (recipe?.ingredients || [{}]).forEach(addFoodRecipeIngredientRow); $('food-recipe-dialog').querySelector('h4').textContent = recipe ? 'Edit recipe' : 'Create recipe'; $('food-recipe-dialog').showModal();
+}
+
+function updateFoodImagePreview(message = '') {
+  const preview = $('food-recipe-image-preview');
+  const url = $('food-recipe-image-url').value.trim();
+  if (!url) { preview.innerHTML = message ? `<span class="food-image-preview-message">${escapeHtml(message)}</span>` : ''; return; }
+  preview.innerHTML = `<img src="${escapeHtml(url)}" alt="Recipe image preview"><span class="food-image-preview-message">Loading preview…</span>`;
+  const image = preview.querySelector('img');
+  image.addEventListener('load', () => preview.querySelector('.food-image-preview-message')?.remove(), { once: true });
+  image.addEventListener('error', () => { image.remove(); const status = preview.querySelector('.food-image-preview-message'); if (status) status.textContent = 'This URL does not return an image. Use the Upload image button or paste the original image.'; }, { once: true });
+}
+
+async function uploadFoodRecipeImage(file) {
+  if (!file) return;
+  if (!file.type.startsWith('image/')) { setStatus($('food-status'), 'Please choose an image file.', 'error'); return; }
+  if (file.size > 8 * 1024 * 1024) { setStatus($('food-status'), 'Image must be 8MB or smaller.', 'error'); return; }
+  try {
+    setStatus($('food-status'), 'Preparing image upload…');
+    const payload = await adminRequest('/api/v1/admin/uploads/cloudinary-signature', { method: 'POST', body: JSON.stringify({ folder: 'prj008/food' }) });
+    const upload = payload.upload; const formData = new FormData();
+    formData.append('file', file); formData.append('api_key', upload.api_key); formData.append('timestamp', upload.timestamp); formData.append('signature', upload.signature); formData.append('asset_folder', upload.asset_folder);
+    setStatus($('food-status'), 'Uploading recipe image…');
+    const response = await fetch(`https://api.cloudinary.com/v1_1/${upload.cloud_name}/image/upload`, { method: 'POST', body: formData });
+    const result = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(result.error?.message || `Image upload failed (${response.status})`);
+    $('food-recipe-image-url').value = result.secure_url || ''; updateFoodImagePreview(); setStatus($('food-status'), 'Recipe image uploaded. Save the recipe to keep it.', 'success');
+  } catch (error) { setStatus($('food-status'), error.message, 'error'); }
+  finally { $('food-recipe-image-upload').value = ''; }
 }
 
 async function saveFoodIngredient(event) {
@@ -5314,6 +5342,10 @@ $('food-view-filter').addEventListener('change', renderFood);
 $('food-new-ingredient').addEventListener('click', () => openFoodIngredientDialog());
 $('food-new-recipe').addEventListener('click', () => { if (!foodState.loaded) loadFood().then(openFoodRecipeDialog); else openFoodRecipeDialog(); });
 $('food-add-recipe-ingredient').addEventListener('click', () => addFoodRecipeIngredientRow());
+$('food-recipe-image-upload-button').addEventListener('click', () => $('food-recipe-image-upload').click());
+$('food-recipe-image-upload').addEventListener('change', event => uploadFoodRecipeImage(event.target.files?.[0]));
+$('food-recipe-image-url').addEventListener('input', updateFoodImagePreview);
+$('food-recipe-image-url').addEventListener('paste', event => { const file = [...(event.clipboardData?.files || [])].find(item => item.type.startsWith('image/')); if (file) { event.preventDefault(); uploadFoodRecipeImage(file); } });
 $('food-ingredient-close').addEventListener('click', () => $('food-ingredient-dialog').close());
 $('food-recipe-close').addEventListener('click', () => $('food-recipe-dialog').close());
 bindFormSubmit($('food-ingredient-form'), saveFoodIngredient);

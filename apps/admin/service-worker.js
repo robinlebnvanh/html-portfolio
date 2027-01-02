@@ -1,12 +1,12 @@
-const CACHE_NAME = 'robin-admin-shell-v23-food-edit';
+const CACHE_NAME = 'robin-admin-shell-v24-food-image';
 const APP_SHELL = [
   './',
   './index.html',
   './offline.html',
   './manifest.webmanifest',
-  './assets/css/admin.css?v=20270101-food-edit-v1',
+  './assets/css/admin.css?v=20270102-food-image-v2',
   './assets/js/config.js',
-  './assets/js/admin.js?v=20270101-food-edit-v1',
+  './assets/js/admin.js?v=20270102-food-image-v2',
   './assets/icons/admin-180.png',
   './assets/icons/admin-192.png',
   './assets/icons/admin-512.png',
