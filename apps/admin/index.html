@@ -16,7 +16,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="assets/css/admin.css?v=20270102-food-tabs-v1">
+  <link rel="stylesheet" href="assets/css/admin.css?v=20270102-cleaning-manual-v1">
   <script src="assets/js/config.js"></script>
 </head>
 <body>
@@ -733,6 +733,7 @@
             <button class="subnav-item active" type="button" role="tab" aria-selected="true" data-business-view="overview">Overview</button>
             <button class="subnav-item" type="button" role="tab" aria-selected="false" data-business-view="ideas">Idea &amp; thực thi</button>
             <button class="subnav-item" type="button" role="tab" aria-selected="false" data-business-view="cleaning">Cleaning Company</button>
+            <button class="subnav-item" type="button" role="tab" aria-selected="false" data-business-view="manual">Cleaning Manual</button>
             <button class="subnav-item" type="button" role="tab" aria-selected="false" data-business-view="quotes">Quotes</button>
           </div>
 
@@ -754,6 +755,14 @@
           <div id="business-cleaning-panel" class="business-view-panel" hidden>
             <div class="business-panel-heading"><div><p class="eyebrow">Business 01 · service operations</p><h4>Cleaning Company</h4><p class="panel-note">A dedicated workspace for company profiles, clients, quotes, and service workflows.</p></div><div class="form-actions"><button id="business-cleaning-company" class="module-action" type="button">Open company profile</button><button id="business-cleaning-quote" class="primary-button compact-action" type="button">+ Create quote</button></div></div>
             <div class="cleaning-business-layout"><article id="business-cleaning-profile" class="cleaning-profile-card"></article><div class="cleaning-operating-card"><div class="block-heading"><div><p class="eyebrow">Operating model</p><h4>Standard workflow</h4></div></div><ol class="operating-steps"><li><strong>Receive request</strong><span>Address, loại nhà, tần suất và ngày mong muốn.</span></li><li><strong>Calculate price</strong><span>Giá theo giờ + độ phức tạp + extra, có thể giải thích.</span></li><li><strong>Send proposal</strong><span>Save quote thành lead để theo dõi follow-up.</span></li><li><strong>Thực hiện &amp; thu tiền</strong><span>Liên kết ca làm và theo dõi tình trạng thanh toán.</span></li></ol></div></div>
+          </div>
+
+          <div id="business-manual-panel" class="business-view-panel cleaning-manual-panel" hidden>
+            <div class="business-panel-heading"><div><p class="eyebrow">Training handbook · edition 01</p><h4>Cleaning Manual</h4><p class="panel-note">Sổ tay thực hành cho người mới: làm đúng thứ tự, dùng đúng dụng cụ và bàn giao đúng tiêu chuẩn.</p></div><span class="quote-form-badge">Field-ready · AU homes</span></div>
+            <div class="manual-layout">
+              <aside class="manual-index" aria-label="Cleaning Manual chapters"><div class="manual-index-heading"><span class="business-card-kicker">Table of contents</span><strong>Học theo từng trang</strong></div><nav id="cleaning-manual-nav" class="manual-nav"></nav><div class="manual-safety-note"><strong>Quy tắc vàng</strong><p>Không trộn hóa chất. Đọc nhãn, đeo PPE và thử trên vùng nhỏ trước khi dùng.</p></div></aside>
+              <article id="cleaning-manual-page" class="manual-page" aria-live="polite"></article>
+            </div>
           </div>
 
           <div id="business-quotes-panel" class="business-view-panel" hidden>
@@ -1134,6 +1143,6 @@
     </section>
   </main>
 
-  <script src="assets/js/admin.js?v=20270102-food-tabs-v2"></script>
+  <script src="assets/js/admin.js?v=20270102-cleaning-manual-v1"></script>
 </body>
 </html>
