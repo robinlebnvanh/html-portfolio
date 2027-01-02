@@ -773,7 +773,7 @@ class FoodRecipeCreate(BaseModel):
     cook_minutes: int | None = Field(default=None, ge=0, le=10000)
     instructions: str | None = Field(default=None, max_length=10000)
     tags: list[str] = Field(default_factory=list, max_length=30)
-    ingredients: list[FoodRecipeIngredient] = Field(min_length=1, max_length=100)
+    ingredients: list[FoodRecipeIngredient] = Field(default_factory=list, max_length=100)
 
 
 class FoodRecipeUpdate(BaseModel):
