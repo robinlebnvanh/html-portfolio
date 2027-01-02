@@ -641,7 +641,8 @@ function authHeaders(withJson = false) {
 }
 
 async function requestJson(path, options = {}) {
-  const response = await fetchWithTimeout(`${apiBaseUrl}${path}`, options);
+  const { timeoutMs = 20000, ...requestOptions } = options;
+  const response = await fetchWithTimeout(`${apiBaseUrl}${path}`, requestOptions, timeoutMs);
   if (response.status === 204) return null;
 
   const body = await response.json().catch(() => ({}));
@@ -763,7 +764,7 @@ async function loadFood() {
   setStatus($('food-status'), 'Loading food database…');
   try {
     const pantry = [...foodState.pantry].join(',');
-    const data = await adminRequest(`/api/v1/admin/food${pantry ? `?pantry=${encodeURIComponent(pantry)}` : ''}`);
+    const data = await adminRequest(`/api/v1/admin/food${pantry ? `?pantry=${encodeURIComponent(pantry)}` : ''}`, { timeoutMs: 45000 });
     foodState.ingredients = data.ingredients || [];
     foodState.recipes = data.recipes || [];
     foodState.loaded = true;

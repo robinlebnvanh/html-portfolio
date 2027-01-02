@@ -6,7 +6,7 @@ const APP_SHELL = [
   './manifest.webmanifest',
   './assets/css/admin.css?v=20270102-food-tabs-v1',
   './assets/js/config.js',
-  './assets/js/admin.js?v=20270102-food-tabs-v1',
+  './assets/js/admin.js?v=20270102-food-tabs-v2',
   './assets/icons/admin-180.png',
   './assets/icons/admin-192.png',
   './assets/icons/admin-512.png',
