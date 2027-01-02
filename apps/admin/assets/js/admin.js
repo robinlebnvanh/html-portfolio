@@ -5345,7 +5345,7 @@ $('food-add-recipe-ingredient').addEventListener('click', () => addFoodRecipeIng
 $('food-recipe-image-upload-button').addEventListener('click', () => $('food-recipe-image-upload').click());
 $('food-recipe-image-upload').addEventListener('change', event => uploadFoodRecipeImage(event.target.files?.[0]));
 $('food-recipe-image-url').addEventListener('input', updateFoodImagePreview);
-$('food-recipe-image-url').addEventListener('paste', event => { const file = [...(event.clipboardData?.files || [])].find(item => item.type.startsWith('image/')); if (file) { event.preventDefault(); uploadFoodRecipeImage(file); } });
+$('food-recipe-image-url').addEventListener('paste', event => { const file = [...(event.clipboardData?.files || [])].find(item => item.type.startsWith('image/')) || [...(event.clipboardData?.items || [])].find(item => item.kind === 'file' && item.type.startsWith('image/'))?.getAsFile(); if (file) { event.preventDefault(); uploadFoodRecipeImage(file); } });
 $('food-ingredient-close').addEventListener('click', () => $('food-ingredient-dialog').close());
 $('food-recipe-close').addEventListener('click', () => $('food-recipe-dialog').close());
 bindFormSubmit($('food-ingredient-form'), saveFoodIngredient);
